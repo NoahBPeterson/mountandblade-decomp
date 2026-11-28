@@ -128,6 +128,7 @@ class Trace:
         self.mem = {}               # address -> z3 BitVec(8), or None: overwritten with a concrete byte
         self.vars = {}              # address -> its input variable
         self.conc = {}              # address -> that byte's value when the run first read it
+        self.ptrs, self.ptr_set = [], set()     # pointers into live memory the run read (alternatives for a pointer a flip must change)
         self.flags = None           # ("sub"|"logic"|"add", a, b, result, bits) of the last flag-setting op
         self.pending = None         # (reg results, mem stores, flags) of the instruction just hooked
         self.path = []              # [(z3 Bool as executed, eip, taken, cond-if-taken)]
@@ -227,6 +228,15 @@ class Trace:
                 bs.append(z3.BitVecVal(raw[k] if raw else 0, 8))
         if not sym:
             return None, int.from_bytes(raw, "little") if raw else 0
+        if n == 4 and raw:
+            v = int.from_bytes(raw, "little")
+            if v >= 0x10000 and v not in self.ptr_set and len(self.ptrs) < 24:
+                try:
+                    if self.st.region(v) in ("snap", "pool", "data"):
+                        self.ptr_set.add(v)
+                        self.ptrs.append(v)         # a live object / table the run read a pointer to
+                except Exception:
+                    pass
         return (z3.Concat(*reversed(bs)) if n > 1 else bs[0]), (int.from_bytes(raw, "little") if raw else 0)
 
     def ea(self, o):
@@ -921,6 +931,22 @@ class Concolic:
                 return m
         return None
 
+    def solve_cs(self, t, cs, timeout_ms, margin):
+        """Model {name: value} of the constraints (the last one is the negated decision), or None."""
+        s = z3.Solver()
+        # (a flip over float arithmetic is bit-blasted: it rarely finishes, so give the bit-vector solve a short
+        # slice and leave the time to solve_frozen)
+        s.set("timeout", min(timeout_ms, 500) if any(self.has_fp(c) for c in cs[-8:]) else timeout_ms)
+        s.add(*cs)
+        r = s.check()
+        mdl = self.model_of(s.model()) if r == z3.sat else None
+        if r == z3.sat and os.environ.get("DIFFTEST_CC_MINIMAL", "1") != "0":
+            mdl = self.minimal_model(t, cs, timeout_ms) or mdl
+        if r == z3.unknown:
+            # (solve_frozen gets the constraints as built: a solver that ran rewrites its assertions in place)
+            mdl = self.solve_frozen(t, cs, timeout_ms, margin)
+        return mdl
+
     def minimal_model(self, t, cs, timeout_ms):
         """A model that keeps as many input bytes as it can at their traced value: an arbitrary model sets every byte the
         constraints mention to whatever z3 picks first (a pointer to 0, a count of 7), and the candidate then faults or
@@ -941,7 +967,7 @@ class Concolic:
             return None
         return self.model_of(o.model())
 
-    def flip(self, t, i, inp, timeout_ms=3000, margin=0.0):
+    def flip(self, t, i, inp, timeout_ms=3000, margin=0.0, ptr_retry=False):
         """Input whose run keeps t.path[:i] and takes t.path[i] the other way, or None."""
         ghost_i = len(t.path[i]) > 4 and t.path[i][4]
         cs = []
@@ -955,18 +981,40 @@ class Concolic:
             if at <= i and (ghost_i or not ghost_pin):
                 cs.append(pin)
         cs.append(z3.Not(t.path[i][0]))
-        s = z3.Solver()
-        # (a flip over float arithmetic is bit-blasted: it rarely finishes, so give the bit-vector solve a short
-        # slice and leave the time to solve_frozen)
-        s.set("timeout", min(timeout_ms, 500) if any(self.has_fp(c) for c in cs[-8:]) else timeout_ms)
-        s.add(*cs)
-        r = s.check()
-        mdl = self.model_of(s.model()) if r == z3.sat else None
-        if r == z3.sat and os.environ.get("DIFFTEST_CC_MINIMAL", "1") != "0":
-            mdl = self.minimal_model(t, cs, timeout_ms) or mdl
-        if r == z3.unknown:
-            # (solve_frozen gets the constraints as built: a solver that ran rewrites its assertions in place)
-            mdl = self.solve_frozen(t, cs, timeout_ms, margin)
+        # Typed variables: a dword the run dereferences AFTER the flipped decision (a pointer, an index into a table) stays
+        # at its traced value, so the candidate does not walk off the objects the snapshot holds (0x43cb30's flips ended in
+        # UC_ERR_READ_UNMAPPED with pointers solved to arbitrary values); the flip's own constraints win when both cannot hold.
+        late = [pin for at, pin, ghost_pin in t.pins if at > i and (ghost_i or not ghost_pin) and not self.has_fp(pin)]
+        mdl = None
+        if ptr_retry:
+            # the first candidate faulted on a pointer the flip set to an arbitrary value: each input dword of the flipped
+            # decision must be its traced value or a pointer to a live object of this snapshot (or 0)
+            dw = {}
+            for nm in self.vars_of([cs[-1]]):
+                if nm.startswith("m_"):
+                    dw.setdefault(int(nm[2:], 16) & ~3, []).append(int(nm[2:], 16))
+            opts = []
+            for g, bs in dw.items():
+                if sorted(bs) != [g, g + 1, g + 2, g + 3]:
+                    continue
+                dv = z3.Concat(*[self.var_of(g + j) for j in (3, 2, 1, 0)])
+                opts.append(z3.Or(*[dv == z3.BitVecVal(v, 32) for v in (t.ptrs + [0] if ptr_retry == 1 else [0, 1, 2, 3, 4])]))
+            if opts:
+                # (re-solved with the dword fixed to one of those: a model that cannot do that is rejected, not solved free)
+                mdl = self.solve_cs(t, cs[:-1] + opts + cs[-1:], timeout_ms, margin)
+            return self.apply_model(inp, mdl, t, ghost_i)
+        for extra in ((late, []) if late else ([],)):
+            mdl = self.solve_cs(t, cs[:-1] + extra + cs[-1:], timeout_ms, margin)
+            if mdl is not None:
+                break
+        return self.apply_model(inp, mdl, t, ghost_i)
+
+    @staticmethod
+    def var_of(a):
+        return z3.BitVec("m_%08x" % a, 8)
+
+    def apply_model(self, inp, mdl, t, ghost_i):
+        """The input with the model's values written back (None when it changes nothing or there is no model)."""
         if mdl is None:
             return None
         out = inp
@@ -1159,6 +1207,21 @@ class Concolic:
                     t2 = self.trace(side, cand)
                     if t2 is None:
                         continue
+                    if t2.status and t2.status[0] == "fault":
+                        # the flip solved a pointer / index to an arbitrary value: re-solve with that dword restricted to a live
+                        # pointer of the snapshot (mode 1) or a small index (mode 2); a model that cannot is rejected
+                        for mode in (1, 2):
+                            c2 = self.flip(t, k, inp, ptr_retry=mode)
+                            self.st.stats["concolic-retry"] += 1
+                            if c2 is None:
+                                continue
+                            t3 = self.trace(side, c2)
+                            if dbg:
+                                print("  explore retry mode %d @%08x: %s edges+%d" % (mode, t.path[k][1], t3.status, len(t3.edges - have)), flush=True)
+                            if t3 is not None and not (t3.status and t3.status[0] == "fault"):
+                                cand, t2 = c2, t3
+                                self.st.stats["concolic-fixed"] += 1
+                                break
                     new = {e for e in t2.edges if want(e)}
                     if dbg:
                         print("  explore d%d flip @%08x -> %d new edge(s) %s (steps %d, status %s)" % (
