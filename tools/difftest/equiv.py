@@ -8177,7 +8177,9 @@ def _test_function(sid, va, opts, log=print):
                 inp = regress[reg_k][1]
                 inp.origin = "snapshot" if reg_k < n_seeds else "regress" if reg_k < n_regress else "cover"
                 reg_k += 1
-                if reg_k > n_regress and gen.typed is not None and not getattr(inp, "typed", 0):
+                if reg_k > n_regress and gen.typed is not None and not getattr(inp, "typed", 0) \
+                        and getattr(inp, "snap", None) is None:
+                    # (a snapshot-derived coverage input is a real game state, not soup: it always replays)
                     # a saved soup-only coverage input of a row that has typed objects: replaying it would make it
                     # the corpus' only seed, every mutant/steered input would stay soup and the typed objects
                     # (valid typed inputs 131 -> 1, obj_tbl 0x4991d0) would never be built; build a fresh input
