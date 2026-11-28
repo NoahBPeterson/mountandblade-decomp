@@ -224,7 +224,10 @@ def save_cover(sid, va, opts, inp):
     if getattr(opts, "no_regress", False) or os.environ.get("DIFFTEST_NO_REGRESS"):
         return None
     import hashlib, pickle
-    blob = pickle.dumps(dict(inp.__dict__, pagegen=inp.pagegen, origin="cover"))
+    # a snapshot input is saved as (session dir, seq) + its edits (overrides, args, regs): the memory is the capture's,
+    # and the edit targets (snap_cands, a trace) are rebuilt from the seed on load
+    blob = pickle.dumps(dict(inp.__dict__, pagegen=inp.pagegen, origin="cover",
+                             **({"snap_cands": None} if getattr(inp, "snap", None) is not None else {})))
     d = cover_dir(sid, va, opts)
     pth = os.path.join(d, hashlib.sha1(blob).hexdigest()[:16] + ".pkl")
     try:
@@ -236,6 +239,26 @@ def save_cover(sid, va, opts, inp):
         return pth
     except OSError:
         return None
+
+
+def keep_snap_covers(snapin, va, covers):
+    """The saved coverage inputs that can run now. A snapshot-derived one (session dir + seq + edits) needs that
+    capture: dropped when this run has no --snapshots or the session / seq is gone; its edit targets come from the
+    matching seed."""
+    out = []
+    for f, inp in covers:
+        sn = getattr(inp, "snap", None)
+        if sn is None:
+            out.append((f, inp))
+            continue
+        st = snapin.stores.get(sn["dir"]) if snapin is not None else None
+        if st is None or sn["seq"] not in st.seqs(va):
+            continue
+        for b in snapin.bases:
+            if b.snap == sn:
+                inp.snap_cands = b.snap_cands
+        out.append((f, inp))
+    return out
 
 
 def save_regress(sid, va, opts, inp):
@@ -8033,6 +8056,7 @@ def _test_function(sid, va, opts, log=print):
             log("  snapshots: %d seed(s), %s edit targets" % (n_seeds, out["snapshots"]["targets"]))
     elif getattr(opts, "snapshots", None):
         out["snapshots"] = {"unavailable": runner.snap_why}
+    regress = regress[:n_regress] + keep_snap_covers(runner.snapin, va, regress[n_regress:])
     snap_mut_run = snap_mut_valid = snap_seed_valid = 0
     steer = ST.Steer(runner, gen, opts) if getattr(opts, "steer", True) else None
     if steer is not None:
@@ -8405,8 +8429,9 @@ def _test_function(sid, va, opts, log=print):
                 last_new = i
                 if getattr(inp, "typed", 0):
                     typed_seeds += 1
-                if not use_saved and new_edge and (gen.typed is None or getattr(inp, "typed", 0)) \
-                        and getattr(inp, "snap", None) is None:
+                if not use_saved and new_edge and (
+                        (getattr(inp, "snap", None) is not None and i >= n_seeds)      # a snapshot mutant (seeds replay anyway)
+                        or (getattr(inp, "snap", None) is None and (gen.typed is None or getattr(inp, "typed", 0)))):
                     saved_cover += save_cover(sid, va, opts, inp) is not None
             elif getattr(inp, "typed", 0) and typed_seeds < TYPED_SEEDS:
                 # a valid typed input that adds no edge is still a seed: mutants of it keep the typed objects. Without

@@ -429,3 +429,42 @@ def test_steering_offers_related_values_for_a_snapshot_field(directed_runner):
     assert st._snap_directed(b, [(a4, 4)], "float", random.Random(3)) == []
     out2 = st._snap_directed(b, [(a4, 4)], "int", random.Random(3))
     assert [c.overrides for c in out] == [c.overrides for c in out2]                         # deterministic
+
+
+# ---------------------------------------------------------------------- (f) coverage inputs found from a snapshot are kept
+
+def test_snapshot_mutants_that_reach_new_edges_are_saved_and_replayed(tmp_path, monkeypatch):
+    monkeypatch.setattr(equiv, "REGRESS_DIR", str(tmp_path))
+    o = equiv.parse_args([AGENT, "%x" % HIT_DAMAGE, "--src", AGENT_SRC, "--snapshots", CAP, "--inputs", "40", "--snap-share", "1",
+                          "--no-steer", "--plateau", "0", "--time-limit", "120"])
+    first = equiv.test_function(AGENT, HIT_DAMAGE, o)
+    assert first["mismatches"] == 0, first["reason"]
+    saved = equiv.cover_inputs(AGENT, HIT_DAMAGE, o)
+    snaps = [i for _f, i in saved if getattr(i, "snap", None) is not None]
+    assert snaps, "no snapshot mutant was saved as a coverage input"
+    for inp in snaps:
+        assert inp.snap["dir"] == CAP and inp.snap_cands is None      # session + seq + edits; the trace is not stored
+        assert inp.overrides or inp.args                               # an edited state, not a bare seed
+    # a later run replays them first and starts from at least their edges
+    o2 = equiv.parse_args([AGENT, "%x" % HIT_DAMAGE, "--src", AGENT_SRC, "--snapshots", CAP, "--inputs", str(len(saved) + 12),
+                           "--snap-share", "0", "--no-steer", "--plateau", "0", "--time-limit", "120"])
+    again = equiv.test_function(AGENT, HIT_DAMAGE, o2)
+    assert again["mismatches"] == 0, again["reason"]
+    assert again["edges"]["orig"]["covered"] >= first["edges"]["orig"]["covered"]
+
+
+def test_saved_snapshot_cover_inputs_need_their_capture(runner):
+    si = runner.snapin
+    b = si.bases[0]
+    ok = si.mutant(random.Random(5), b)
+    ok.snap_cands = None
+    gone = ok.copy()
+    gone.snap = {"dir": "/nonexistent/session", "seq": b.snap["seq"]}
+    noseq = ok.copy()
+    noseq.snap = {"dir": b.snap["dir"], "seq": -7}
+    plain = equiv.Input()
+    cov = [("cover/a.pkl", ok), ("cover/b.pkl", gone), ("cover/c.pkl", noseq), ("cover/d.pkl", plain)]
+    kept = equiv.keep_snap_covers(si, HIT_DAMAGE, list(cov))
+    assert [f for f, _ in kept] == ["cover/a.pkl", "cover/d.pkl"]
+    assert ok.snap_cands == b.snap_cands and ok.snap_cands          # edit targets come back from the matching seed
+    assert [f for f, _ in equiv.keep_snap_covers(None, HIT_DAMAGE, list(cov))] == ["cover/d.pkl"]   # no --snapshots: only plain inputs
