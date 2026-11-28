@@ -1,6 +1,6 @@
 {
-"when": "2026-11-28T11:18:52-06:00",
-"commit": "46a220f0",
+"when": "2026-11-28T12:40:09-06:00",
+"commit": "1712b5e2",
 "sources": [
 "work/sweep_1105",
 "work/sweep_bm4",
@@ -94,14 +94,15 @@
 "work/equiv_results/2026-11-28/o3",
 "work/equiv_results/2026-11-28",
 "work/equiv_results/2026-11-28/fix",
-"work/waves/F4/B_res"
+"work/waves/F4/B_res",
+"work/equiv_results/2026-11-28/f4a"
 ],
 "summary": {
 "pass": 96,
 "proven": 31,
 "proven_o": 0,
-"weak": 180,
-"fail": 1,
+"weak": 181,
+"fail": 0,
 "inputs": 7,
 "harness": 0,
 "comdat": 2,
@@ -112,8 +113,8 @@
 "pass_sz": 73435,
 "proven_sz": 23789,
 "proven_o_sz": 0,
-"weak_sz": 414446,
-"fail_sz": 12294,
+"weak_sz": 426740,
+"fail_sz": 0,
 "inputs_sz": 7464,
 "harness_sz": 0,
 "comdat_sz": 71,
@@ -1347,29 +1348,9 @@
 "00484590": {
 "module": "mission_start_setup",
 "file": "match/manifests/game/mission/mission_start_setup.nonmatching.txt",
-"verdict": "FAIL",
-"category": "fail",
-"size": 12294,
-"reason": "21/21 valid inputs mismatched; first: call #25 (depth 1)",
-"first_mismatch": {
-"input": 4,
-"profile": "zeroish",
-"origin": "fresh",
-"observable": "call #25 (depth 1)",
-"kind": "value",
-"orig": "004624c0 envelope::set_fade ecx=4c460140 args=[40016614, 4c4600dc]",
-"ours": "004624c0 envelope::set_fade ecx=4c460140 args=[40016614, STK]",
-"detail": "callee, this/edx and stack args (normalised)",
-"args": [],
-"regs": {
-"eax": "00002710",
-"ecx": "40010000",
-"edx": "48ef00d0"
-},
-"fake_calls": 4192,
-"repairs": 5,
-"input_file": "work/difftest/fail_inputs/mission_start_setup_00484590.pkl"
-}
+"verdict": "WEAK",
+"category": "weak",
+"size": 12294
 },
 "004876e0": {
 "module": "input_device",
