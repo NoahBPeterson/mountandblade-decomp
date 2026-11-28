@@ -1,6 +1,6 @@
 {
-"when": "2026-11-28T12:40:09-06:00",
-"commit": "1712b5e2",
+"when": "2026-11-28T13:38:53-06:00",
+"commit": "76794af5",
 "sources": [
 "work/sweep_1105",
 "work/sweep_bm4",
@@ -95,33 +95,34 @@
 "work/equiv_results/2026-11-28",
 "work/equiv_results/2026-11-28/fix",
 "work/waves/F4/B_res",
-"work/equiv_results/2026-11-28/f4a"
+"work/equiv_results/2026-11-28/f4a",
+"work/equiv_results/2026-11-28/f4c_up"
 ],
 "summary": {
-"pass": 96,
+"pass": 104,
 "proven": 31,
 "proven_o": 0,
-"weak": 181,
+"weak": 180,
 "fail": 0,
-"inputs": 7,
+"inputs": 6,
 "harness": 0,
 "comdat": 2,
 "comdatdiff": 0,
 "funclet": 23,
 "notcode": 0,
-"not_run": 18,
-"pass_sz": 73435,
+"not_run": 12,
+"pass_sz": 76075,
 "proven_sz": 23789,
 "proven_o_sz": 0,
-"weak_sz": 426740,
+"weak_sz": 428952,
 "fail_sz": 0,
-"inputs_sz": 7464,
+"inputs_sz": 6642,
 "harness_sz": 0,
 "comdat_sz": 71,
 "comdatdiff_sz": 0,
 "funclet_sz": 2014,
 "notcode_sz": 0,
-"not_run_sz": 13378
+"not_run_sz": 9351
 },
 "rows": {
 "00403c50": {
@@ -134,17 +135,16 @@
 "00403f90": {
 "module": "d3denumeration",
 "file": "match/manifests/platform/dxframework/d3denumeration.nonmatching.txt",
-"verdict": "WEAK",
-"category": "weak",
+"verdict": "PASS",
+"category": "pass",
 "size": 301
 },
 "00404140": {
 "module": "d3denumeration",
 "file": "match/manifests/platform/dxframework/d3denumeration.nonmatching.txt",
-"verdict": "UNSUPPORTED",
-"category": "inputs",
-"size": 822,
-"reason": "only 0/5 inputs valid (discards: fault(fetch)=5) [merged from 5 shards]"
+"verdict": "WEAK",
+"category": "weak",
+"size": 822
 },
 "00408bd0": {
 "module": "collision_shapes",
@@ -247,7 +247,7 @@
 "00413750": {
 "module": "mesh",
 "file": "match/manifests/engine/render/mesh.nonmatching.txt",
-"verdict": "WEAK-FP",
+"verdict": "WEAK",
 "category": "weak",
 "size": 866
 },
@@ -317,8 +317,8 @@
 "0041b960": {
 "module": "resource_manager",
 "file": "match/manifests/engine/resource/resource_manager.nonmatching.txt",
-"verdict": null,
-"category": "not_run",
+"verdict": "PASS",
+"category": "pass",
 "size": 302
 },
 "0041c916": {
@@ -331,9 +331,9 @@
 "0041ca60": {
 "module": "resource_manager",
 "file": "match/manifests/engine/resource/resource_manager.nonmatching.txt",
-"verdict": null,
-"category": "not_run",
-"size": 677
+"verdict": "WEAK",
+"category": "weak",
+"size": 680
 },
 "0041ce80": {
 "module": "resource_manager",
@@ -564,8 +564,8 @@
 "00438360": {
 "module": "agent_stats",
 "file": "match/manifests/game/agent/agent_stats.nonmatching.txt",
-"verdict": "WEAK",
-"category": "weak",
+"verdict": "PASS",
+"category": "pass",
 "size": 447
 },
 "004385e0": {
@@ -849,7 +849,7 @@
 "0044c210": {
 "module": "agent_logic",
 "file": "match/manifests/game/agent/agent_logic.nonmatching.txt",
-"verdict": "WEAK-FP",
+"verdict": "WEAK",
 "category": "weak",
 "size": 3443
 },
@@ -923,7 +923,7 @@
 "004520d0": {
 "module": "agent_logic",
 "file": "match/manifests/game/agent/agent_logic.nonmatching.txt",
-"verdict": "WEAK-FP",
+"verdict": "WEAK",
 "category": "weak",
 "size": 1112
 },
@@ -1075,8 +1075,8 @@
 "0046b190": {
 "module": "terrain_render",
 "file": "match/manifests/game/terrain/terrain_render.nonmatching.txt",
-"verdict": "WEAK",
-"category": "weak",
+"verdict": "PASS",
+"category": "pass",
 "size": 316
 },
 "0046b940": {
@@ -1255,7 +1255,7 @@
 "0047b7b0": {
 "module": "mesh_vertex_ops",
 "file": "match/manifests/game/mission/mesh_vertex_ops.nonmatching.txt",
-"verdict": "WEAK-FP",
+"verdict": "WEAK",
 "category": "weak",
 "size": 2587
 },
@@ -1658,15 +1658,15 @@
 "004b2770": {
 "module": "party_map",
 "file": "match/manifests/game/party/party_map.nonmatching.txt",
-"verdict": null,
-"category": "not_run",
+"verdict": "PASS",
+"category": "pass",
 "size": 258
 },
 "004b2880": {
 "module": "party_map",
 "file": "match/manifests/game/party/party_map.nonmatching.txt",
-"verdict": null,
-"category": "not_run",
+"verdict": "PASS",
+"category": "pass",
 "size": 225,
 "stale_proof": "stale proof: proof of 2026-11-12 is of an older build of src/game/party/party_map.cpp (build hash differs)"
 },
@@ -1701,8 +1701,8 @@
 "004b3ce0": {
 "module": "party_map",
 "file": "match/manifests/game/party/party_map.nonmatching.txt",
-"verdict": null,
-"category": "not_run",
+"verdict": "WEAK",
+"category": "weak",
 "size": 1588
 },
 "004b4470": {
@@ -1766,15 +1766,15 @@
 "004b71e0": {
 "module": "party_map",
 "file": "match/manifests/game/party/party_map.nonmatching.txt",
-"verdict": "WEAK",
-"category": "weak",
+"verdict": "PASS",
+"category": "pass",
 "size": 470
 },
 "004b7460": {
 "module": "party_map",
 "file": "match/manifests/game/party/party_map.nonmatching.txt",
-"verdict": null,
-"category": "not_run",
+"verdict": "WEAK",
+"category": "weak",
 "size": 977
 },
 "004b7e50": {
@@ -2498,8 +2498,8 @@
 "005234e0": {
 "module": "map_builder_and_data_load",
 "file": "match/manifests/game/campaign/map_builder_and_data_load.nonmatching.txt",
-"verdict": "WEAK",
-"category": "weak",
+"verdict": "PASS",
+"category": "pass",
 "size": 321
 },
 "00524420": {
