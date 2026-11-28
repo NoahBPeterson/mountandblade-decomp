@@ -76,7 +76,10 @@ NOINL void Skin::collect(lod_mesh** out_a, lod_mesh** out_b, lod_mesh** out_c, c
 
     for (unsigned i = 0; i < m->vertices.size(); i++) {
         rgl::vertex60& vt = m->vertices[i];
-        vt.f58 = 0;
+        // the ALPHA byte of the colour is cleared, then the new alpha ORed in (0x47f839: mov byte ptr [v+0x57], 0);
+        // was `vt.f58 = 0`, which zeroed the next field and kept the old alpha (a real game state, capture seq 516,
+        // mismatched: color 00ffffff / f58 ffffffff in the original; 2026-11-28)
+        ((unsigned char*)&vt.color)[3] = 0;
         vt.color |= color2;
     }
 

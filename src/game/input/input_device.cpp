@@ -378,8 +378,7 @@ void MissionUi::animate(int)
             h1 = rect_max.y * 0.5f;
         pair.x = ((anim_pos_to.x - h0) * e5 + (periodF - e5) * anim_pos_from.x) * (g_one / periodF);
         pair.y = ((periodF - e5) * anim_pos_from.y + (anim_pos_to.y - h1) * e5) * (g_one / periodF);
-        move_a(pair);
-        changed = true;
+        move_a(pair);                           // track F does not set `changed` (0x4884c4: jmp to the bl test)
     } else if (c5) {
         float h0 = 0.0f;
         float h1 = 0.0f;
@@ -391,7 +390,6 @@ void MissionUi::animate(int)
         pair.y = anim_pos_to.y - h1;
         move_a(pair);
         c5 = 0;
-        changed = true;
     }
 
     if (changed)
