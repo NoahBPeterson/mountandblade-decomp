@@ -921,6 +921,26 @@ class Concolic:
                 return m
         return None
 
+    def minimal_model(self, t, cs, timeout_ms):
+        """A model that keeps as many input bytes as it can at their traced value: an arbitrary model sets every byte the
+        constraints mention to whatever z3 picks first (a pointer to 0, a count of 7), and the candidate then faults or
+        runs off the code the flip was for. Bytes whose new value the constraints do not need stay as they were.
+        Only for constraint sets without float arithmetic (those stay on the plain model / solve_frozen paths)."""
+        if any(self.has_fp(c) for c in cs[-8:]):
+            return None
+        vs = self.vars_of(cs)
+        soft = [(e, t.conc[int(nm[2:], 16)]) for nm, e in vs.items() if nm.startswith("m_") and int(nm[2:], 16) in t.conc]
+        if not soft or len(soft) > 400:
+            return None
+        o = z3.Optimize()
+        o.set("timeout", min(timeout_ms, 2000))
+        o.add(*cs)
+        for e, c in soft:
+            o.add_soft(e == z3.BitVecVal(c, 8), 1)
+        if o.check() != z3.sat:
+            return None
+        return self.model_of(o.model())
+
     def flip(self, t, i, inp, timeout_ms=3000, margin=0.0):
         """Input whose run keeps t.path[:i] and takes t.path[i] the other way, or None."""
         ghost_i = len(t.path[i]) > 4 and t.path[i][4]
@@ -942,6 +962,8 @@ class Concolic:
         s.add(*cs)
         r = s.check()
         mdl = self.model_of(s.model()) if r == z3.sat else None
+        if r == z3.sat and os.environ.get("DIFFTEST_CC_MINIMAL", "1") != "0":
+            mdl = self.minimal_model(t, cs, timeout_ms) or mdl
         if r == z3.unknown:
             # (solve_frozen gets the constraints as built: a solver that ran rewrites its assertions in place)
             mdl = self.solve_frozen(t, cs, timeout_ms, margin)
@@ -950,6 +972,8 @@ class Concolic:
         out = inp
         for nm, v in mdl.items():
             if nm.startswith("m_"):
+                if t.conc.get(int(nm[2:], 16)) == v:
+                    continue                # (unchanged: no edit)
                 nxt = self.st.set_loc(out, (int(nm[2:], 16), 1), v, "int")
                 if nxt is not None:
                     out = nxt
