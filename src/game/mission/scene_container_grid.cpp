@@ -699,7 +699,8 @@ void Terrain::make_grid()
 void Mission::build_interior(int which, rgl::mesh** out, int* n)
 {
     SceneFile* es = &g_game->scenes[which];
-    std::vector<rgl::mesh*> meshes = g_resmgr.find_meshes(&es->mesh_name);
+    std::vector<rgl::mesh*> meshes;
+    meshes = g_resmgr.find_meshes(&es->mesh_name);       // assigned, not initialised: the original calls operator= 0x43f0a0 and frees the temporary
     if (meshes.size() == 0)
         mb_error("Error unable to find interior mesh %s", es->mesh_name.c_str());
     rgl::entity* e = scene->create_entity(9);
