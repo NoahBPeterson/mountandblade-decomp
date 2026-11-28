@@ -1,6 +1,6 @@
 {
-"when": "2026-11-27T21:19:49-06:00",
-"commit": "3e0f3e45",
+"when": "2026-11-28T07:26:46-06:00",
+"commit": "9bbcad0d",
 "sources": [
 "work/sweep_1105",
 "work/sweep_bm4",
@@ -90,14 +90,16 @@
 "work/equiv_results/2026-11-26/D",
 "work/equiv_results/2026-11-27/c1",
 "work/equiv_results/2026-11-27/d1fix",
-"work/equiv_results/2026-11-27/refresh"
+"work/equiv_results/2026-11-27/refresh",
+"work/equiv_results/2026-11-28/o3",
+"work/equiv_results/2026-11-28"
 ],
 "summary": {
-"pass": 88,
+"pass": 96,
 "proven": 31,
 "proven_o": 0,
-"weak": 188,
-"fail": 2,
+"weak": 177,
+"fail": 4,
 "inputs": 7,
 "harness": 0,
 "comdat": 2,
@@ -105,11 +107,11 @@
 "funclet": 23,
 "notcode": 0,
 "not_run": 18,
-"pass_sz": 64705,
+"pass_sz": 73435,
 "proven_sz": 23789,
 "proven_o_sz": 0,
-"weak_sz": 422063,
-"fail_sz": 13895,
+"weak_sz": 408075,
+"fail_sz": 18665,
 "inputs_sz": 7464,
 "harness_sz": 0,
 "comdat_sz": 71,
@@ -381,13 +383,6 @@
 "category": "pass",
 "size": 156
 },
-"00423c80": {
-"module": "world_cells",
-"file": "match/manifests/engine/physics/world_cells.nonmatching.txt",
-"verdict": "WEAK",
-"category": "weak",
-"size": 488
-},
 "00424220": {
 "module": "world_grid",
 "file": "match/manifests/engine/physics/world_grid.nonmatching.txt",
@@ -483,36 +478,9 @@
 "0042b080": {
 "module": "strategic_entity",
 "file": "match/manifests/engine/scene/strategic_entity.nonmatching.txt",
-"verdict": "FAIL",
-"category": "fail",
-"size": 1601,
-"reason": "shard 1/3: 1/68 valid inputs mismatched; first: memory heap @50002330; invalid-object: 6 input(s) discarded (declared strategic_entity::nids in [0..64], GFace::n in [3..4]); e.g. strategic_entity::nids=-1 outside [0..64]; the declared ids[64] (+0x174) the id list indexes [merged from 3 shards]",
-"first_mismatch": {
-"input": 82,
-"profile": "zeroish",
-"origin": "fresh",
-"observable": "memory heap @50002330",
-"kind": "float-rounding",
-"orig": "00000002",
-"ours": "00000005",
-"detail": "differing dwords (addr: orig/ours): 50002330: 00000002/00000005, 50002334: 00000004/00000006, 50002338: 00000000/00000004, 50002354: 00000004/00000006, 50002358: 00000006/00000007, 500023f0: 00000002/00000005, 500023f4: 00000004/00000006, 500023f8: 00000000/00000004 [as float32: 2.802596928649634e-45 vs 7.006492321624085e-45, 3 ulp apart]",
-"args": [
-"40020000",
-"000000f6"
-],
-"regs": {
-"eax": "00000000",
-"ecx": "40010000",
-"edx": "00000003"
-},
-"fake_calls": 0,
-"repairs": 3,
-"mapped_at_fault": [
-"00000000+10000",
-"62e50000+10000"
-],
-"input_file": "work/difftest/fail_inputs/strategic_entity_0042b080.pkl"
-}
+"verdict": "WEAK",
+"category": "weak",
+"size": 1601
 },
 "0042c350": {
 "module": "tstring",
@@ -579,8 +547,8 @@
 "00436da0": {
 "module": "agent_queries",
 "file": "match/manifests/game/agent/agent_queries.nonmatching.txt",
-"verdict": "WEAK",
-"category": "weak",
+"verdict": "PASS",
+"category": "pass",
 "size": 1250
 },
 "00437290": {
@@ -649,8 +617,8 @@
 "0043ac40": {
 "module": "agent_logic",
 "file": "match/manifests/game/agent/agent_logic.nonmatching.txt",
-"verdict": "WEAK",
-"category": "weak",
+"verdict": "PASS-FP",
+"category": "pass",
 "size": 1202
 },
 "0043bdb0": {
@@ -679,9 +647,31 @@
 "0043d040": {
 "module": "agent_logic",
 "file": "match/manifests/game/agent/agent_logic.nonmatching.txt",
-"verdict": "WEAK",
-"category": "weak",
-"size": 2835
+"verdict": "FAIL",
+"category": "fail",
+"size": 2835,
+"reason": "shard 0/2: 1/790 valid inputs mismatched; first: memory pool @45040148 (fp-tol) [merged from 2 shards]",
+"first_mismatch": {
+"input": 159,
+"profile": "smallint",
+"origin": "steer",
+"observable": "memory pool @45040148 (fp-tol)",
+"kind": "value",
+"orig": "-",
+"ours": "-",
+"detail": "orig 3.198768606088887e+28 ours -1.991686162230846e+28 reference 3.198768606088887e+28: err_orig 0 err_ours 5.19e+28 (2.2e+07 ulp)",
+"args": [
+"00000080"
+],
+"regs": {
+"eax": "4ad50000",
+"ecx": "40010000",
+"edx": "40c70000"
+},
+"fake_calls": 0,
+"repairs": 0,
+"input_file": "work/difftest/fail_inputs/agent_logic_0043d040.pkl"
+}
 },
 "0043db90": {
 "module": "agent_logic",
@@ -1177,15 +1167,15 @@
 "00471b30": {
 "module": "poly_mesh",
 "file": "match/manifests/game/terrain/poly_mesh.nonmatching.txt",
-"verdict": "WEAK",
-"category": "weak",
+"verdict": "PASS",
+"category": "pass",
 "size": 1263
 },
 "00472160": {
 "module": "poly_mesh",
 "file": "match/manifests/game/terrain/poly_mesh.nonmatching.txt",
-"verdict": "WEAK",
-"category": "weak",
+"verdict": "PASS",
+"category": "pass",
 "size": 762
 },
 "00472848": {
@@ -1226,8 +1216,8 @@
 "004792d0": {
 "module": "scene_container_grid",
 "file": "match/manifests/game/mission/scene_container_grid.nonmatching.txt",
-"verdict": "WEAK",
-"category": "weak",
+"verdict": "PASS",
+"category": "pass",
 "size": 1628
 },
 "00479980": {
@@ -1349,9 +1339,44 @@
 "0047f650": {
 "module": "character_meshes",
 "file": "match/manifests/game/mission/character_meshes.nonmatching.txt",
-"verdict": "WEAK",
-"category": "weak",
-"size": 1215
+"verdict": "FAIL",
+"category": "fail",
+"size": 1215,
+"reason": "shard 0/2: 4/103 valid inputs mismatched; first: memory heap @500513d8 (fp-tol) [merged from 2 shards]",
+"first_mismatch": {
+"input": 0,
+"profile": "mixed",
+"origin": "snapshot",
+"observable": "memory heap @500513d8 (fp-tol)",
+"kind": "value",
+"orig": "-",
+"ours": "-",
+"detail": "orig -3.155684508689493e+27 ours 0.0 reference -3.155684508689493e+27: err_orig 0 err_ours 3.16e+27 (1.07e+07 ulp)",
+"args": [
+"2bc94408",
+"2bc9440c",
+"2bc94410",
+"08ed4f8c",
+"00000003",
+"ffffffff",
+"00000002",
+"00000000",
+"00000000",
+"3da28a29"
+],
+"regs": {
+"eax": "2bc9440c",
+"ecx": "1c3a6c48",
+"edx": "1c3a6c48",
+"ebx": "ffffffff",
+"esi": "00000000",
+"edi": "2b434820",
+"ebp": "00000000"
+},
+"fake_calls": 0,
+"repairs": 0,
+"input_file": "work/difftest/fail_inputs/character_meshes_0047f650.pkl"
+}
 },
 "00482240": {
 "module": "agent_appearance",
@@ -1425,9 +1450,35 @@
 "00487c40": {
 "module": "input_device",
 "file": "match/manifests/game/input/input_device.nonmatching.txt",
-"verdict": "WEAK",
-"category": "weak",
-"size": 2321
+"verdict": "FAIL",
+"category": "fail",
+"size": 2321,
+"reason": "shard 0/2: 6/601 valid inputs mismatched; first: memory extra @0c3b51f0 (fp-tol) [merged from 2 shards]",
+"first_mismatch": {
+"input": 10,
+"profile": "mixed",
+"origin": "mutant",
+"observable": "memory extra @0c3b51f0 (fp-tol)",
+"kind": "value",
+"orig": "-",
+"ours": "-",
+"detail": "orig 0.0 ours 8589934592.0 reference 0.0: err_orig 0 err_ours 8.59e+09 (8.39e+06 ulp)",
+"args": [
+"3c23d8de"
+],
+"regs": {
+"eax": "00591c80",
+"ecx": "0c3b50d8",
+"edx": "0cf795cc",
+"ebx": "3c23d8de",
+"esi": "0cf795c0",
+"edi": "0c3b6470",
+"ebp": "3c23d8de"
+},
+"fake_calls": 0,
+"repairs": 0,
+"input_file": "work/difftest/fail_inputs/input_device_00487c40.pkl"
+}
 },
 "00489090": {
 "module": "widget_base",
@@ -1672,8 +1723,8 @@
 "0049f060": {
 "module": "operation_execute",
 "file": "match/manifests/game/script/operation_execute.nonmatching.txt",
-"verdict": "WEAK",
-"category": "weak",
+"verdict": "PASS",
+"category": "pass",
 "size": 869
 },
 "0049f3d0": {
@@ -1829,8 +1880,8 @@
 "004b7e50": {
 "module": "party_map",
 "file": "match/manifests/game/party/party_map.nonmatching.txt",
-"verdict": "WEAK",
-"category": "weak",
+"verdict": "PASS-FP",
+"category": "pass",
 "size": 639
 },
 "004b80d0": {
@@ -1936,7 +1987,7 @@
 "004d5410": {
 "module": "mission_item_source",
 "file": "match/manifests/game/ui/hud/mission_item_source.nonmatching.txt",
-"verdict": "WEAK",
+"verdict": "WEAK-FP",
 "category": "weak",
 "size": 1325
 },
@@ -2027,8 +2078,8 @@
 "004e6050": {
 "module": "progress_bar_and_load_screens",
 "file": "match/manifests/game/ui/screens/progress_bar_and_load_screens.nonmatching.txt",
-"verdict": "WEAK",
-"category": "weak",
+"verdict": "PASS",
+"category": "pass",
 "size": 1117
 },
 "004e6a70": {
