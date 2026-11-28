@@ -1,6 +1,6 @@
 {
-"when": "2026-11-28T07:26:46-06:00",
-"commit": "9bbcad0d",
+"when": "2026-11-28T08:23:14-06:00",
+"commit": "7ea63188",
 "sources": [
 "work/sweep_1105",
 "work/sweep_bm4",
@@ -92,14 +92,15 @@
 "work/equiv_results/2026-11-27/d1fix",
 "work/equiv_results/2026-11-27/refresh",
 "work/equiv_results/2026-11-28/o3",
-"work/equiv_results/2026-11-28"
+"work/equiv_results/2026-11-28",
+"work/equiv_results/2026-11-28/fix"
 ],
 "summary": {
 "pass": 96,
 "proven": 31,
 "proven_o": 0,
-"weak": 177,
-"fail": 4,
+"weak": 179,
+"fail": 2,
 "inputs": 7,
 "harness": 0,
 "comdat": 2,
@@ -110,8 +111,8 @@
 "pass_sz": 73435,
 "proven_sz": 23789,
 "proven_o_sz": 0,
-"weak_sz": 408075,
-"fail_sz": 18665,
+"weak_sz": 411611,
+"fail_sz": 15129,
 "inputs_sz": 7464,
 "harness_sz": 0,
 "comdat_sz": 71,
@@ -650,11 +651,11 @@
 "verdict": "FAIL",
 "category": "fail",
 "size": 2835,
-"reason": "shard 0/2: 1/790 valid inputs mismatched; first: memory pool @45040148 (fp-tol) [merged from 2 shards]",
+"reason": "5/209 valid inputs mismatched; first: memory pool @45040148 (fp-tol)",
 "first_mismatch": {
-"input": 159,
+"input": 205,
 "profile": "smallint",
-"origin": "steer",
+"origin": "regress",
 "observable": "memory pool @45040148 (fp-tol)",
 "kind": "value",
 "orig": "-",
@@ -1339,44 +1340,9 @@
 "0047f650": {
 "module": "character_meshes",
 "file": "match/manifests/game/mission/character_meshes.nonmatching.txt",
-"verdict": "FAIL",
-"category": "fail",
-"size": 1215,
-"reason": "shard 0/2: 4/103 valid inputs mismatched; first: memory heap @500513d8 (fp-tol) [merged from 2 shards]",
-"first_mismatch": {
-"input": 0,
-"profile": "mixed",
-"origin": "snapshot",
-"observable": "memory heap @500513d8 (fp-tol)",
-"kind": "value",
-"orig": "-",
-"ours": "-",
-"detail": "orig -3.155684508689493e+27 ours 0.0 reference -3.155684508689493e+27: err_orig 0 err_ours 3.16e+27 (1.07e+07 ulp)",
-"args": [
-"2bc94408",
-"2bc9440c",
-"2bc94410",
-"08ed4f8c",
-"00000003",
-"ffffffff",
-"00000002",
-"00000000",
-"00000000",
-"3da28a29"
-],
-"regs": {
-"eax": "2bc9440c",
-"ecx": "1c3a6c48",
-"edx": "1c3a6c48",
-"ebx": "ffffffff",
-"esi": "00000000",
-"edi": "2b434820",
-"ebp": "00000000"
-},
-"fake_calls": 0,
-"repairs": 0,
-"input_file": "work/difftest/fail_inputs/character_meshes_0047f650.pkl"
-}
+"verdict": "WEAK",
+"category": "weak",
+"size": 1215
 },
 "00482240": {
 "module": "agent_appearance",
@@ -1450,35 +1416,9 @@
 "00487c40": {
 "module": "input_device",
 "file": "match/manifests/game/input/input_device.nonmatching.txt",
-"verdict": "FAIL",
-"category": "fail",
-"size": 2321,
-"reason": "shard 0/2: 6/601 valid inputs mismatched; first: memory extra @0c3b51f0 (fp-tol) [merged from 2 shards]",
-"first_mismatch": {
-"input": 10,
-"profile": "mixed",
-"origin": "mutant",
-"observable": "memory extra @0c3b51f0 (fp-tol)",
-"kind": "value",
-"orig": "-",
-"ours": "-",
-"detail": "orig 0.0 ours 8589934592.0 reference 0.0: err_orig 0 err_ours 8.59e+09 (8.39e+06 ulp)",
-"args": [
-"3c23d8de"
-],
-"regs": {
-"eax": "00591c80",
-"ecx": "0c3b50d8",
-"edx": "0cf795cc",
-"ebx": "3c23d8de",
-"esi": "0cf795c0",
-"edi": "0c3b6470",
-"ebp": "3c23d8de"
-},
-"fake_calls": 0,
-"repairs": 0,
-"input_file": "work/difftest/fail_inputs/input_device_00487c40.pkl"
-}
+"verdict": "WEAK",
+"category": "weak",
+"size": 2321
 },
 "00489090": {
 "module": "widget_base",
