@@ -1302,5 +1302,12 @@
       "4"
     ],
     "why": "F4-F: a missed edge calls mesh::build_skin 0x411d20, which reserves 2 MB of stack through __chkstk (0x20003c): with the default 2 MB emulated stack the run faults at the probe (0x536405), so the covering input is invalid; --stack-mb 4 gives it room"
+  },
+  "operation_execute 0049fa10": {
+    "args": [
+      "--stub",
+      ""
+    ],
+    "why": "F4-E 2026-11-28: no lookup stubs. The row's inputs are real captured states (--snapshots) with a live resource manager, so resmgr::get_object & co. find the real resource; the default stubs returned a generated pool object instead, and Party::update_flags (party_set_flags 1603, spawn_around_party 1100, add_companion_party 1233) copied that 'mesh' (mesh::copy_of 0x4958f0) with a garbage name length: malloc of 150M-1G bytes, every such input discarded (heap exhausted). With the real lookups both builds finish (5-10 s)."
   }
 }
