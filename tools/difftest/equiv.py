@@ -8446,6 +8446,12 @@ def _test_function(sid, va, opts, log=print):
                     if not (b["status"][0] == "fault" and b.get("fault") and b["fault"][0] in ("read", "read-prot")):
                         break
             sb = b["status"]
+            if sb[0] == "wall" and opts.run_seconds == 0:
+                # our pass was cut by the row's own time limit (Runner.hard_deadline) while the original finished: the input
+                # is unfinished, not a difference (a spurious "ours failed where the original succeeded" FAIL otherwise)
+                discarded["time-limit-cut"] = discarded.get("time-limit-cut", 0) + 1
+                out["stopped_early"] = "time limit %ds after %d inputs (the last input's run was cut)" % (opts.time_limit, i)
+                break
             if sb[0] == "trap":
                 traps[sb[1]] = traps.get(sb[1], 0) + 1
                 discarded["ours-trap"] = discarded.get("ours-trap", 0) + 1

@@ -1724,3 +1724,21 @@ def test_time_limit_holds_inside_a_run():
         assert seen == [0], seen                              # without a deadline the run is exactly as before
     finally:
         r.close()
+
+
+def test_a_run_cut_by_the_time_limit_is_not_a_difference(monkeypatch):
+    """Runner.hard_deadline cuts a run at --time-limit; when it cuts OUR pass after the original finished, the input is
+    discarded and the row reads 'stopped early', never FAIL 'ours failed where the original succeeded'."""
+    real = equiv.Runner.run_side
+    calls = {"n": 0}
+
+    def run_side(self, side, inp):
+        a = real(self, side, inp)
+        if side is self.ours and a["status"][0] == "ok":
+            calls["n"] += 1
+            if calls["n"] == 5:
+                a = dict(a, status=("wall", "cut by the row's own deadline"))
+        return a
+    monkeypatch.setattr(equiv.Runner, "run_side", run_side)
+    r = _row("party_map", 0x4b25c0, "src/game/party/party_map.cpp", "--inputs", "30")
+    assert r["verdict"] != "FAIL" and r.get("stopped_early") and r["discarded"].get("time-limit-cut") == 1, r
