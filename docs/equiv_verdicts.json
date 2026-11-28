@@ -1,6 +1,6 @@
 {
-"when": "2026-11-28T16:15:31-06:00",
-"commit": "beedcb21",
+"when": "2026-11-28T17:07:58-06:00",
+"commit": "6f6efb82",
 "sources": [
 "work/sweep_1105",
 "work/sweep_bm4",
@@ -98,7 +98,8 @@
 "work/equiv_results/2026-11-28/f4a",
 "work/equiv_results/2026-11-28/f4c_up",
 "work/equiv_results/2026-11-28/f4f",
-"work/equiv_results/2026-11-28/pd/pass"
+"work/equiv_results/2026-11-28/pd/pass",
+"work/equiv_results/2026-11-28/f4g_up"
 ],
 "summary": {
 "pass": 114,
