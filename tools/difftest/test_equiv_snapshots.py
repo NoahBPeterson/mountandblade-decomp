@@ -425,7 +425,8 @@ def test_steering_offers_related_values_for_a_snapshot_field(directed_runner):
     out = st._snap_directed(b, [(a4, 4)], "int", random.Random(3))
     assert out and all(c.snap == b.snap and c.overrides.get(a4) in si.related(b, a4) for c in out)
     assert b.overrides == {}
-    assert st._snap_directed(b, [("arg", 0)], "int", random.Random(3)) == []                 # only captured memory
+    # an argument / entry register is no captured memory, but the state offers values for it too (F4-D)
+    assert all(c.snap == b.snap and c.overrides == {} for c in st._snap_directed(b, [("arg", 0)], "int", random.Random(3)))
     assert st._snap_directed(b, [(a4, 4)], "float", random.Random(3)) == []
     out2 = st._snap_directed(b, [(a4, 4)], "int", random.Random(3))
     assert [c.overrides for c in out] == [c.overrides for c in out2]                         # deterministic
@@ -444,9 +445,10 @@ def test_snapshot_mutants_that_reach_new_edges_are_saved_and_replayed(tmp_path, 
     assert snaps, "no snapshot mutant was saved as a coverage input"
     for inp in snaps:
         assert inp.snap["dir"] == CAP and inp.snap_cands is None      # session + seq + edits; the trace is not stored
-        assert inp.overrides or inp.args                               # an edited state, not a bare seed
-    # a later run replays them first and starts from at least their edges
-    o2 = equiv.parse_args([AGENT, "%x" % HIT_DAMAGE, "--src", AGENT_SRC, "--snapshots", CAP, "--inputs", str(len(saved) + 12),
+        assert inp.overrides or inp.args or inp.forced                  # an edited state, not a bare seed
+    # a later run replays them first and starts from at least their edges (saved covers alternate with snapshot mutants once
+    # the corpus is non-empty, hence twice the inputs)
+    o2 = equiv.parse_args([AGENT, "%x" % HIT_DAMAGE, "--src", AGENT_SRC, "--snapshots", CAP, "--inputs", str(2 * len(saved) + 12),
                            "--snap-share", "0", "--no-steer", "--plateau", "0", "--time-limit", "120"])
     again = equiv.test_function(AGENT, HIT_DAMAGE, o2)
     assert again["mismatches"] == 0, again["reason"]
@@ -468,3 +470,76 @@ def test_saved_snapshot_cover_inputs_need_their_capture(runner):
     assert [f for f, _ in kept] == ["cover/a.pkl", "cover/d.pkl"]
     assert ok.snap_cands == b.snap_cands and ok.snap_cands          # edit targets come back from the matching seed
     assert [f for f, _ in equiv.keep_snap_covers(None, HIT_DAMAGE, list(cov))] == ["cover/d.pkl"]   # no --snapshots: only plain inputs
+
+
+# ---------------------------------------------------------------------- (h) F4-D: argument / register / callee-result edits
+
+def test_arg_and_register_edits_come_from_the_state(directed_runner):
+    import steer as ST
+    r = directed_runner
+    si = r.snapin
+    st = ST.Steer(r, r.gen, r.opts)
+    b = si.bases[0]
+    locs = [("arg", i) for i in range(len(b.args))] + [("reg", x) for x in ("ecx", "edx") if b.regs.get(x)]
+    assert locs
+    for loc in locs:
+        cur = st._loc_value(b, loc)
+        vals = si.arg_related(b, cur & 0xFFFFFFFF, random.Random(5))
+        assert vals and cur not in vals
+        # a pointer takes other live objects of its class or NULL; a count / id takes neighbours, state values, boundaries
+        if cur > 0x10000 and cur & 3 == 0 and si.mappable(cur & ~0xFFF):
+            sib = set(si.siblings(b, struct.unpack("<I", si.read(b.snap, cur, 4))[0], cur)) if si.img.in_image(
+                struct.unpack("<I", si.read(b.snap, cur, 4))[0]) else set()
+            assert set(vals) <= sib | {0}, loc
+        out = st._snap_directed(b, [loc], "int", random.Random(5))
+        assert out and all(c.snap == b.snap and c.overrides == {} for c in out)
+        assert all(st._loc_value(c, loc) in vals for c in out)
+        assert st._loc_value(b, loc) == cur                                   # the parent is untouched
+        out2 = st._snap_directed(b, [loc], "int", random.Random(5))
+        assert [st._loc_value(c, loc) for c in out] == [st._loc_value(c, loc) for c in out2]      # deterministic
+    si.use_related = False
+    try:
+        assert si.arg_related(b, 5, random.Random(1)) == []
+    finally:
+        si.use_related = True
+
+
+def test_snapshot_mutants_force_callee_results(directed_runner):
+    r = directed_runner
+    si = r.snapin
+    si.force_cands = [0x435740]
+    b = si.bases[0]
+    seen = set()
+    for k in range(400):
+        m = si.mutant(random.Random(k), b)
+        seen.add(tuple(sorted(m.forced.items())))
+        assert m.snap == b.snap
+    assert any(f for f in seen), "no snapshot edit forced a callee result"
+    assert {v for f in seen for _t, v in f} <= {0, 1}
+    assert not getattr(b, "forced", None)
+
+
+def test_a_branch_reached_only_through_an_entry_register_edit(directed_runner):
+    """Agent... 0x4465e0: `this` (ecx) swapped for another live object of its class (SnapInputs.arg_related) reaches edges
+    no captured seed does; the edit is an ordinary input, both builds run it identically."""
+    import steer as ST
+    r = directed_runner
+    si = r.snapin
+    st = ST.Steer(r, r.gen, r.opts)
+    seed_edges = set()
+    for b in si.bases:
+        seed_edges |= set(r.run_side(r.orig, b)["edges"])
+    won = None
+    for b in si.bases:
+        for v in si.arg_related(b, b.regs["ecx"], random.Random(1))[:8]:
+            c = st.set_loc(b, ("reg", "ecx"), v, "int")
+            ra = r.run_side(r.orig, c)
+            if ra["status"][0] == "ok" and set(ra["edges"]) - seed_edges:
+                won = (b, c, v)
+                break
+        if won:
+            break
+    assert won, "no register edit reaches an edge the seeds miss"
+    b, c, v = won
+    assert v != b.regs["ecx"] and v in si.siblings(b, struct.unpack("<I", si.read(b.snap, b.regs["ecx"], 4))[0], b.regs["ecx"])
+    assert r.run_side(r.orig, c)["status"] == r.run_side(r.ours, c)["status"]

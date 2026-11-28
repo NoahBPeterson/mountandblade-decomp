@@ -221,8 +221,12 @@ class Steer:
         side = self.r.orig if sname == "orig" else self.r.ours
         inp0 = self.reach[sname][src]
         self._boundary = boundary
+        forced = self._forced_candidates(side, src, inp0)
         cands = self.redqueen(side, src, inp0, rng)
         self.stats["replays"] += 1
+        if forced:
+            self.stats["forced"] += len(forced)
+        cands = forced + cands
         if cands:
             self.stats["redqueen"] += len(cands)
         else:
@@ -233,6 +237,45 @@ class Steer:
         cands = cands[:24]
         self.queue.extend(cands)
         self.made += len(cands)
+
+    def _forced_candidates(self, side, src, inp0):
+        """The branch at src tests a callee's result (`call f; test al, al` / `cmp eax, k`) and f is one whose result an
+        input may force (Runner._on_forced, a candidate our object calls at the same address too): copies of inp0 forcing
+        f's result to each outcome (0, 1, and for a compare the constant and its neighbours). Both builds see the same
+        value, so it is an ordinary input. Snapshot inputs take it too (Input.forced is not memory)."""
+        cands = getattr(self.gen, "force_cands", None)
+        if not cands:
+            return []
+        cfg = side.cfg
+        jins = cfg.insns.get(src)
+        cins = cfg.cmp_before.get(src) if jins is not None and jins.id != X.X86_INS_JMP else None
+        if cins is None or cins.mnemonic not in ("test", "cmp") or not cins.operands or \
+                cins.operands[0].type != X.X86_OP_REG or _md_reg_name(cins.operands[0].reg) not in ("al", "eax"):
+            return []
+        vals = [0, 1]
+        if cins.mnemonic == "cmp" and len(cins.operands) == 2 and cins.operands[1].type == X.X86_OP_IMM:
+            k = cins.operands[1].imm & 0xFFFFFFFF
+            vals += [k, (k - 1) & 0xFFFFFFFF, (k + 1) & 0xFFFFFFFF]
+        a, tgt = cins.address, None
+        for _ in range(3):
+            a = cfg.prev.get(a)
+            ins = cfg.insns.get(a) if a is not None else None
+            if ins is None:
+                break
+            if ins.id == X.X86_INS_CALL:
+                if ins.operands[0].type == X.X86_OP_IMM:
+                    tgt = ins.operands[0].imm & 0xFFFFFFFF
+                break
+        if tgt is None or tgt not in cands:
+            return []
+        out = []
+        for v in dict.fromkeys(vals):
+            if inp0.forced.get(tgt) == v:
+                continue
+            c = inp0.copy()
+            c.forced[tgt] = v
+            out.append(c)
+        return out
 
     # ------------------------------------------------------------------ instrumented replay
     def redqueen(self, side, src, inp0, rng):
@@ -867,6 +910,19 @@ class Steer:
             return []
         out = []
         for loc in locs:
+            if loc[0] in ("arg", "reg"):
+                # the compared operand is an argument slot / an entry register (not captured memory): the values the
+                # state itself offers for it (a live object of the pointee's class, an id in range, small values)
+                try:
+                    cur = self._loc_value(inp0, loc)
+                except (IndexError, KeyError):
+                    cur = None
+                if cur is not None:
+                    for v in si.arg_related(inp0, cur & 0xFFFFFFFF, rng)[:6]:
+                        c = self.set_loc(inp0, loc, v, "int")
+                        if c is not None:
+                            out.append(c)
+                continue
             if not isinstance(loc[0], int) or self.region(loc[0]) != "snap" or loc[1] != 4 or loc[0] & 3:
                 continue
             for v in si.related(inp0, loc[0], rng)[:6]:

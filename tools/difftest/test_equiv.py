@@ -511,7 +511,7 @@ def test_uninit_copy_is_excused():
     """scene_tbl::placed 0x499050: Frame3's rows leave w unset and set_part copies them into the mesh, so both builds
     store an uninitialised stack slot there (different leftovers). The original's value is a plain copy of a slot
     its run never wrote, so it is excused; with --no-uninit-copy the row FAILs on it."""
-    run = lambda *x: frozen_row(FROZEN_OBJ, "object_table_spawners", 0x499050, "src/game/data/object_table_spawners.cpp",
+    run = lambda *x: frozen_row(FROZEN_OBJ, "obj_tbl", 0x499050, "src/game/world_data/obj_tbl.cpp",
                                 "--inputs", "120", "--fp-tol", "--typed-share", "0", *x)
     r = run()
     assert r["verdict"] in ("PASS", "PASS-FP", "WEAK", "WEAK-FP") and r["tolerated"].get("uninit-copy"), r
@@ -528,6 +528,48 @@ def test_forced_callee_result_covers_branch():
     one edge stayed missed; forcing the callee's result (both builds call it) covers it, and the switch removes it."""
     assert _row("party_map", 0x4b25c0, "src/game/party/party_map.cpp")["verdict"] == "PASS"
     assert _row("party_map", 0x4b25c0, "src/game/party/party_map.cpp", "--no-force-results")["verdict"] == "WEAK"
+
+
+def test_forced_result_is_an_edit_and_a_steered_candidate():
+    """The forced callee result is no longer left to the 25% of fresh inputs that draw it: a mutant can set, flip or release it
+    (InputGen.edit_forced) and steering offers the outcomes of a `call f; test al, al` branch directly (Steer._forced_candidates).
+    party_map 0x4b25c0: `call 0x435740; test al, al; je`."""
+    import random
+    import steer as ST
+    src = os.path.join(ROOT, "src", "game", "party", "party_map.cpp")
+    o = equiv.parse_args(["party_map", "4b25c0", "--src", src, "--no-regress"])
+    t = equiv.prepare("party_map", 0x4b25c0, None, lambda *a, **k: None, src)
+    assert not t.verdict, t.reason
+    r = equiv.Runner(t, o)
+    try:
+        assert r.gen.force_cands == [0x435740]
+        inp = r.gen.fresh(random.Random(1))
+        inp.forced = {}
+        seen = set()
+        for k in range(60):
+            m = r.gen.mutate(inp, random.Random(k), [inp])
+            seen.add(tuple(m.forced.items()))
+        assert (( 0x435740, 0),) in seen and ((0x435740, 1),) in seen and () in seen, seen
+        st = ST.Steer(r, r.gen, o)
+        jcc = next(a for a, i in r.orig.cfg.insns.items() if a in r.orig.cfg.cmp_before and
+                   r.orig.cfg.cmp_before[a].mnemonic == "test")
+        c = st._forced_candidates(r.orig, jcc, inp)
+        assert sorted(x.forced[0x435740] for x in c) == [0, 1] and inp.forced == {}
+        inp2 = inp.copy()
+        inp2.forced[0x435740] = 1
+        assert [x.forced[0x435740] for x in st._forced_candidates(r.orig, jcc, inp2)] == [0]     # the other outcome only
+        assert [x.forced for x in c] == [x.forced for x in st._forced_candidates(r.orig, jcc, inp)]    # deterministic
+    finally:
+        r.close()
+    # the edge behind the forced result is covered (PASS), and a build that gets it wrong still FAILs: the night factor 0.5f -> 0.25f
+    text = open(src).read()
+    assert "return v * 0.5f;" in text
+    path = os.path.join(os.path.dirname(src), "_mut_party_map_force.cpp")
+    open(path, "w").write(text.replace("return v * 0.5f;", "return v * 0.25f;", 1))
+    try:
+        assert _row("party_map", 0x4b25c0, path)["verdict"] == "FAIL"
+    finally:
+        os.remove(path)
 
 
 def test_fault_only_edge_is_unreachable():
@@ -920,12 +962,12 @@ def test_loop_repair_shrinks_runaway_trip_count():
     finds the hot loop, samples its exit compare (esi steps by 0x204, the bound is the argument slot) and rewrites
     `last` to first + n*0x204; the input, replayed identically on both sides, then finishes. Without it every input
     is cut off. (A small --budget keeps the unrepaired run fast; the repair itself never changes the cap.)"""
-    src = "src/game/app/options_dialog_and_module_tables.cpp"
+    src = "src/game/triggers/trigger_vec.cpp"
     _row = lambda sid, va, src, *x: frozen_row(FROZEN_LOOP, sid, va, src, *x)      # the live source's own runaway differs
-    r = _row("options_dialog_and_module_tables", 0x4c1b60, src, "--inputs", "30", "--budget", "200000", "--loop-repair")
+    r = _row("trigger_vec", 0x4c1b60, src, "--inputs", "30", "--budget", "200000", "--loop-repair")
     assert r["valid"] > 0 and not r.get("budget_cutoff"), r
     assert any(k.startswith("budget-loop:") for k in r.get("shrink_repairs", {})), r
-    r = _row("options_dialog_and_module_tables", 0x4c1b60, src, "--inputs", "30", "--budget", "200000", "--no-loop-repair")
+    r = _row("trigger_vec", 0x4c1b60, src, "--inputs", "30", "--budget", "200000", "--no-loop-repair")
     assert r["valid"] == 0 and r["verdict"] == "UNSUPPORTED", r
 
 
@@ -1373,7 +1415,7 @@ def test_d3d_lockrect_surface_comes_from_the_input():
     pBits. The locked surface is the input's own pool memory (Runner.D3D_LOCK_BITS, the same address for both builds),
     not a zero block, so lit and shadowed pixels both occur and the row covers every edge (it was WEAK: the skip edge
     was never taken). A lock call writes {Pitch, pBits} with that address and returns D3D_OK."""
-    r = frozen_row(FROZEN_OBJ, "agent_hud", 0x4faee0, "src/game/ui/hud/agent_hud.cpp", "--fp-tol")
+    r = frozen_row(FROZEN_OBJ, "agent_hud", 0x4faee0, "src/game/agent5/agent_hud.cpp", "--fp-tol")
     assert r["verdict"] == "PASS" and not r["fp_tol"]["real_mismatches"], r
     assert equiv.Runner.D3D_LOCK_BITS == equiv.M.POOL_BASE + equiv.M.POOL_SIZE - 0x40000
     assert equiv.Runner.D3D_LOCK_BITS % equiv.M.SLOT == 0
@@ -1431,7 +1473,7 @@ def test_native_hooks_give_identical_row_results():
     uninit-copy pass (its tolerated 'uninit-copy' count); the config mutant under --fp-tol exercises the reference run's
     write/read tracking (fstore, huge/denormal inputs)."""
     a, b = _both_paths(lambda: _strip_seconds(frozen_row(
-        FROZEN_OBJ, "object_table_spawners", 0x499050, "src/game/data/object_table_spawners.cpp",
+        FROZEN_OBJ, "obj_tbl", 0x499050, "src/game/world_data/obj_tbl.cpp",
         "--inputs", "120", "--fp-tol", "--typed-share", "0", "--time-limit", "3000")))
     assert a == b
     assert a["tolerated"].get("uninit-copy"), a["tolerated"]
@@ -1656,3 +1698,28 @@ def test_out_of_line_dtor_callees_are_transparent():
     res.addr[1] = 0x4c7ee0                               # the original has this deleting destructor: it runs as itself
     res.addr[5] = 0x4c7ee0
     assert equiv.dtor_callee_transparent(t) == []
+
+
+def test_time_limit_holds_inside_a_run():
+    """--time-limit used to be checked only between inputs, so one input that ran to the instruction budget (or mapped thousands
+    of captured pages) overran the limit by tens of seconds and the sweep killed the row as HUNG. Runner.hard_deadline cuts
+    the run at the limit (+ HARD_GRACE): the cut run is discarded, the row reports 'stopped early', and it returns on time."""
+    import time
+    src = os.path.join(ROOT, "src", "game", "party", "party_map.cpp")
+    o = equiv.parse_args(["party_map", "4b25c0", "--src", src, "--no-regress"])
+    t = equiv.prepare("party_map", 0x4b25c0, None, lambda *a, **k: None, src)
+    r = equiv.Runner(t, o)
+    try:
+        inp = r.gen.fresh(__import__("random").Random(1))
+        r.hard_deadline = time.time() - 100                  # the limit passed long ago: every run is cut at once
+        seen = []
+        orig_run = r.m.run
+        r.m.run = lambda e, f, b, secs=0: (seen.append(secs), orig_run(e, f, b, secs))[1]
+        a = r.run_side(r.orig, inp)
+        assert seen and 0 < seen[0] <= 0.5 + 1e-6, seen      # emu_start gets the floor, not the 0 = unlimited default
+        r.hard_deadline = None
+        seen.clear()
+        r.run_side(r.orig, inp)
+        assert seen == [0], seen                              # without a deadline the run is exactly as before
+    finally:
+        r.close()

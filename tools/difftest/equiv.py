@@ -1344,6 +1344,9 @@ class Input:
 
 NSLOTS = M.POOL_SIZE // M.SLOT
 DEAD_ECX = "dead-ecx"  # Input fake-call record: ecx was the call's vtable base, not an argument (Runner._call_via_ecx)
+FORCE_SNAP = 0.08      # share of snapshot edits that force / flip / release a callee result
+HARD_GRACE = 3.0       # seconds a run may continue past --time-limit before the wall clock cuts it (Runner.hard_deadline)
+FORCE_MUTATE = 0.15    # share of a mutant's edits that set/flip/release a forced callee result
 FORCE_SHARE = 0.25     # share of fresh inputs that force one branch-feeding callee's result (Runner._on_forced)
 FAULT_EDGE_RUNS = 50   # faulting inputs per row whose edges are recorded (each also runs our build once)
 # Resource lookups that call mb_error (0x42cc80: message box, exit(-1)) when the name is not registered. A test
@@ -1616,6 +1619,20 @@ class InputGen:
             INV.enforce(self.invs, self, inp, rng)      # keep the object's length field within its array
         return inp
 
+    def edit_forced(self, inp, rng):
+        """Force, flip or release the result of one branch-feeding callee (Input.forced): fresh inputs draw it only
+        once in FORCE_SHARE of the cases, so a corpus input that reaches the call but not the branch behind it needs
+        the other result as a one-step edit (party_map 0x4b25c0: the `is_night` result decides the missed edge)."""
+        cands = list(self.force_cands)
+        tgt = rng.choice(cands)
+        cur = inp.forced.get(tgt)
+        if cur is None:
+            inp.forced[tgt] = rng.choice((0, 1))
+        elif rng.random() < 0.2:
+            del inp.forced[tgt]
+        else:
+            inp.forced[tgt] = 1 - (cur & 1)
+
     def mutate(self, parent, rng, corpus):
         """Coverage-guided fuzzing step: 1-4 small edits of a corpus input."""
         if getattr(parent, "snap", None) is not None and self.snap is not None:
@@ -1625,6 +1642,9 @@ class InputGen:
         kinds = self.t.stack_kinds
         for _ in range(rng.randint(1, 4)):
             op = rng.random()
+            if getattr(self, "force_cands", ()) and rng.random() < FORCE_MUTATE:
+                self.edit_forced(inp, rng)
+                continue
             if op < 0.35 and inp.args:
                 i = rng.randrange(len(inp.args))
                 k = kinds[i] if i < len(kinds) else "soup"
@@ -2516,6 +2536,7 @@ class SnapInputs:
         self.img_cache = {}
         self._img_pages = None
         self._vt_cache = {}
+        self.force_cands = []           # Runner sets it: callees whose result an edit may force (Input.forced)
         self.use_related = not os.environ.get("DIFFTEST_NO_RELATED")      # state-consistent values (off: A/B tests)
 
     @classmethod
@@ -2743,6 +2764,34 @@ class SnapInputs:
             rng.shuffle(out)
         return out
 
+    def arg_related(self, inp, cur, rng=None):
+        """Replacement values for an argument slot / entry register holding cur, drawn from the state: for a pointer the
+        other live objects of its class (same vtable) in this snapshot, then the small values the traced states read
+        (ids / counts in range) that are close to cur, cur +-1, and the boundaries 0, 1, 2, -1. Nothing invented
+        outside the state except those small/boundary values; [] when use_related is off."""
+        if not self.use_related:
+            return []
+        out = []
+        if cur > 0x10000 and cur & 3 == 0 and self.mappable(cur & ~0xFFF):
+            try:
+                vt = struct.unpack("<I", self.read(inp.snap, cur, 4))[0]
+            except Exception:           # noqa: BLE001
+                vt = None
+            if vt is not None and self.img.in_image(vt):
+                out += [q for q in self.siblings(inp, vt, cur)[:self.SIB_CAP]]
+            out.append(0)
+        else:
+            vals = sorted(self.vals, key=lambda v: abs(v - cur))[:4]
+            out += [cur - 1, cur + 1] + vals + [0, 1, 2, 0xFFFFFFFF]
+        res = []
+        for v in out:
+            v &= 0xFFFFFFFF
+            if v != cur and v not in res:
+                res.append(v)
+        if rng is not None:
+            rng.shuffle(res)
+        return res
+
     # ---- mutation
     def mutant(self, rng, parent=None):
         """A snapshot input with 1-3 edits (of `parent`, else of a random seed)."""
@@ -2772,6 +2821,15 @@ class SnapInputs:
         elif r < 0.2 and self.bases:                                 # this / a register: another snapshot's value
             reg = rng.choice(["ecx"] if self.t.reg_kinds.get("ecx") == "this" else ["eax", "ecx", "edx"])
             inp.regs[reg] = rng.choice(self.bases).regs[reg]
+        elif r < 0.2 + FORCE_SNAP and self.force_cands:              # a branch-feeding callee's result (both builds see it)
+            tgt = rng.choice(self.force_cands)
+            cur = inp.forced.get(tgt)
+            if cur is None:
+                inp.forced[tgt] = rng.choice((0, 1))
+            elif rng.random() < 0.2:
+                del inp.forced[tgt]
+            else:
+                inp.forced[tgt] = 1 - (cur & 1)
         elif cands:
             a4, size, kind = rng.choice(cands)
             cur = self.value(inp, a4)
@@ -3173,6 +3231,7 @@ class Runner:
                 log("  snapshots: %s" % self.snap_why)
             else:
                 self.gen.snap, self.gen.snap_share = self.snapin, getattr(opts, "snap_share", SNAP_SHARE)
+                self.snapin.force_cands = list(self.forced_cands)
         self.cov_on = False
         self.cov_side = None
         self.prev_end = None
@@ -6153,7 +6212,16 @@ class Runner:
         self.run_blocks = set()
         budget = self.budget if side is self.orig else self.opts.budget * 4
         t0 = time.time()
-        status = m.run(side.entry, None, budget, self.opts.run_seconds * (1 if side is self.orig else 4))
+        secs = self.opts.run_seconds * (1 if side is self.orig else 4)
+        hd = getattr(self, "hard_deadline", None)
+        if hd is not None:
+            # --time-limit holds inside a run too: the loop only looks at the clock between inputs, so one input that maps
+            # thousands of captured pages (uc_mem_map is O(regions) per call) or loops to the instruction budget ran
+            # 14-100 s past the limit and the sweep killed the row as HUNG. The cut run is discarded ("wall"); the row's
+            # verdict is already "not a verdict: stopped early" at that point.
+            left = max(hd - time.time() + HARD_GRACE, 0.5)
+            secs = min(secs, left) if secs else left
+        status = m.run(side.entry, None, budget, secs)
         self.cur = None
         self.cov_on = False
         if status[0] == "ok" and self.prev_end is not None:
@@ -8061,6 +8129,7 @@ def _test_function(sid, va, opts, log=print):
     steer = ST.Steer(runner, gen, opts) if getattr(opts, "steer", True) else None
     if steer is not None:
         steer.deadline = deadline
+    runner.hard_deadline = deadline
     hard = opts.inputs + (opts.extra_inputs if steer else 0)
     plateau = getattr(opts, "plateau", 0)
     last_new = 0            # input index of the last one that reached a new block or edge
@@ -8273,8 +8342,8 @@ def _test_function(sid, va, opts, log=print):
                     if b_["status"][0] == "fault":
                         for nm_, side_, o_ in (("orig", runner.orig, a), ("ours", runner.ours, b_)):
                             runner.fault_edges[nm_] |= faulting_edges(side_, o_)
-                if key in ("timeout", "wall", "wall-timeout"):
-                    out["wall_timeout"] = out.get("wall_timeout", 0) + 1
+                if key in ("timeout", "wall", "wall-timeout") and not (opts.run_seconds == 0 and time.time() >= deadline):
+                    out["wall_timeout"] = out.get("wall_timeout", 0) + 1       # (a run cut by the row's own deadline is not one)
                 if st == "import" and M.is_heap_exhausted(a["status"][1]):
                     # the original ran the emulated heap out of address space: the end state is not
                     # comparable (the run did not finish), and the discarded input is not a difference.
