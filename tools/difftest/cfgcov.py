@@ -35,6 +35,26 @@ def fmt_edge(e):
 MAX_TABLE = 8192
 
 
+def table_bound(insns, prev, a, index_reg):
+    """Entries a `jmp [table + idx*4]` at a can select: the bound check right before it (`cmp idx, N; ja default`: N + 1),
+    else MAX_TABLE. Without it the walk ran on into the table that follows (Operation::execute 0x49fa10: the main table at
+    0x4ae458 has 0x934 entries, the nested one at 0x4b0928 starts right after it, and its 4 entries became 4 dispatch
+    edges no index can take)."""
+    p = a
+    for _ in range(4):
+        p = prev.get(p)
+        ins = insns.get(p) if p is not None else None
+        if ins is None:
+            break
+        if ins.id == X.X86_INS_CMP and len(ins.operands) == 2 and ins.operands[0].type == X.X86_OP_REG and \
+                ins.operands[0].reg == index_reg and ins.operands[1].type == X.X86_OP_IMM:
+            n = (ins.operands[1].imm & 0xFFFFFFFF) + 1
+            return n if 0 < n <= MAX_TABLE else MAX_TABLE
+        if any(o.type == X.X86_OP_REG and o.reg == index_reg for o in ins.operands[:1]) and ins.id != X.X86_INS_CMP:
+            break           # the index is written after any bound check: none known
+    return MAX_TABLE
+
+
 class Cfg:
     """Static edges of one function. insns: {addr: capstone insn} (recursive descent from entry);
     table_target(a) -> branch target stored in the dword at a (a relocated table entry) or None."""
@@ -61,7 +81,7 @@ class Cfg:
                 elif op.type == X.X86_OP_MEM and op.mem.index != 0 and op.mem.scale == 4:
                     tbl = op.mem.disp & 0xFFFFFFFF
                     tg = []
-                    for k in range(MAX_TABLE):
+                    for k in range(table_bound(insns, prev, a, op.mem.index)):
                         t = table_target(tbl + 4 * k)
                         if t is None or not lo <= t < hi:
                             break
