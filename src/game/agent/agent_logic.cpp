@@ -1299,12 +1299,13 @@ void Agent::update_anims(int unused)
                 q.w = (float)cos(h);
                 body->fx->env[i].ref[0] = q;
                 body->fx->env[i].flip_mask |= g_bit[0];
-                double a = -pitch;
-                double c1 = cos(a);
+                double a = -pitch;                          // cos(a) sits inside each arm: the original compares pitch before the fcos and reads fnstsw after it (an out-of-range fcos sets C2 and flips the branch)
                 if (pitch < 0.0f) {
+                    double c1 = cos(a);
                     t.y = (float)((1.0 - c1) * 1.59f);
                     t.z = (float)(sin(a) * -0.79f);
                 } else {
+                    double c1 = cos(a);
                     t.y = (float)((1.0 - c1) * -0.99f);
                     t.z = (float)(sin(a) * -0.89f);
                 }

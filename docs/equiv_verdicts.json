@@ -1,6 +1,6 @@
 {
-"when": "2026-11-28T08:23:14-06:00",
-"commit": "7ea63188",
+"when": "2026-11-28T11:18:52-06:00",
+"commit": "46a220f0",
 "sources": [
 "work/sweep_1105",
 "work/sweep_bm4",
@@ -93,14 +93,15 @@
 "work/equiv_results/2026-11-27/refresh",
 "work/equiv_results/2026-11-28/o3",
 "work/equiv_results/2026-11-28",
-"work/equiv_results/2026-11-28/fix"
+"work/equiv_results/2026-11-28/fix",
+"work/waves/F4/B_res"
 ],
 "summary": {
 "pass": 96,
 "proven": 31,
 "proven_o": 0,
-"weak": 179,
-"fail": 2,
+"weak": 180,
+"fail": 1,
 "inputs": 7,
 "harness": 0,
 "comdat": 2,
@@ -111,8 +112,8 @@
 "pass_sz": 73435,
 "proven_sz": 23789,
 "proven_o_sz": 0,
-"weak_sz": 411611,
-"fail_sz": 15129,
+"weak_sz": 414446,
+"fail_sz": 12294,
 "inputs_sz": 7464,
 "harness_sz": 0,
 "comdat_sz": 71,
@@ -648,31 +649,9 @@
 "0043d040": {
 "module": "agent_logic",
 "file": "match/manifests/game/agent/agent_logic.nonmatching.txt",
-"verdict": "FAIL",
-"category": "fail",
-"size": 2835,
-"reason": "5/209 valid inputs mismatched; first: memory pool @45040148 (fp-tol)",
-"first_mismatch": {
-"input": 205,
-"profile": "smallint",
-"origin": "regress",
-"observable": "memory pool @45040148 (fp-tol)",
-"kind": "value",
-"orig": "-",
-"ours": "-",
-"detail": "orig 3.198768606088887e+28 ours -1.991686162230846e+28 reference 3.198768606088887e+28: err_orig 0 err_ours 5.19e+28 (2.2e+07 ulp)",
-"args": [
-"00000080"
-],
-"regs": {
-"eax": "4ad50000",
-"ecx": "40010000",
-"edx": "40c70000"
-},
-"fake_calls": 0,
-"repairs": 0,
-"input_file": "work/difftest/fail_inputs/agent_logic_0043d040.pkl"
-}
+"verdict": "WEAK",
+"category": "weak",
+"size": 2835
 },
 "0043db90": {
 "module": "agent_logic",
