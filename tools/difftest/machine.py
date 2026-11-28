@@ -394,9 +394,12 @@ class Machine:
         code = rd(text[1], text[2])
         touched = set()
 
+        self.crt_words = {}     # {address: dword} of the image .data this writes (a snapshot run writes them again)
+
         def put(a, v):
             uc.mem_write(a, struct.pack("<I", v & 0xFFFFFFFF))
             touched.add(a & ~0xFFF)
+            self.crt_words[a] = v & 0xFFFFFFFF
 
         k = code.find(b"\x55\x8b\xec\x8b\x45\x08\x56\x8d\x34\xc5")
         if k >= 0 and code[k + 14:k + 17] == b"\x83\x3e\x00":

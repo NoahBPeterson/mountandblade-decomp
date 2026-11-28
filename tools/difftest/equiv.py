@@ -6141,6 +6141,11 @@ class Runner:
             self.snap_cur = {"seq": snap["seq"], "snap": snap, "over": over}
             for pg_, d_ in self.snapin.image_pages(snap).items():
                 m.write(pg_, d_)
+            for a_, v_ in getattr(m, "crt_words", {}).items():
+                # the CRT's thread / lock state stays the harness model's (Machine._init_crt_state): the captured process's
+                # gpFls* pointers and __tlsindex lead into its kernel32 and its TLS, which a run does not have (_getptd then
+                # returned garbage: a CRT error path wrote through it, change_screen_quit 0x49fa10 faulted at 0x53f39b)
+                m.write(a_, struct.pack("<I", v_))
             m.snap_fetch = self._snap_fetch
         for a_, v_ in inp.overrides.items():
             if snap is not None and not self.img.in_image(a_):
