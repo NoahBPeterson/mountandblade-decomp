@@ -4,6 +4,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 os.environ.setdefault("DIFFTEST_OBJ_BASE", "0x38000000")
 import equiv  # noqa: E402
+import machine as M  # noqa: E402
+import pytest  # noqa: E402
+
+pytestmark = pytest.mark.skipif(M.OBJ_BASE < 0x38000000, reason="machine imported without DIFFTEST_OBJ_BASE: run this file alone")
 
 ROOT = os.path.dirname(os.path.dirname(HERE))
 SRC = os.path.join(ROOT, "src", "game", "agent", "agent_logic.cpp")
