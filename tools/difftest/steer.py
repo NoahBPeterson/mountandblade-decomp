@@ -147,6 +147,7 @@ class Steer:
         self.n_consts = len(consts)
         self.deadline = None                        # equiv.py's wall-clock end of the input loop: no steering search runs past it
         self.concolic = None
+        self.cc_rounds, self.cc_corpus_n = 0, -1       # concolic explore rounds run, corpus size at the last one
         self.cc_time = 0.0                          # seconds spent tracing/solving (capped at 40% of --time-limit)
         if os.environ.get("DIFFTEST_CONCOLIC"):        # opt-in while it is evaluated
             try:
@@ -189,7 +190,21 @@ class Steer:
 
     def has_work(self):
         """Uncovered branches still worth a replay (boundary probing never extends the run)."""
-        return any(self.tries.get(k, 0) < MAX_TRIES for k in self.frontier())
+        return any(self.tries.get(k, 0) < MAX_TRIES for k in self.frontier()) or self.explore_due(None)
+
+    EXPLORE_ROUNDS = 12      # concolic generational searches per run (each walks the gates of up to 3 inputs)
+
+    def explore_due(self, corpus):
+        """The concolic generational search (Concolic.explore) has work: an uncovered edge of the original, time left in
+        its share of the run, and (once the corpus is known) inputs it has not searched from yet."""
+        if self.concolic is None or self.cc_rounds >= self.EXPLORE_ROUNDS or self.late():
+            return False
+        if self.cc_time >= 0.4 * getattr(self.opts, "time_limit", 180):
+            return False
+        o = self.r.orig
+        if not any(e not in o.edges and e not in o.cfg_static_unreachable for e in o.cfg.edges):
+            return False
+        return corpus is None or len(corpus) != self.cc_corpus_n
 
     def late(self):
         return self.deadline is not None and time.time() > self.deadline
@@ -201,7 +216,35 @@ class Steer:
             self.refill(rng, corpus)
         return self.queue.popleft() if self.queue else None
 
+    def explore(self, rng, corpus):
+        """Concolic generational search from a few corpus inputs: candidates that cover an edge nobody has (see
+        Concolic.explore), queued ahead of the per-branch steering."""
+        import time as _t
+        self.cc_rounds += 1
+        self.cc_corpus_n = len(corpus)
+        picks = list(corpus[-2:])
+        rest = corpus[:-2]
+        if rest:
+            picks += rng.sample(rest, min(2, len(rest)))
+        t0 = _t.time()
+        try:
+            cc = self.concolic.explore(self.r.orig, picks)
+        except Exception as e:      # noqa: BLE001 - steering must never stop a run
+            cc = []
+            if os.environ.get("DIFFTEST_STEER_DEBUG"):
+                print("  concolic explore failed: %r" % e, flush=True)
+        self.cc_time += _t.time() - t0
+        self.stats["concolic"] += len(cc)
+        self.stats["explore"] += 1
+        for c in cc:
+            c.origin = "steer"
+        self.queue.extend(cc)
+        self.made += len(cc)
+        return bool(cc)
+
     def refill(self, rng, corpus):
+        if corpus and self.explore_due(corpus) and self.explore(rng, corpus):
+            return
         fr = [k for k in self.frontier() if self.tries.get(k, 0) < MAX_TRIES]
         boundary = False
         if not fr:
@@ -421,6 +464,8 @@ class Steer:
                     print("  concolic failed: %r" % e, flush=True)
             self.cc_time += _t.time() - t0
             self.stats["concolic"] += len(cc)
+            for c in cc:
+                c.cc = True
             out.extend(cc)
         if os.environ.get("DIFFTEST_STEER_DEBUG"):
             print("  replay %s %08x: %d callee compares hooked (%s), fired: %s" % (side.name, src, len(inner),

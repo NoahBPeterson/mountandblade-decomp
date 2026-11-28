@@ -8509,6 +8509,8 @@ def _test_function(sid, va, opts, log=print):
             if getattr(inp, "typed", 0):
                 typed_valid += 1
             new_edge = bool(a["edges"] - runner.orig.edges)
+            if steer is not None and new_edge and getattr(inp, "cc", False):
+                steer.stats["concolic-win"] += 1       # a concolic candidate reached an edge nobody had (the hit rate)
             new = bool(run_blocks - runner.blocks) or new_edge or \
                 bool(sb[0] in FINISHED and b["edges"] - runner.ours.edges)
             runner.blocks |= run_blocks

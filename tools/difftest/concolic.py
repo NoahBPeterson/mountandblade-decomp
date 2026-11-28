@@ -28,7 +28,13 @@ x87: `fld/fild/fst/fstp` of a dword/qword in input memory, fadd/fsub/fsubr/fmul 
 fld st(i) keep a z3 Float64 expression per physical x87 register (a dword is the IEEE reinterpretation of its four
 byte variables, so the model is always a valid float32 pattern); fcom/fcomp/fcompp/fucom*/ficom/ftst then `fnstsw ax`
 (C0/C2/C3 from fpLT/fpEQ/unordered) and fcomi*/sahf feed the ordinary jcc model (test ah, 0x41 / jp / ja / jb ...).
-Division and the transcendental instructions make their result concrete; NaN and infinity are excluded from a model.
+fdiv/fdivr are modelled (fpDiv); the transcendental instructions make their result concrete; NaN and infinity are excluded from a model.
+
+explore(): the generational search (SAGE) the steering loop runs from corpus inputs: every symbolic decision whose other side is
+an uncovered edge, or leads to an uncovered edge's branch the run never executed, is negated; a solution that covers a new edge
+is a candidate (Input.cc) and is expanded in turn, so a chain of gates is walked one level at a time. A float flip that z3's
+bit-blasted arithmetic cannot finish (a projected point divided and compared with a band) is retried with all input dwords but
+one or two fixed to their traced value and the arithmetic read over the reals (solve_frozen / solve_real), rounded to float32.
 
 Modelled: mov movzx movsx lea add sub inc dec neg and or xor not shl/sal shr sar (immediate or cl count) imul
 (2 and 3 operands) cdq cmp test jcc setcc cmovcc push pop xchg; partial registers; byte-precise memory.
@@ -121,6 +127,7 @@ class Trace:
         self.regs = {}              # full register -> z3 BitVec(32) (absent: concrete)
         self.mem = {}               # address -> z3 BitVec(8), or None: overwritten with a concrete byte
         self.vars = {}              # address -> its input variable
+        self.conc = {}              # address -> that byte's value when the run first read it
         self.flags = None           # ("sub"|"logic"|"add", a, b, result, bits) of the last flag-setting op
         self.pending = None         # (reg results, mem stores, flags) of the instruction just hooked
         self.path = []              # [(z3 Bool as executed, eip, taken, cond-if-taken)]
@@ -141,6 +148,10 @@ class Trace:
         v = self.vars.get(a)
         if v is None:
             v = self.vars[a] = z3.BitVec("m_%08x" % a, 8)
+            try:
+                self.conc[a] = self.st._peek(a, 1)[0]        # its value in the traced input (frozen-variable solves)
+            except Exception:
+                pass
         return v
 
     def input_byte(self, a):
@@ -230,7 +241,7 @@ class Trace:
                 return None
             e, c = self.rd_reg(nm)
             if e is not None:
-                self.pins.append((len(self.path), e == c))
+                self.pins.append((len(self.path), e == c, bool(self.rets)))
             a += c * sc
         return a & 0xFFFFFFFF
 
@@ -605,10 +616,14 @@ class Trace:
                     dk, sk = P(1), P(0)
                 b, bs, _c = self.st_expr(sk)
             a, as_, _c = self.st_expr(dk)
-            if (as_ or bs) and base not in ("fdiv", "fdivr"):
+            if as_ or bs:
+                # fdiv / fdivr too (2026-11-28): Agent::pick_sound_ids 0x440070 compares x/y and z/y of a projected
+                # point, and a concrete quotient left its 3 edges to a hand-solved edit. A model whose divisor is 0
+                # gives inf, which the model filter rejects like any other inf/NaN.
                 rm = z3.RNE()
                 res = {"fadd": lambda: z3.fpAdd(rm, a, b), "fsub": lambda: z3.fpSub(rm, a, b),
-                       "fsubr": lambda: z3.fpSub(rm, b, a), "fmul": lambda: z3.fpMul(rm, a, b)}[base]()
+                       "fsubr": lambda: z3.fpSub(rm, b, a), "fmul": lambda: z3.fpMul(rm, a, b),
+                       "fdiv": lambda: z3.fpDiv(rm, a, b), "fdivr": lambda: z3.fpDiv(rm, b, a)}[base]()
                 fp[dk] = res
             else:
                 fp.pop(dk, None)
@@ -637,7 +652,7 @@ class Trace:
             # traced run already has one
             for e, sym, c in ((a, as_, ca), (b, bs, cb)):
                 if sym and math.isfinite(c):
-                    self.pins.append((len(self.path), z3.And(z3.Not(z3.fpIsNaN(e)), z3.Not(z3.fpIsInf(e)))))
+                    self.pins.append((len(self.path), z3.And(z3.Not(z3.fpIsNaN(e)), z3.Not(z3.fpIsInf(e))), bool(self.rets)))
             if comi:
                 return (("fl", {"cf": z3.Or(un, lt), "zf": z3.Or(un, eq), "pf": un, "sf": z3.BoolVal(False)},
                          None, None, 0),)
@@ -705,8 +720,10 @@ class Concolic:
         t = Trace(self.r, self.st, side)
         uc = self.r.m.uc
         hooks = [uc.hook_add(UC_HOOK_CODE, t.on_code), uc.hook_add(UC_HOOK_MEM_WRITE, t.on_write)]
+        t.edges = set()
         try:
-            t.status = self.r.run_side(side, inp)["status"]
+            res = self.r.run_side(side, inp)
+            t.status, t.edges = res["status"], set(res.get("edges") or ())
         except Exception as e:
             t.status = ("error", repr(e))
         finally:
@@ -715,29 +732,223 @@ class Concolic:
         t.apply_pending()
         return t
 
-    def flip(self, t, i, inp, timeout_ms=3000):
+    @staticmethod
+    def model_of(mdl):
+        out = {}
+        for d in mdl.decls():
+            try:
+                out[d.name()] = mdl[d].as_long()
+            except Exception:
+                continue
+        return out
+
+    @staticmethod
+    def vars_of(cs):
+        """{name: z3 const} of the BitVec variables the constraints mention."""
+        seen, out, todo = set(), {}, list(cs)
+        while todo:
+            e = todo.pop()
+            if e.get_id() in seen:
+                continue
+            seen.add(e.get_id())
+            if z3.is_const(e) and e.decl().kind() == z3.Z3_OP_UNINTERPRETED:
+                out[e.decl().name()] = e
+            else:
+                todo.extend(e.children())
+        return out
+
+    # ---------------------------------------------------------------- float constraints over the reals
+    FPK = {z3.Z3_OP_FPA_ADD: "+", z3.Z3_OP_FPA_SUB: "-", z3.Z3_OP_FPA_MUL: "*", z3.Z3_OP_FPA_DIV: "/"} if z3 is not None else {}
+
+    @staticmethod
+    def has_fp(e):
+        seen, todo = set(), [e]
+        while todo:
+            x = todo.pop()
+            if x.get_id() in seen:
+                continue
+            seen.add(x.get_id())
+            if z3.is_app(x) and x.decl().kind() in (z3.Z3_OP_FPA_ADD, z3.Z3_OP_FPA_SUB, z3.Z3_OP_FPA_MUL, z3.Z3_OP_FPA_DIV,
+                                                    z3.Z3_OP_FPA_LT, z3.Z3_OP_FPA_LE, z3.Z3_OP_FPA_GT, z3.Z3_OP_FPA_GE,
+                                                    z3.Z3_OP_FPA_EQ):
+                return True
+            todo.extend(x.children())
+        return False
+
+    def to_real(self, e, rv, dens, margin):
+        """z3 Real expression for the Float64 / Float32 expression e (rounding ignored), a Bool for a comparison.
+        rv: {dword address: Real variable} for the free dwords (filled in); dens: denominators to keep nonzero."""
+        k = e.decl().kind() if z3.is_app(e) else None
+        ch = e.children()
+        R = lambda x: self.to_real(x, rv, dens, margin)
+        if z3.is_true(e) or z3.is_false(e):
+            return e
+        if k == z3.Z3_OP_NOT:
+            return z3.Not(R(ch[0]))
+        if k == z3.Z3_OP_EQ and z3.is_bool(ch[0]):
+            return R(ch[0]) == R(ch[1])
+        if k in (z3.Z3_OP_AND, z3.Z3_OP_OR):
+            return (z3.And if k == z3.Z3_OP_AND else z3.Or)(*[R(c) for c in ch])
+        if k in (z3.Z3_OP_FPA_ADD, z3.Z3_OP_FPA_SUB, z3.Z3_OP_FPA_MUL, z3.Z3_OP_FPA_DIV):
+            a, b = R(ch[1]), R(ch[2])
+            if k == z3.Z3_OP_FPA_ADD:
+                return a + b
+            if k == z3.Z3_OP_FPA_SUB:
+                return a - b
+            if k == z3.Z3_OP_FPA_MUL:
+                return a * b
+            dens.append(b)
+            return a / b
+        if k == z3.Z3_OP_FPA_NEG:
+            return -R(ch[0])
+        if k == z3.Z3_OP_FPA_ABS:
+            a = R(ch[0])
+            return z3.If(a >= 0, a, -a)
+        if k in (z3.Z3_OP_FPA_LT, z3.Z3_OP_FPA_LE, z3.Z3_OP_FPA_GT, z3.Z3_OP_FPA_GE, z3.Z3_OP_FPA_EQ):
+            a, b = R(ch[0]), R(ch[1])
+            if k == z3.Z3_OP_FPA_EQ:
+                return a == b
+            if k in (z3.Z3_OP_FPA_GT, z3.Z3_OP_FPA_GE):
+                a, b, k = b, a, (z3.Z3_OP_FPA_LT if k == z3.Z3_OP_FPA_GT else z3.Z3_OP_FPA_LE)
+            sc = margin * (z3.If(a >= 0, a, -a) + z3.If(b >= 0, b, -b)) if margin else 0
+            return a + sc < b if k == z3.Z3_OP_FPA_LT else a <= b
+        if k in (z3.Z3_OP_FPA_IS_NAN, z3.Z3_OP_FPA_IS_INF):
+            return z3.BoolVal(False)
+        if k == z3.Z3_OP_FPA_TO_FP:
+            if len(ch) == 2 and z3.is_bv(ch[1]) is False:       # (to_fp rm fp): widening / narrowing
+                return R(ch[1])
+            if len(ch) == 1 and z3.is_bv(ch[0]):                # the IEEE reinterpretation of four bytes
+                x = z3.simplify(ch[0])
+                if z3.is_bv_value(x):
+                    v = x.as_long()
+                    return z3.RealVal(repr(struct.unpack("<f" if x.size() == 32 else "<d", v.to_bytes(x.size() // 8, "little"))[0]))
+                if z3.is_app(x) and x.decl().kind() == z3.Z3_OP_FPA_TO_IEEE_BV:     # a float stored and reloaded
+                    return R(x.children()[0])
+                bs = [c for c in x.children()] if z3.is_app(x) and x.decl().kind() == z3.Z3_OP_CONCAT else None
+                if bs and len(bs) == 4 and all(z3.is_const(b) and b.decl().name().startswith("m_") for b in bs):
+                    a0 = int(bs[3].decl().name()[2:], 16)
+                    if a0 & 3 == 0 and all(int(bs[3 - j].decl().name()[2:], 16) == a0 + j for j in range(4)):
+                        if a0 not in rv:
+                            rv[a0] = z3.Real("r_%08x" % a0)
+                        return rv[a0]
+                raise ValueError("float from a non-dword bit pattern: %s" % str(ch[0])[:300])
+        if z3.is_fp_value(e) or (z3.is_app(e) and k == z3.Z3_OP_FPA_NUM):
+            v = z3.simplify(z3.fpToReal(e))
+            if z3.is_rational_value(v):
+                return v
+        raise ValueError("unmodelled float term %s: %s" % (k, str(e)[:240]))
+
+    def solve_real(self, t, cs, free, margin):
+        """Model {name: value} for the constraints cs with every input dword but `free` (a set of dword addresses)
+        fixed to its traced value, the float ones solved over the reals (nlsat) and then rounded to float32."""
+        vs = self.vars_of(cs)
+        sub = []
+        for nm, e in vs.items():
+            if nm.startswith("m_") and (int(nm[2:], 16) & ~3) not in free:
+                a = int(nm[2:], 16)
+                if a not in t.conc:
+                    return None
+                sub.append((e, z3.BitVecVal(t.conc[a], 8)))
+        bvs, fps, rv, dens = [], [], {}, []
+        for c in cs:
+            c2 = z3.simplify(z3.substitute(c, *sub)) if sub else c
+            if z3.is_true(c2):
+                continue
+            if z3.is_false(c2):
+                return None
+            (fps if self.has_fp(c2) else bvs).append(c2)
+        out = {}
+        if bvs:
+            s2 = z3.Solver()
+            s2.set("timeout", 1500)
+            s2.add(*bvs)
+            if s2.check() != z3.sat:
+                return None
+            out.update(self.model_of(s2.model()))
+        if fps:
+            rs = z3.Solver()
+            rs.set("timeout", 2500)
+            rs.add(*[self.to_real(c, rv, dens, margin) for c in fps])
+            for d in dens:
+                rs.add(d != 0)
+            if rs.check() != z3.sat:
+                return None
+            mdl = rs.model()
+            for a0, x in rv.items():
+                v = mdl.eval(x, model_completion=True)
+                f = float(v.numerator_as_long()) / float(v.denominator_as_long()) if z3.is_rational_value(v) else None
+                if f is None:
+                    return None
+                try:
+                    raw = struct.pack("<f", f)
+                except (OverflowError, struct.error):
+                    return None
+                for j in range(4):
+                    out["m_%08x" % (a0 + j)] = raw[j]
+        return out
+
+    def solve_frozen(self, t, cs, timeout_ms, margin=0.0):
+        """The constraints timed out with every input byte free (x87 chains of float multiplications and a division
+        over a matrix and a point are bit-blasted: 0x440070's projected-point band does not finish in 60 s, even with
+        all input dwords but one fixed). Retry with all the input DWORDS but one fixed to the value they had in the
+        traced run and the float arithmetic read over the reals (solve_real), then rounded to float32: the compare is a
+        rational function of one float, which nlsat solves at once. One dword at a time (the decision's own operands
+        first), the first model wins; pairs of its operands after the singles. The traced run satisfied the prefix, so
+        the fixed dwords keep it satisfied. A rounded model is only a candidate: the run decides. -> {name: value}."""
+        vs = self.vars_of(cs)
+        groups = {int(nm[2:], 16) & ~3 for nm in vs if nm.startswith("m_")}
+        if not groups or len(groups) > 96:
+            return None
+        deadline = time.time() + 20.0
+        own = {int(n[2:], 16) & ~3 for n in self.vars_of([cs[-1]]) if n.startswith("m_")}
+        order = sorted(groups, key=lambda g: (g not in own, g))
+        tries = [{g} for g in order]
+        ow = sorted(own)
+        tries += [{a, b} for i, a in enumerate(ow) for b in ow[i + 1:]][:60]
+        for fr in tries:
+            if time.time() > deadline:
+                break
+            t_try = time.time()
+            try:
+                m = self.solve_real(t, cs, fr, margin)
+            except Exception as e:      # noqa: BLE001 - a term the real model does not cover: this try is skipped
+                m = None
+                if os.environ.get("DIFFTEST_STEER_DEBUG"):
+                    print("    real solve %s: %s" % (sorted("%x" % a for a in fr), str(e)[:100]), flush=True)
+            if os.environ.get("DIFFTEST_STEER_DEBUG"):
+                print("    real solve %s: %s in %.1fs" % (sorted("%x" % a for a in fr), "sat" if m else "no", time.time() - t_try), flush=True)
+            if m:
+                return m
+        return None
+
+    def flip(self, t, i, inp, timeout_ms=3000, margin=0.0):
         """Input whose run keeps t.path[:i] and takes t.path[i] the other way, or None."""
-        s = z3.Solver()
-        s.set("timeout", timeout_ms)
         ghost_i = len(t.path[i]) > 4 and t.path[i][4]
+        cs = []
         for k in range(i):
             # a decision made inside a callee the candidate forces (does not run) is no constraint on it
             if ghost_i or not (len(t.path[k]) > 4 and t.path[k][4]):
-                s.add(t.path[k][0])
-        for at, pin in t.pins:
-            if at <= i:
-                s.add(pin)
-        s.add(z3.Not(t.path[i][0]))
-        if s.check() != z3.sat:
+                cs.append(t.path[k][0])
+        for at, pin, ghost_pin in t.pins:
+            # (a pin made inside a callee the candidate forces is no constraint either: the 144 pins of 0x43b9e0's
+            # table walk made the flip of the decision on its result a 5 s timeout)
+            if at <= i and (ghost_i or not ghost_pin):
+                cs.append(pin)
+        cs.append(z3.Not(t.path[i][0]))
+        s = z3.Solver()
+        # (a flip over float arithmetic is bit-blasted: it rarely finishes, so give the bit-vector solve a short
+        # slice and leave the time to solve_frozen)
+        s.set("timeout", min(timeout_ms, 500) if any(self.has_fp(c) for c in cs[-8:]) else timeout_ms)
+        s.add(*cs)
+        r = s.check()
+        mdl = self.model_of(s.model()) if r == z3.sat else None
+        if r == z3.unknown:
+            # (solve_frozen gets the constraints as built: a solver that ran rewrites its assertions in place)
+            mdl = self.solve_frozen(t, cs, timeout_ms, margin)
+        if mdl is None:
             return None
-        mdl = s.model()
         out = inp
-        for d in mdl.decls():
-            nm = d.name()
-            try:
-                v = mdl[d].as_long()
-            except Exception:
-                continue
+        for nm, v in mdl.items():
             if nm.startswith("m_"):
                 nxt = self.st.set_loc(out, (int(nm[2:], 16), 1), v, "int")
                 if nxt is not None:
@@ -816,3 +1027,125 @@ class Concolic:
                 break
             level = nxt[:width]
         return extra[:8]
+
+    def alt_edge(self, side, t, k):
+        """The CFG edge path decision k of trace t did NOT take, or None (the branch is not a plain jcc)."""
+        _e, src, taken, _c, *_r = t.path[k]
+        ins = side.cfg.insns.get(src)
+        if ins is None or not ins.operands or ins.operands[0].type != X.X86_OP_IMM:
+            return None
+        return (src, (ins.address + ins.size) if taken else (ins.operands[0].imm & 0xFFFFFFFF))
+
+    def explore(self, side, inps, max_traces=120, width=8):
+        """Generational search for uncovered edges (SAGE): for each input, every symbolic decision whose OTHER
+        direction is an edge this run has not covered is negated (the path before it kept) and the solution traced.
+        A solution whose run covers an edge nobody has covered yet is a candidate; it is expanded in turn (its own
+        path has decisions the parent never reached), so a chain of gates that none of the inputs passes
+        (Agent::pick_sound_ids 0x440070: player, aim mode, a live target agent, a projected point in a band) is
+        walked one gate per level. Unlike steer(), the goal is any uncovered edge, not one named branch, so the
+        branches that only run once an earlier gate opens are found too. -> candidates (Input.cc = True)."""
+        if z3 is None:
+            return []
+        dbg = os.environ.get("DIFFTEST_STEER_DEBUG")
+        self.st.cc_deadline = time.time() + max(5.0, 0.4 * getattr(self.st.opts, "time_limit", 180) - self.st.cc_time)
+        if getattr(self.st, "deadline", None) is not None:
+            self.st.cc_deadline = min(self.st.cc_deadline, self.st.deadline)
+        skip = side.cfg_static_unreachable
+        have = set(side.edges)
+        scope = getattr(self.r, "edge_scope", None)
+        want = lambda e: e not in have and e not in skip and e in side.cfg.edges and (scope is None or e in scope)
+        # decisions whose OTHER side leads to an uncovered edge's branch the run never executed: that branch may be concrete
+        # in every run (0x440400 tests edi, a value the run computed) so it is no decision to flip, but a decision above it is
+        succ = {}
+        for (a_, b_) in side.cfg.edges:
+            succ.setdefault(a_, []).append(b_)
+        closure, ends = {}, {}
+        insns = side.cfg.insns
+
+        def end_of(a_):
+            """The branch (jcc / jmp / ret) that ends the straight-line code starting at a_ (a jmp is followed)."""
+            r_ = ends.get(a_)
+            if r_ is None:
+                x, seen_ = a_, 0
+                while x in insns and seen_ < 4000:
+                    seen_ += 1
+                    ins_ = insns[x]
+                    if ins_.mnemonic.startswith("j") and ins_.mnemonic != "jmp" or ins_.mnemonic.startswith("ret"):
+                        break
+                    if ins_.mnemonic == "jmp":
+                        if ins_.operands and ins_.operands[0].type == X.X86_OP_IMM:
+                            x = ins_.operands[0].imm & 0xFFFFFFFF
+                            continue
+                        break
+                    x = x + ins_.size
+                r_ = ends[a_] = x
+            return r_
+
+        def reach(a_):
+            """The branch instructions that can execute after control arrives at a_ (CFG closure)."""
+            e0 = end_of(a_)
+            r_ = closure.get(e0)
+            if r_ is None:
+                r_, todo = {e0}, [e0]
+                while todo:
+                    for b_ in succ.get(todo.pop(), ()):
+                        e1 = end_of(b_)
+                        if e1 not in r_:
+                            r_.add(e1)
+                            todo.append(e1)
+                closure[e0] = r_
+            return r_
+
+        def goals():
+            return {e[0] for e in side.cfg.edges if want(e)}
+
+        def separates(t, k, alt, g):
+            """The decision's other side reaches an uncovered edge's branch that this run never executed."""
+            return bool(reach(alt[1]) & (g - set(t.taken)))
+        found, n = [], 0
+        level = []
+        for inp in inps:
+            t = self.trace(side, inp)
+            if t is not None:
+                have |= t.edges
+                level.append((inp, t))
+        tried = self.st.__dict__.setdefault("cc_tried", set())      # (decision eip, direction taken, path hash) done before
+        for d in range(10):
+            nxt = []
+            for inp, t in level:
+                g = goals()
+                alts = {k: a for k in range(len(t.path)) if (a := self.alt_edge(side, t, k)) is not None}
+                ks = [k for k, a in alts.items() if want(a)]
+                ks2 = [k for k, a in alts.items() if k not in ks and separates(t, k, a, g)]
+                if dbg:
+                    print("  explore d%d input: %d decision(s), %d to uncovered edges, %d separating %s; path %s" % (
+                        d, len(t.path), len(ks), len(ks2), ["%x" % t.path[k][1] for k in ks2[-6:]],
+                        " ".join("%x%s" % (p_[1], "T" if p_[2] else "F") for p_ in t.path if not p_[4])[:200]), flush=True)
+                for k in list(reversed(ks[-16:])) + list(reversed(ks2[-6:])):
+                    if n >= max_traces or time.time() > self.st.cc_deadline:
+                        break
+                    key = (t.path[k][1], t.path[k][2], hash(tuple((p[1], p[2]) for p in t.path[:k])))
+                    if key in tried:
+                        continue
+                    tried.add(key)
+                    cand = self.flip(t, k, inp)
+                    if cand is None:
+                        continue
+                    n += 1
+                    t2 = self.trace(side, cand)
+                    if t2 is None:
+                        continue
+                    new = {e for e in t2.edges if want(e)}
+                    if dbg:
+                        print("  explore d%d flip @%08x -> %d new edge(s) %s (steps %d, status %s)" % (
+                            d, t.path[k][1], len(new), sorted("%x>%x" % e for e in new)[:4], t2.steps, t2.status), flush=True)
+                    if new:
+                        have |= new
+                        cand.origin = "steer"
+                        cand.cc = True
+                        found.append(cand)
+                        nxt.append((cand, t2))
+            if not nxt or n >= max_traces or len(found) >= 48:
+                break
+            level = nxt[:width]
+        return found
