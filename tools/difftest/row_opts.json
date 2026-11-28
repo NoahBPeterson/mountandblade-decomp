@@ -1281,5 +1281,12 @@
       "43e7b0"
     ],
     "why": "list_modes (a header inline, src/game/data/list_modes.h) pushes to three vector<int> and a vector<tstring>: the original calls the image's _Insert_n 0x43e7b0 (one ICF'd body shared by vector<int> and vector<SceneObject*>) where ours expands its own _Insert_n<int> (operator new, memmove, _Ufill<SceneObject*>), so the depth-1 call traces differ although the heap contents agree. --transparent 43e7b0 runs the original's copy with its calls compared against ours, as for 0x484590's add_mesh. D1 2026-11-27: the saved fail input replays with no difference."
+  },
+  "resource_manager 00419e90": {
+    "args": [
+      "--transparent",
+      "419420"
+    ],
+    "why": "~resmgr: lod_mesh's mesh_list members are destroyed through ~mesh_list; the original calls the out-of-line copy 0x419420, ours inlines the header's destructor (mesh.h), so its delete *it calls appear at depth 1 only in ours (F4-C FAIL on call #34, gone with this)"
   }
 }
