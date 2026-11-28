@@ -702,7 +702,22 @@ def slice_symbol_name(sid, va):
                         return p[1].strip()
                 except ValueError:
                     pass
-    return None
+    # a module renamed after its pins were written (resource_manager -> resource_manager_init): the pin still sits in
+    # the old id's file, and without it 0x41a6b0 was resolved by size to the wrong one of 17 _Insert_n instances (a
+    # FAIL on heap size). Fall back to a decorated name that every other pin file agrees on for this VA.
+    found = set()
+    for f in glob.glob(os.path.join(ROOT, "symbols", "slices", "*.txt")):
+        if f == path:
+            continue
+        for line in open(f, encoding="utf-8", errors="replace"):
+            p = line.split("#", 1)[0].strip().split(None, 1)
+            if len(p) >= 2 and p[1].strip().startswith("?"):
+                try:
+                    if int(p[0], 16) == va:
+                        found.add(p[1].strip())
+                except ValueError:
+                    pass
+    return found.pop() if len(found) == 1 else None
 
 
 # MSVC operator codes after "??" (??A = operator[], ??_0 = operator/=, ...); ??B (conversion) has no fixed name
