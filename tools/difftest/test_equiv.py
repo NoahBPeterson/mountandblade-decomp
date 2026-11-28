@@ -428,6 +428,36 @@ def test_lookup_stub_makes_row_testable():
     assert r["coverage"]["covered_insns"] < stubbed_cov, r["coverage"]
 
 
+def test_stub_callees_result_is_a_fresh_object_on_snapshot_inputs():
+    """--stub-callees on a snapshot input (mission start_setup 0x484590): a stubbed callee's pointer result stands for an object the
+    callee would have created, but the pool slot held soup (here 0xAA bytes). Its null/garbage vptr made the caller's
+    `call [eax+0x10]` fault at 0x10 and its garbage vector pointers sent std::vector::_Insert_n through memmove, so every
+    snapshot seed was discarded (0 valid). The slot is now zeroed with a vptr to the zeroed NULL_VTABLE page, once per
+    slot and run (a second call keeps what the row stored); soup inputs are left as they are."""
+    import struct
+    import machine as M
+    m = equiv.context()["m"]
+    m.lazy = lambda page: b"\xaa" * 0x1000
+    slot = M.POOL_BASE + M.SLOT * 40
+    try:
+        r = equiv.Runner.__new__(equiv.Runner)
+        r.m, r.stub_callees, r.cur_snap, r.fresh_stub_slots = m, True, False, set()
+        r._fresh_stub_object(slot + 8)                      # a soup input: untouched
+        assert slot not in m.pool_slots
+        r.cur_snap = True
+        r._fresh_stub_object(slot + 8)
+        assert struct.unpack("<I", m.read(slot, 4))[0] == M.NULL_VTABLE
+        assert m.read(slot + 4, 0x1000 - 4) == bytes(0x1000 - 4)
+        assert m.read(slot + 0x1000, 4) == b"\xaa" * 4        # only the first page: the rest is the input's
+        assert m.read(M.NULL_VTABLE + 0x10, 4) == bytes(4)  # the virtual call reads a zero slot: a fake method
+        m.write(slot + 0x118, b"\x01\x00\x00\x00")
+        r._fresh_stub_object(slot)                          # the same slot again keeps the row's stores
+        assert m.read(slot + 0x118, 4) == b"\x01\x00\x00\x00"
+    finally:
+        m.unmap_pool()
+        m.lazy = None
+
+
 def test_caller_dead_register_is_tolerated():
     """Cont650::get 0x48d650 (the slice match/slices/s0048d3c0, the frozen early version of SlotArray::get: src/ has
     since matched it byte for byte): ours leaves a dead value in ecx, which the original never writes; none of the 10

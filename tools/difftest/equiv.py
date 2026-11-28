@@ -90,6 +90,7 @@ import numpy as np                                 # noqa: E402
 from capstone import x86_const as CX               # noqa: E402
 from unicorn import UcError, UC_HOOK_CODE, UC_HOOK_BLOCK, UC_HOOK_MEM_READ, UC_HOOK_MEM_WRITE, UC_PROT_READ, UC_PROT_WRITE    # noqa: E402
 from unicorn.x86_const import *                    # noqa: E402,F401,F403
+from unicorn import unicorn_const as UCC           # noqa: E402
 
 import slice as S                                  # noqa: E402
 from winnative import lock as lock_fd              # noqa: E402  (flock / msvcrt.locking)
@@ -3054,6 +3055,8 @@ class Runner:
         self.hooks.append(m.uc.hook_add(UC_HOOK_CODE, self._on_reentry, begin=t.va, end=t.va))
         # branch-feeding callees whose result an input may force (see _on_forced)
         self.cur_forced = {}
+        self.cur_snap = False
+        self.fresh_stub_slots = set()
         self.cur_fake_ret = {}      # Input.fake_ret {target: eax}: the result a fake call to target returns
         self.fake_seq, self.last_fake = 0, None
         self.forced_cands = []
@@ -3562,6 +3565,26 @@ class Runner:
             return (0, 1, h % 9)[h % 3]
         return M.POOL_BASE + M.SLOT * (HOT_SLOTS + (h >> 8) % (NSLOTS - HOT_SLOTS))
 
+    def _fresh_stub_object(self, res):
+        """--stub-callees on a snapshot input: the stubbed callee's pointer result stands for an object the callee would have
+        created (rgl::world::create_entity 0x442f30 in start_setup 0x484590). The snapshot is the state BEFORE the call, so
+        nothing real exists there to return, and the pool slot holds soup: a zero vptr (the null page: the caller's virtual
+        call faulted at 0x10 and a snapshot input is never repaired) and random vector pointers (std::vector::_Insert_n
+        memmove through them). Initialise the slot the way a constructor would: the first page zeroed (empty vectors, no
+        children) and a vptr to the zeroed NULL_VTABLE page, so a virtual call becomes a recorded fake method. Done once
+        per slot and run: a callee that returns the same slot again (same arguments) keeps what the row stored in it."""
+        if not (self.stub_callees and self.cur_snap) or not M.POOL_BASE <= res < M.POOL_BASE + M.POOL_SIZE:
+            return
+        slot = res & ~(M.SLOT - 1)
+        if slot in self.fresh_stub_slots:
+            return
+        m = self.m
+        if slot not in m.pool_slots and not m._on_bad_mem(m.uc, UCC.UC_MEM_READ_UNMAPPED, slot, 4, 0, None):
+            return
+        self.fresh_stub_slots.add(slot)
+        m.write(slot, bytes(0x1000))
+        m.write(slot, struct.pack("<I", M.NULL_VTABLE))
+
     def _stub_indirect(self, uc, address, size, tgt, info, side):
         """--stub-callees, indirect calls: a vtable / function-pointer call the tested function itself makes into an
         image function (g_log's w_cstr through stream_base's vtable in start_setup 0x484590, whose image log writer
@@ -3595,7 +3618,10 @@ class Runner:
         args = self._mask_narrow(tgt, args)
         h = zlib.crc32(repr(("stub", tgt, ecx, args)).encode())
         self.fakes.append((tgt, n, ecx, tuple(args)))
-        uc.reg_write(UC_X86_REG_EAX, self._stub_result(tgt, h))
+        res = self._stub_result(tgt, h)
+        if self.stub_kind.get(tgt) != "int":
+            self._fresh_stub_object(res)
+        uc.reg_write(UC_X86_REG_EAX, res)
         uc.reg_write(UC_X86_REG_ESP, esp + pops)
         uc.reg_write(UC_X86_REG_EIP, address + size)
         return True
@@ -4677,6 +4703,8 @@ class Runner:
         h = zlib.crc32(repr(("stub", address, ecx, args)).encode())
         self.fakes.append((address, n, ecx, tuple(args)))
         res = self._stub_result(address, h)
+        if self.stub_kind.get(address) != "int":
+            self._fresh_stub_object(res)
         uc.reg_write(UC_X86_REG_EAX, res)
         for k in self.stub_out.get(address, ()):
             # --stub-out VA:N: the stub also stores a pool object through its N-th (1-based) stack argument, the
@@ -5961,6 +5989,8 @@ class Runner:
     def run_side(self, side, inp):
         m, uc, t = self.m, self.m.uc, self.t
         self.cur_forced = getattr(inp, "forced", None) or {}
+        self.cur_snap = getattr(inp, "snap", None) is not None
+        self.fresh_stub_slots = set()
         self.cur_fake_ret = getattr(inp, "fake_ret", None) or {}
         # memory: pool, dyn heap, stack, misc
         cache = self.page_cache
@@ -6109,6 +6139,8 @@ class Runner:
                 src = br[0]
                 self.run_edges.add((src, side.cfg.insns[src].operands[0].imm & 0xFFFFFFFF))
         o = {"status": status, "time": time.time() - t0, "fault": m.last_fault}
+        o["end_eip"] = uc.reg_read(UC_X86_REG_EIP)      # where the run stopped (fault / budget / import), for the verbose discard line
+        o["ncalls"] = len(self.calls)
         o["edges"], o["blocks"] = self.run_edges, self.run_blocks
         o["sites"], o["last_site"] = self.run_sites, self.last_site
         self.note_sites(side, status, self.run_sites, self.last_site)
@@ -8235,12 +8267,18 @@ def _test_function(sid, va, opts, log=print):
                     out["budget_cutoff"] = out.get("budget_cutoff", 0) + 1
                 discarded[key] = discarded.get(key, 0) + 1
                 if opts.verbose and st == "fault" and a["fault"]:
-                    log("  discard input %d: fault %s" % (i, " ".join(
-                        "%#x" % x if isinstance(x, int) else str(x) for x in a["fault"])))
+                    log("  discard input %d: fault %s at eip %08x after %d depth-1 call(s), last site %s" % (i, " ".join(
+                        "%#x" % x if isinstance(x, int) else str(x) for x in a["fault"]), a.get("end_eip", 0),
+                        a.get("ncalls", 0), "%08x" % a["last_site"] if isinstance(a.get("last_site"), int) else a.get("last_site"))
+                        + " regs " + " ".join("%s=%08x" % (r_, a.get(r_, 0) & 0xFFFFFFFF) for r_ in ("eax", "ecx", "edx", "ebx", "esi", "edi")))
                 elif opts.verbose and st == "fault":
                     log("  discard input %d: fault status %r" % (i, a["status"]))
                 elif opts.verbose and st == "budget":
-                    log("  discard input %d: %s (%d loop repair call(s))" % (i, a["status"][1], loop_fixes))
+                    log("  discard input %d: %s (%d loop repair call(s)) at eip %08x after %d depth-1 call(s)" % (
+                        i, a["status"][1], loop_fixes, a.get("end_eip", 0), a.get("ncalls", 0)))
+                elif opts.verbose and st == "import":
+                    log("  discard input %d: import %s at eip %08x after %d depth-1 call(s)" % (
+                        i, a["status"][1], a.get("end_eip", 0), a.get("ncalls", 0)))
                 continue
             if st == "ok" and not runner.abi_ok(a):     # (an exit's frames never return: no ABI to check)
                 # the original itself returned with clobbered callee-saved registers or a wrong esp:

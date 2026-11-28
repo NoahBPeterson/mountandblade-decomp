@@ -70,6 +70,7 @@ TLS_ARRAY = MISC_BASE + 0x1000
 TLS_BLOCKS = MISC_BASE + 0x2000          # 64 x 0x1000 (TlsGetValue slots + static TLS)
 ERRNO_CELL = MISC_BASE + 0x80000
 SCRATCH = MISC_BASE + 0x80100            # double result of python float handlers
+NULL_VTABLE = MISC_BASE + 0xB0000        # a zeroed page: the vptr of a --stub-callees result in a snapshot run (every slot calls address 0 = a fake method)
 CRT_LOCKS = MISC_BASE + 0x90000          # the CRITICAL_SECTIONs _mtinitlocks hands the preallocated CRT locks
 
 CALLEE_SAVED = (("ebx", UC_X86_REG_EBX), ("esi", UC_X86_REG_ESI), ("edi", UC_X86_REG_EDI), ("ebp", UC_X86_REG_EBP))
