@@ -1288,5 +1288,19 @@
       "419420"
     ],
     "why": "~resmgr: lod_mesh's mesh_list members are destroyed through ~mesh_list; the original calls the out-of-line copy 0x419420, ours inlines the header's destructor (mesh.h), so its delete *it calls appear at depth 1 only in ours (F4-C FAIL on call #34, gone with this)"
+  },
+  "mesh 00413750": {
+    "args": [
+      "--stack-mb",
+      "4"
+    ],
+    "why": "F4-F: a missed edge calls mesh::build_skin 0x411d20, which reserves 2 MB of stack through __chkstk (0x20003c): with the default 2 MB emulated stack the run faults at the probe (0x536405), so the covering input is invalid; --stack-mb 4 gives it room"
+  },
+  "agent_logic 0044eb00": {
+    "args": [
+      "--stack-mb",
+      "4"
+    ],
+    "why": "F4-F: a missed edge calls mesh::build_skin 0x411d20, which reserves 2 MB of stack through __chkstk (0x20003c): with the default 2 MB emulated stack the run faults at the probe (0x536405), so the covering input is invalid; --stack-mb 4 gives it room"
   }
 }

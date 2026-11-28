@@ -1,6 +1,6 @@
 {
-"when": "2026-11-28T14:15:23-06:00",
-"commit": "f0d0ace1",
+"when": "2026-11-28T15:39:12-06:00",
+"commit": "538474cf",
 "sources": [
 "work/sweep_1105",
 "work/sweep_bm4",
@@ -96,13 +96,14 @@
 "work/equiv_results/2026-11-28/fix",
 "work/waves/F4/B_res",
 "work/equiv_results/2026-11-28/f4a",
-"work/equiv_results/2026-11-28/f4c_up"
+"work/equiv_results/2026-11-28/f4c_up",
+"work/equiv_results/2026-11-28/f4f"
 ],
 "summary": {
-"pass": 105,
+"pass": 109,
 "proven": 31,
 "proven_o": 0,
-"weak": 179,
+"weak": 175,
 "fail": 0,
 "inputs": 6,
 "harness": 0,
@@ -111,10 +112,10 @@
 "funclet": 23,
 "notcode": 0,
 "not_run": 12,
-"pass_sz": 77655,
+"pass_sz": 79932,
 "proven_sz": 23789,
 "proven_o_sz": 0,
-"weak_sz": 427372,
+"weak_sz": 425095,
 "fail_sz": 0,
 "inputs_sz": 6642,
 "harness_sz": 0,
@@ -247,8 +248,8 @@
 "00413750": {
 "module": "mesh",
 "file": "match/manifests/engine/render/mesh.nonmatching.txt",
-"verdict": "WEAK",
-"category": "weak",
+"verdict": "PASS",
+"category": "pass",
 "size": 866
 },
 "00413e50": {
@@ -571,8 +572,8 @@
 "004385e0": {
 "module": "agent_stats",
 "file": "match/manifests/game/agent/agent_stats.nonmatching.txt",
-"verdict": "WEAK",
-"category": "weak",
+"verdict": "PASS",
+"category": "pass",
 "size": 635
 },
 "00439280": {
@@ -742,8 +743,8 @@
 "00440e30": {
 "module": "agent_logic",
 "file": "match/manifests/game/agent/agent_logic.nonmatching.txt",
-"verdict": "WEAK",
-"category": "weak",
+"verdict": "PASS",
+"category": "pass",
 "size": 483
 },
 "004417d0": {
@@ -770,8 +771,8 @@
 "00443140": {
 "module": "agent_logic",
 "file": "match/manifests/game/agent/agent_logic.nonmatching.txt",
-"verdict": "WEAK",
-"category": "weak",
+"verdict": "PASS",
+"category": "pass",
 "size": 293
 },
 "00443aa0": {
