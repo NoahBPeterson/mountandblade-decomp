@@ -8869,6 +8869,13 @@ def edge_report(runner, side, opts):
             and (i.operands[0].imm & 0xFFFFFFFF) in DE_CLOBBER for i in runner.orig.cfg.insns.values())
         res = DE.prove_dead(cfg, cand, cov, clobber_all=(lambda t: True) if tainted else (lambda t: t in DE_CLOBBER),
                             budget_s=getattr(opts, "prove_dead_s", 240), extra_entries=extra)
+        if res and all(v[0] != "dead" and "(limit " in v[1] for v in res.values()):
+            # too many blocks for one proof: a switch function is proved one case region at a time (deadedge_regions.py)
+            import deadedge_regions as DR
+            tab = DR.find_table(cfg)
+            if tab is not None:
+                res = DR.prove_dead_regions(cfg, tab, cand, cov, clobber_all=(lambda t: True) if tainted else (lambda t: t in DE_CLOBBER),
+                                            budget_s=getattr(opts, "prove_dead_s", 240), extra_entries=extra)
         proven = {e: v[1] for e, v in res.items() if v[0] == "dead"}
         pd_unknown = {e: v[1] for e, v in res.items() if v[0] != "dead"}
         if proven:
