@@ -216,7 +216,10 @@ def _ground_face(gen, inp):
     ctx = _dword(gen, inp, th + 0x04)
     ground = _dword(gen, inp, ctx + 0xB0) if ctx is not None else None
     faces = _dword(gen, inp, ground + 0x14) if ground is not None else None
-    if faces is None or not (POOL_BASE <= faces < POOL_BASE + NSLOTS * SLOT):
+    # the face array may be any memory the input defines (the pool, or a fault-repair page: _dword reads both), not
+    # only the pool: 0x42b080's saved inputs with faces outside the pool had 6-8 point faces that overflow `int
+    # pt[4]` and were compared (5 FAILs from the two builds' stack layouts, 2026-11-28)
+    if faces is None or _dword(gen, inp, faces) is None:
         return None, nids
     return (th, faces, nids), nids
 

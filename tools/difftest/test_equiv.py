@@ -963,6 +963,47 @@ def test_face_count_invariant_governs_fault_mapped_memory():
     assert INV.check([INV.FACE_INV], Gen(0), Inp()) is None
 
 
+def test_ground_face_invariant_governs_faces_outside_the_pool():
+    """GFace::n (0x42b080) is judged when the entity is a pool object but its face array lives in fault-repair memory
+    (inp.extra): saved inputs with 6-8 point faces there overflowed `int pt[4]` and were compared (2026-11-28)."""
+    import struct
+    import invariants as INV
+    th = INV.POOL_BASE + 0x10000                    # the entity: a pool slot
+    ctx, ground, faces = th + 0x400, th + 0x500, 0x10    # faces: inside the fault-mapped page at 0
+
+    class Gen:
+        def __init__(self, n):
+            self.slot = bytearray(INV.SLOT)
+            struct.pack_into("<I", self.slot, 0x274, 1)                 # nids = 1
+            struct.pack_into("<I", self.slot, 0x174, 0)                 # ids[0] = face 0
+            struct.pack_into("<I", self.slot, 0x04, ctx)
+            struct.pack_into("<I", self.slot, 0x400 + 0xB0, ground)
+            struct.pack_into("<I", self.slot, 0x500 + 0x14, faces)
+            self.extra = bytearray(0x1000)
+            struct.pack_into("<I", self.extra, faces, n)                # GFace::n of face 0
+            self.slot_cache = {}
+
+        def slot_pages(self, inp, slot):
+            return {slot + k: bytes(self.slot[k:k + 0x1000]) for k in range(0, INV.SLOT, 0x1000)}
+
+        def _slot_soup(self, inp, base):
+            return bytes(self.extra)
+
+    class Inp:
+        regs = {"ecx": th}
+        extra = {0: 0x1000}
+        pool_over = {}
+        seed, profile = 0, "mixed"
+
+    for n, bad in ((6, True), (8, True), (2, True), (3, False), (4, False)):
+        got = INV.check([INV.GFACE_INV], Gen(n), Inp())
+        assert (got is not None) == bad, (n, got)
+        if bad:
+            assert got[0] == "GFace::n(ids[0])" and got[1] == n
+    Inp.extra = {}                                   # nothing defines the faces: not judged
+    assert INV.check([INV.GFACE_INV], Gen(8), Inp()) is None
+
+
 def test_char_return_compares_al_only():
     """A char return (mangled D/C/E) is compared on al; a short (F/G) on ax."""
     import sig
