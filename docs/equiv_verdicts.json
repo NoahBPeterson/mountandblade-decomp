@@ -1,6 +1,6 @@
 {
-"when": "2026-11-28T15:39:12-06:00",
-"commit": "538474cf",
+"when": "2026-11-28T16:15:31-06:00",
+"commit": "beedcb21",
 "sources": [
 "work/sweep_1105",
 "work/sweep_bm4",
@@ -97,13 +97,14 @@
 "work/waves/F4/B_res",
 "work/equiv_results/2026-11-28/f4a",
 "work/equiv_results/2026-11-28/f4c_up",
-"work/equiv_results/2026-11-28/f4f"
+"work/equiv_results/2026-11-28/f4f",
+"work/equiv_results/2026-11-28/pd/pass"
 ],
 "summary": {
-"pass": 109,
+"pass": 114,
 "proven": 31,
 "proven_o": 0,
-"weak": 175,
+"weak": 170,
 "fail": 0,
 "inputs": 6,
 "harness": 0,
@@ -112,10 +113,10 @@
 "funclet": 23,
 "notcode": 0,
 "not_run": 12,
-"pass_sz": 79932,
+"pass_sz": 83660,
 "proven_sz": 23789,
 "proven_o_sz": 0,
-"weak_sz": 425095,
+"weak_sz": 421367,
 "fail_sz": 0,
 "inputs_sz": 6642,
 "harness_sz": 0,
@@ -676,8 +677,8 @@
 "0043dd70": {
 "module": "agent_logic",
 "file": "match/manifests/game/agent/agent_logic.nonmatching.txt",
-"verdict": "WEAK",
-"category": "weak",
+"verdict": "PASS",
+"category": "pass",
 "size": 481
 },
 "0043df60": {
@@ -1286,8 +1287,8 @@
 "0047cfe0": {
 "module": "scene_entities",
 "file": "match/manifests/game/mission/scene_entities.nonmatching.txt",
-"verdict": "WEAK",
-"category": "weak",
+"verdict": "PASS",
+"category": "pass",
 "size": 822
 },
 "0047d3e0": {
@@ -1399,8 +1400,8 @@
 "0048bb50": {
 "module": "text_editor_widget",
 "file": "match/manifests/game/ui/widgets/text_editor_widget.nonmatching.txt",
-"verdict": "WEAK",
-"category": "weak",
+"verdict": "PASS",
+"category": "pass",
 "size": 588
 },
 "0048c5c0": {
@@ -1594,8 +1595,8 @@
 "0049dfe0": {
 "module": "operation_execute",
 "file": "match/manifests/game/script/operation_execute.nonmatching.txt",
-"verdict": "WEAK",
-"category": "weak",
+"verdict": "PASS",
+"category": "pass",
 "size": 1432
 },
 "0049e780": {
@@ -2448,8 +2449,8 @@
 "0051d920": {
 "module": "game_state_load",
 "file": "match/manifests/game/campaign/game_state_load.nonmatching.txt",
-"verdict": "WEAK",
-"category": "weak",
+"verdict": "PASS",
+"category": "pass",
 "size": 405
 },
 "0051db70": {
