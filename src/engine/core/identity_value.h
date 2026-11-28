@@ -6,6 +6,6 @@
 #include "engine/math/rgl_math.h"
 namespace rgl {
 struct mat3_value : mat3 {};                    // the rotation as a value with a base class (built in place, not copied once more)
-mat3_value __cdecl identity3_value();           // defined in engine/physics/collision_shapes.cpp: identity3 into the result
+mat3_value __cdecl identity3_value();           // identity3 0x40cd60 seen through its hidden return pointer (defined in engine/physics/collision_shapes.cpp)
 }
 #endif // RGL_IDENTITY_VALUE_H
