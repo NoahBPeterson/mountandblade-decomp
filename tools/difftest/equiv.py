@@ -244,7 +244,10 @@ def save_cover(sid, va, opts, inp):
 def keep_snap_covers(snapin, va, covers):
     """The saved coverage inputs that can run now. A snapshot-derived one (session dir + seq + edits) needs that
     capture: dropped when this run has no --snapshots or the session / seq is gone; its edit targets come from the
-    matching seed."""
+    matching seed. The seq may be any captured state of the session, not only a call of va: a cover can run the row's
+    function on a later state of the same session (Operation::execute 0x49fa10 was captured only on the campaign map,
+    its agent / mission cases need a state with a live mission: the execute seed's registers and arguments on the
+    memory of a later capture, F4-E)."""
     out = []
     for f, inp in covers:
         sn = getattr(inp, "snap", None)
@@ -252,7 +255,7 @@ def keep_snap_covers(snapin, va, covers):
             out.append((f, inp))
             continue
         st = snapin.stores.get(sn["dir"]) if snapin is not None else None
-        if st is None or sn["seq"] not in st.seqs(va):
+        if st is None or sn["seq"] not in st.ctxs:
             continue
         for b in snapin.bases:
             if b.snap == sn:
