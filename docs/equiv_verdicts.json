@@ -1,6 +1,6 @@
 {
-"when": "2026-11-28T13:58:17-06:00",
-"commit": "f787f4b2",
+"when": "2026-11-28T14:15:23-06:00",
+"commit": "f0d0ace1",
 "sources": [
 "work/sweep_1105",
 "work/sweep_bm4",
@@ -99,10 +99,10 @@
 "work/equiv_results/2026-11-28/f4c_up"
 ],
 "summary": {
-"pass": 104,
+"pass": 105,
 "proven": 31,
 "proven_o": 0,
-"weak": 180,
+"weak": 179,
 "fail": 0,
 "inputs": 6,
 "harness": 0,
@@ -111,10 +111,10 @@
 "funclet": 23,
 "notcode": 0,
 "not_run": 12,
-"pass_sz": 76075,
+"pass_sz": 77655,
 "proven_sz": 23789,
 "proven_o_sz": 0,
-"weak_sz": 428952,
+"weak_sz": 427372,
 "fail_sz": 0,
 "inputs_sz": 6642,
 "harness_sz": 0,
@@ -735,8 +735,8 @@
 "00440070": {
 "module": "agent_logic",
 "file": "match/manifests/game/agent/agent_logic.nonmatching.txt",
-"verdict": "WEAK",
-"category": "weak",
+"verdict": "PASS",
+"category": "pass",
 "size": 1580
 },
 "00440e30": {
