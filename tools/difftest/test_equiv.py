@@ -682,10 +682,10 @@ def test_std_calls_are_transparent():
     `tmp.push_back(only)`, ours expands it. Without --transparent (its old row option) that call boundary FAILed the
     depth-1 trace; std-library code is transparent by default now, and recording it again brings the FAIL back.
     (60 inputs: the row runs ~130 valid inputs in its 180 s limit, so 200 would end UNSUPPORTED on the clock.)"""
-    r = _row("render_passes", 0x47e520, MESH_PASS_SRC, "--inputs", "60")
+    r = _row("render_passes", 0x47e520, MESH_PASS_SRC, "--inputs", "60", "--time-limit", "600")
     assert r["verdict"] in ("PASS", "WEAK"), r
     assert "004119d0" in r.get("transparent_std", []), r
-    base = _row("render_passes", 0x47e520, MESH_PASS_SRC, "--inputs", "60", "--no-std-transparent")
+    base = _row("render_passes", 0x47e520, MESH_PASS_SRC, "--inputs", "60", "--no-std-transparent", "--time-limit", "600")
     assert base["verdict"] == "FAIL" and "call #" in base["first_mismatch"]["observable"], base
 
 
@@ -941,7 +941,8 @@ def test_stdcall_through_vtable_ecx_is_not_compared():
     the vtable, the device is a stack argument (__stdcall), so ecx is dead at the call. The original leaves the vtable
     there, ours a stack address; comparing it made 200/201 inputs FAIL. Every stack argument is still compared."""
     src = "src/game/ui/screens/screen_misc.cpp"
-    r = _row("screen_misc", 0x4ebfd0, src, "--inputs", "60")
+    # (the row takes ~160 s of its 180 s default limit alone and ends UNSUPPORTED "stopped early" on a loaded machine)
+    r = _row("screen_misc", 0x4ebfd0, src, "--inputs", "60", "--time-limit", "600")
     assert r["verdict"] in ("PASS", "WEAK", "PASS-FP", "WEAK-FP") and r["valid"] > 0, r
 
 

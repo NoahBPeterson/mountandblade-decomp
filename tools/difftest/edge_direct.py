@@ -1,0 +1,271 @@
+"""Directed, per-edge replay of the original's missed edges (F4-D): equiv.py --direct-edges RESULT.json.
+
+For each missed original edge (src -> dst) of a finished row (the sweep's merged JSON):
+  1. take saved valid inputs (snapshot seeds, regression / coverage inputs) whose original run reaches the source block
+     (executes the branch at src: some edge of src is in the run's edge set);
+  2. replay the parent instrumented (Steer.redqueen): the guarding compare's operand values and the concrete locations the
+     input holds them in (stack argument slot, entry register, captured / pool memory, a callee's result = forced), and the
+     exact values that take the missed side (cmp x,k: k, k+-1; test: 0 / non-zero; x87: the nearest float across);
+     Steer._forced_candidates adds the callee-result outcomes;
+  3. each candidate is that one input with the value written (SnapInputs / Steer.set_loc keep captured state as is: the
+     edit is an ordinary Input.overrides / args / regs / forced entry), run on BOTH builds;
+  4. a candidate that finishes on both builds with the same status and takes the edge is saved as a coverage input
+     (save_cover), so every later run replays it through the full comparison.
+Per edge the outcome is written to the row's report: reached yes (which edit) or no, with the reason: the source block is
+reached by no saved input, no location holds the operand (derived: what it derives from), the edit made the run fault
+(where), or the branch still took the other side (the value was overwritten / recomputed before the compare)."""
+import os
+import random
+import time
+
+import missed_classify as MC
+
+
+def describe(parent, cand):
+    """The edit that turned parent into cand: [(where, old, new)]."""
+    d = []
+    for i, (a, b) in enumerate(zip(parent.args, cand.args)):
+        if a != b:
+            d.append(("arg%d" % i, a, b))
+    for r in sorted(set(parent.regs) | set(cand.regs)):
+        if parent.regs.get(r) != cand.regs.get(r):
+            d.append(("reg " + r, parent.regs.get(r), cand.regs.get(r)))
+    for nm in ("overrides", "pool_over"):
+        pa, ca = getattr(parent, nm, {}) or {}, getattr(cand, nm, {}) or {}
+        for k in sorted(set(pa) | set(ca)):
+            if pa.get(k) != ca.get(k):
+                d.append(("%s[%#x]" % ("mem" if nm == "overrides" else "pool", k), pa.get(k), ca.get(k)))
+    pf, cf = getattr(parent, "forced", {}) or {}, getattr(cand, "forced", {}) or {}
+    for k in sorted(set(pf) | set(cf)):
+        if pf.get(k) != cf.get(k):
+            d.append(("forced callee %#x result" % k, pf.get(k), cf.get(k)))
+    if tuple(getattr(parent, "alloc_fail", ())) != tuple(getattr(cand, "alloc_fail", ())):
+        d.append(("alloc_fail", getattr(parent, "alloc_fail", ()), getattr(cand, "alloc_fail", ())))
+    return d
+
+
+def fmt(v):
+    return "-" if v is None else "%#x" % v if isinstance(v, int) else str(v)
+
+
+def ops_at(runner, steer, side, src, inp):
+    """Operand values the compare guarding the branch at src sees on inp: [(value, is_imm)] of its last execution, or None."""
+    import steer as ST
+    from unicorn import UC_HOOK_CODE
+    cfg = side.cfg
+    jins = cfg.insns.get(src)
+    cins = ST.fcmp_before(cfg, src) if jins is not None and jins.id != ST.X.X86_INS_JMP else None
+    kind = "float" if cins is not None else "int"
+    if cins is None:
+        cins = cfg.cmp_before.get(src)
+    if cins is None:
+        return None
+    uc, got = runner.m.uc, []
+    steer.byte_table = None
+
+    def hook(uc_, address, size, _):
+        if runner.cur is side:
+            try:
+                got[:] = [[(o[0], o[3]) for o in steer._operands(cins, kind)]]
+            except Exception:       # noqa: BLE001
+                pass
+    h = uc.hook_add(UC_HOOK_CODE, hook, begin=cins.address, end=cins.address)
+    try:
+        runner.run_side(side, inp)
+    except Exception:       # noqa: BLE001
+        pass
+    finally:
+        uc.hook_del(h)
+    return got[0] if got else None
+
+
+def fmt_ops(ops):
+    if ops is None:
+        return "compare not executed"
+    return "(" + ", ".join(("-" if v is None else ("%#x" % v if isinstance(v, int) else "%g" % v)) + ("i" if im else "") for v, im in ops) + ")"
+
+
+def run(runner, gen, steer, pool, opts, out, save):
+    """-> report text lines. pool: [(name, Input)]; save(inp) stores a coverage input."""
+    import equiv
+    import json
+    j = json.load(open(opts.direct_edges))
+    if isinstance(j, list):
+        j = j[0]
+    missed = list(j["edges"]["orig"].get("missed", []))
+    side = runner.orig
+    va = runner.t.va
+    fn = MC.Fn(runner.img, va)
+    lines, stats = [], {"yes": 0, "no": 0, "skip": 0}
+    rng = random.Random(opts.seed if getattr(opts, "seed", None) is not None else 1)
+    t_end = time.time() + opts.time_limit
+    # 1. run the saved inputs once on the original: which of them reach which branch
+    reach = {}          # src -> [(name, input)]
+    n_run = 0
+    for name, inp in pool:
+        try:
+            a = runner.run_side(side, inp)
+        except Exception:       # noqa: BLE001 - an input that cannot run is no parent
+            continue
+        if a["status"][0] != "ok":
+            continue
+        n_run += 1
+        side.edges |= a["edges"]
+        for (s, _d) in a["edges"]:
+            lst = reach.setdefault(s, [])
+            if len(lst) < 8:
+                lst.append((name, inp))
+        steer.note_valid(inp, {"orig": a["edges"], "ours": set()})
+    # no saved input reaches some source block: coverage-guided generation (fresh inputs, snapshot mutants and mutants of
+    # what has been found so far) until every source is reached or 45% of the time limit is spent; an input that reaches a
+    # new edge is saved as a coverage input like any other run's
+    needed = set()
+    for e_ in missed:
+        needed.add(int(e_.split("->")[0], 16))
+    corpus = [inp for _n, inp in pool if id(inp) in steer.hits][:200]       # (steer.pick_parent wants the inputs it has seen)
+    n_gen = n_gen_new = 0
+    t_gen = time.time() + 0.45 * opts.time_limit
+    while needed - set(reach) and time.time() < min(t_gen, t_end) and n_gen < 6000:
+        n_gen += 1
+        if corpus and rng.random() < 0.7:
+            parent = steer.pick_parent(corpus, rng) if rng.random() < 0.5 else rng.choice(corpus)
+            inp = gen.mutate(parent, rng, corpus)
+        else:
+            inp = gen.fresh(rng)
+        try:
+            a = runner.run_side(side, inp)
+        except Exception:       # noqa: BLE001
+            continue
+        if a["status"][0] != "ok":
+            continue
+        new = a["edges"] - side.edges
+        side.edges |= a["edges"]
+        for (s_, _d) in a["edges"]:
+            lst = reach.setdefault(s_, [])
+            if len(lst) < 8:
+                lst.append(("generated", inp))
+        if new:
+            n_gen_new += 1
+            corpus.append(inp)
+            steer.note_valid(inp, {"orig": a["edges"], "ours": set()})
+            save(inp)
+    lines.append("row %s %08x: %d missed orig edges; %d saved inputs ran ok of %d; +%d generated inputs (%d reached a new edge, saved); "
+                 "%d branches reached" % (runner.t.sid, va, len(missed), n_run, len(pool), n_gen, n_gen_new, len(reach)))
+    for e in missed:
+        s, d = (int(x, 16) for x in e.split("->"))
+        g = fn.guard(s)
+        cls = "no compare found" if g is None else "%s [%s] -> %s" % (g[0], ", ".join(g[1]), MC.best(set(g[1])) if g[1] else "unknown")
+        bucket = MC.best(set(g[1])) if g and g[1] else "unknown"
+        if bucket == "gconst":
+            lines.append("  %s  SKIP (gconst: both operands read-only constants; left for later)  guard %s" % (e, cls))
+            stats["skip"] += 1
+            continue
+        if bucket == "const":
+            fb = fn.fold_branch(s)
+            if fb is not None:
+                taken, why_ = fb
+                want_taken = d == (fn.insns[s].operands[0].imm & 0xFFFFFFFF)
+                if taken != want_taken:
+                    lines.append("  %s  reached NO: unreachable, proved by constant folding: %s; the branch always %s, so the edge to "
+                                 "%08x never runs (no input can change it)" % (e, why_, "jumps" if taken else "falls through", d))
+                    stats["no"] += 1
+                    continue
+        if (s, d) in side.edges:
+            lines.append("  %s  reached yes (already covered by a saved input in this replay)" % e)
+            stats["yes"] += 1
+            continue
+        parents = reach.get(s, [])
+        if not parents:
+            lines.append("  %s  reached NO: no saved input and none of the %d generated inputs executes the branch at %08x; guard %s"
+                         % (e, n_gen, s, cls))
+            stats["no"] += 1
+            continue
+        got = None
+        notes = {"cands": 0, "fault": {}, "other_side": 0, "unrun": 0, "mismatch": 0, "src_lost": 0}
+        info = []
+        for pname, parent in parents[:6]:
+            if time.time() > t_end:
+                break
+            steer.last_info = []
+            try:
+                forced = steer._forced_candidates(side, s, parent)
+                cands = forced + steer.redqueen(side, s, parent, rng)
+            except Exception as ex:     # noqa: BLE001 - the directed step must never stop the rest
+                notes.setdefault("err", repr(ex)[:80])
+                cands = []
+            if steer.last_info and not info:
+                info = list(steer.last_info)
+            for c in cands[:40]:
+                notes["cands"] += 1
+                try:
+                    a = runner.run_side(side, c)
+                except Exception:       # noqa: BLE001
+                    notes["unrun"] += 1
+                    continue
+                st = a["status"]
+                if st[0] != "ok":
+                    k = "%s%s" % (st[0], (" at %08x" % a["end_eip"]) if a.get("end_eip") else "")
+                    notes["fault"][k] = notes["fault"].get(k, 0) + 1
+                    continue
+                if (s, d) in a["edges"]:
+                    try:
+                        b = runner.run_side(runner.ours, c)
+                    except Exception:   # noqa: BLE001
+                        b = None
+                    if b is None or b["status"][0] != "ok":
+                        notes["mismatch"] += 1
+                        notes.setdefault("ours_status", b["status"] if b else "exception")
+                        continue
+                    got = (pname, parent, c, a)
+                    break
+                if any(es == s for (es, _x) in a["edges"]):
+                    notes["other_side"] += 1
+                    notes.setdefault("sample", (parent, c))
+                else:
+                    notes["src_lost"] += 1
+            if got:
+                break
+        if got:
+            pname, parent, c, a = got
+            side.edges |= a["edges"]
+            saved = save(c)
+            lines.append("  %s  reached YES: parent %s; edit %s; guard %s; both builds finished, saved cover %s"
+                         % (e, pname, "; ".join("%s %s -> %s" % (w, fmt(o), fmt(n)) for w, o, n in describe(parent, c)) or "(none?)",
+                            cls, os.path.basename(saved) if saved else "(not saved: --no-regress)"))
+            stats["yes"] += 1
+            continue
+        stats["no"] += 1
+        opv = "; ".join("%s ops %s locations %s" % (t_, ", ".join(fmt(o[0]) + ("(imm)" if o[1] else "") if o else "?" for o in ops),
+                        [len(l_) for l_ in locs]) for t_, ops, locs in info[:1])
+        if notes["cands"] == 0:
+            why = ("no edit possible: the replay found no input location holding the compared value%s; the operand is derived "
+                   "(%s) - edit what it derives from, none found by value%s" % (
+                       "" if not opv else " (%s)" % opv, cls, "; error " + notes["err"] if "err" in notes else ""))
+        else:
+            parts = []
+            if notes["other_side"]:
+                parts.append("%d edit(s) ran to the branch but it still took the other side (value overwritten or recomputed "
+                             "before the compare)" % notes["other_side"])
+            if notes["src_lost"]:
+                parts.append("%d edit(s) no longer reached the branch" % notes["src_lost"])
+            if notes["fault"]:
+                parts.append("run ended: " + ", ".join("%s x%d" % kv for kv in sorted(notes["fault"].items())[:4]))
+            if notes["mismatch"]:
+                parts.append("%d edit(s) took the edge on the original but ours did not finish (%s)" % (notes["mismatch"], notes.get("ours_status")))
+            meas = ""
+            if "sample" in notes:
+                par_, c_ = notes["sample"]
+                try:
+                    a_, b_ = ops_at(runner, steer, side, s, par_), ops_at(runner, steer, side, s, c_)
+                    same = a_ == b_ and a_ is not None
+                    meas = ("; measured: the operand did NOT move (the edit does not feed the compare: it is derived from other "
+                            "state or constant)" if same else "; measured: the edit moved the operand") + " - edit [%s] operands %s -> %s" % (
+                        "; ".join("%s %s -> %s" % (w, fmt(o), fmt(n)) for w, o, n in describe(par_, c_)[:3]),
+                        fmt_ops(a_), fmt_ops(b_))
+                except Exception as ex:     # noqa: BLE001
+                    meas = "; measurement failed: %r" % ex
+            why = "%d candidate edits, none reached it: %s; compare: %s%s; guard %s" % (notes["cands"], "; ".join(parts), opv or "n/a", meas, cls)
+        lines.append("  %s  reached NO: %s" % (e, why))
+    lines.append("row total: reached yes %d, no %d, skipped (gconst) %d" % (stats["yes"], stats["no"], stats["skip"]))
+    out["direct_edges"] = stats
+    return lines

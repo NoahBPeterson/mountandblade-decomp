@@ -169,19 +169,12 @@ class Fn:
             w = self.writable(disp)
             return "mem" if w else ("gconst" if w is not None else "unknown")
         if base in ("esp", "ebp"):
-            if base == "ebp" and self.frame:
-                off = mm.disp
-                arg = off >= 8
-            elif base == "esp":
-                off = mm.disp + self.esp_delta(ins.address)       # >= 4: above the return address
-                arg = off >= 4 and not self.frame
-            else:
-                arg = False
+            rel = self.rel_slot(ins, mm)
             if lea:
                 return "local"
-            if arg:
+            if rel is not None and rel >= (8 if base == "ebp" else 4) and (base == "ebp" or not self.frame):
                 return "arg"
-            st = self.stored(ins, o, depth)
+            st = self.stored(ins, rel, depth) if rel is not None else None
             return st or "local"
         cls = [self.reg_origin(reg32(mm.base), ins.address, depth + 1)] if base and reg32(mm.base) else []
         if idx and reg32(mm.index):
@@ -196,16 +189,120 @@ class Fn:
             return "mem" if "unknown" not in cls or any(c != "unknown" for c in cls) else "unknown"
         return "mem"
 
-    def stored(self, ins, o, depth):
-        """Class of the last store to the same stack slot before ins (spilled value), else None."""
+    def rel_slot(self, ins, mm):
+        """Offset of an esp/ebp-based operand from the entry esp (args >= 4, locals < 0), None if unknown."""
+        if mm.base == 0 or mm.index:
+            return None
+        if _md.reg_name(mm.base) == "ebp":
+            return mm.disp - 4 if self.frame else None          # ebp = entry esp - 4 after `push ebp; mov ebp, esp`
+        return mm.disp - self.esp_delta(ins.address)
+
+    def stored(self, ins, rel, depth):
+        """Class of what the function itself put in the stack slot `rel` before ins: the last store (mov / fstp / fst) to it,
+        or `callee` when a `lea reg, [slot]` before ins hands the slot's address out (an out-parameter the callee fills:
+        a vector returned through a pointer)."""
         i = self.pos[ins.address]
-        want = (_md.reg_name(o.mem.base), o.mem.disp)
-        for k in range(i - 1, max(i - WINDOW, -1) - 1, -1):
+        for k in range(i - 1, -1, -1):
             s = self.insns[self.order[k]]
-            if s.id == X.X86_INS_MOV and len(s.operands) == 2 and s.operands[0].type == X.X86_OP_MEM and \
-                    (_md.reg_name(s.operands[0].mem.base), s.operands[0].mem.disp) == want and not s.operands[0].mem.index:
-                return self.src_class(s.operands[1], s, depth + 1)
+            ops = s.operands
+            if not ops or ops[0].type != X.X86_OP_MEM or ops[0].mem.index or \
+                    _md.reg_name(ops[0].mem.base) not in ("esp", "ebp"):
+                if s.id == X.X86_INS_LEA and len(ops) == 2 and ops[1].type == X.X86_OP_MEM and \
+                        _md.reg_name(ops[1].mem.base) in ("esp", "ebp"):
+                    r0 = self.rel_slot(s, ops[1].mem)
+                    if r0 is not None and r0 <= rel < r0 + 64:
+                        return "callee"
+                continue
+            if self.rel_slot(s, ops[0].mem) != rel:
+                continue
+            if s.id in (X.X86_INS_MOV, X.X86_INS_MOVSS, X.X86_INS_MOVSD) and len(ops) == 2:
+                return self.src_class(ops[1], s, depth + 1)
+            if s.mnemonic in ("fstp", "fst"):
+                fl = self._fld_before(s)
+                return best(set(fl)) if fl else "unknown"
         return None
+
+    # ------------------------------------------------------------------ constant folding (proof that an edge is dead)
+    def label_between(self, lo, hi):
+        """True if some branch of the function targets an address in (lo, hi]: a join the straight-line trace cannot see."""
+        for (s_, d_), kind in self.cfg.edges.items():
+            if kind != "fall" and lo < d_ <= hi and d_ != s_ + self.insns[s_].size:
+                return True
+        for a in self.order:
+            i = self.insns[a]
+            if i.id == X.X86_INS_JMP and i.operands and i.operands[0].type == X.X86_OP_IMM and lo < (i.operands[0].imm & 0xFFFFFFFF) <= hi:
+                return True
+        return False
+
+    def const_value(self, reg, addr, depth=0):
+        """(value, def address) of register `reg` just before addr when its defining instruction is `xor r,r` / `mov r, imm`
+        (or a copy of such a register) with no join between the definition and addr; else None."""
+        if depth > 4:
+            return None
+        i = self.pos[addr]
+        for k in range(i - 1, max(i - WINDOW, -1) - 1, -1):
+            a = self.order[k]
+            ins = self.insns[a]
+            try:
+                _r, w = ins.regs_access()
+            except Exception:
+                w = ()
+            if ins.id == X.X86_INS_CALL and reg in ("eax", "ecx", "edx"):
+                return None
+            if reg not in {reg32(x) for x in w if reg32(x)}:
+                continue
+            ops = ins.operands
+            v = None
+            if ins.id in (X.X86_INS_XOR, X.X86_INS_SUB) and len(ops) == 2 and ops[0].type == X.X86_OP_REG and \
+                    ops[1].type == X.X86_OP_REG and ops[0].reg == ops[1].reg and reg32(ops[0].reg) == reg and ops[0].size == 4:
+                v = 0
+            elif ins.id == X.X86_INS_MOV and len(ops) == 2 and ops[0].type == X.X86_OP_REG and ops[0].size == 4 and \
+                    reg32(ops[0].reg) == reg:
+                if ops[1].type == X.X86_OP_IMM:
+                    v = ops[1].imm & 0xFFFFFFFF
+                elif ops[1].type == X.X86_OP_REG:
+                    r = self.const_value(reg32(ops[1].reg), a, depth + 1)
+                    v = None if r is None else r[0]
+            if v is None or self.label_between(a, addr):
+                return None
+            return v, a
+        return None
+
+    def fold_branch(self, src):
+        """For a jcc whose flag-setting compare has only constant operands: (taken?, why) else None."""
+        jins = self.insns.get(src)
+        cins = self.cfg.cmp_before.get(src)
+        if jins is None or cins is None or cins.mnemonic not in ("test", "cmp") or len(cins.operands) != 2:
+            return None
+        vals, why = [], []
+        for o in cins.operands:
+            if o.type == X.X86_OP_IMM:
+                vals.append(o.imm & 0xFFFFFFFF)
+            elif o.type == X.X86_OP_REG and o.size == 4:
+                r = self.const_value(reg32(o.reg), cins.address)
+                if r is None:
+                    return None
+                vals.append(r[0])
+                why.append("%s = %#x since %08x" % (reg32(o.reg), r[0], r[1]))
+            else:
+                return None
+        a, b = vals
+        if self.label_between(cins.address, src):
+            return None
+        sgn = lambda v: v - (1 << 32) if v & 0x80000000 else v
+        if cins.mnemonic == "test":
+            res = a & b
+            zf, sf, cf, of = res == 0, bool(res & 0x80000000), False, False
+        else:
+            res = (a - b) & 0xFFFFFFFF
+            zf, sf, cf = res == 0, bool(res & 0x80000000), a < b
+            of = not (-(1 << 31) <= sgn(a) - sgn(b) < (1 << 31))
+        m = jins.mnemonic
+        cond = {"je": zf, "jne": not zf, "js": sf, "jns": not sf, "jl": sf != of, "jge": sf == of, "jle": zf or sf != of,
+                "jg": not zf and sf == of, "jb": cf, "jae": not cf, "jbe": cf or zf, "ja": not (cf or zf)}.get(m)
+        if cond is None:
+            return None
+        return cond, "; ".join(why) + " (%s %s, then %s)" % (cins.mnemonic, cins.op_str, m)
 
     # ------------------------------------------------------------------ the guard of a branch
     def guard(self, src):
@@ -222,7 +319,7 @@ class Fn:
         if cins is not None:
             ops = [self.src_class(o, cins, 0) for o in cins.operands if o.type == X.X86_OP_MEM]
             # the st0 operand: the last fld/fild/fmul chain feeding it
-            fl = self._fld_before(cins)
+            fl = self._fld_before(cins) or ["unknown"]          # st0 whose source is not a plain load: not constant
             return "x87 %s %s" % (cins.mnemonic, cins.op_str), ops + fl
         cins = self.cfg.cmp_before.get(src)
         if cins is None:

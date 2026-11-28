@@ -8130,6 +8130,17 @@ def _test_function(sid, va, opts, log=print):
     if steer is not None:
         steer.deadline = deadline
     runner.hard_deadline = deadline
+    if getattr(opts, "direct_edges", None):
+        # --direct-edges RESULT.json: replay saved inputs with the exact value that takes each missed original edge written
+        # at its operand's location (edge_direct.py); no input loop, no verdict. The report goes to out["direct_edges_report"].
+        import edge_direct
+        try:
+            out["direct_edges_report"] = edge_direct.run(runner, gen, steer, regress, opts, out,
+                                                         lambda i_: save_cover(sid, va, opts, i_))
+        finally:
+            runner.close()
+        out.update(verdict="UNSUPPORTED", reason="--direct-edges: per-edge replay, not a verdict", seconds=round(time.time() - t0, 1))
+        return out
     hard = opts.inputs + (opts.extra_inputs if steer else 0)
     plateau = getattr(opts, "plateau", 0)
     last_new = 0            # input index of the last one that reached a new block or edge
@@ -8973,6 +8984,9 @@ def parse_args(argv=None):
                     "--time-limit would have measured, from one run)")
     ap.add_argument("--stop-full-coverage", action="store_true",
                     help="stop as soon as every edge of both builds has run on at least %d valid inputs; the row can PASS below --min-valid (for rows too slow to finish; the JSON records stopped_full_coverage)" % FULL_COVERAGE_MIN_VALID)
+    ap.add_argument("--direct-edges", metavar="RESULT.json", default=None,
+                    help="per-edge directed replay of the missed original edges of a finished row (edge_direct.py); saves the "
+                         "inputs that reach one as coverage inputs; prints the per-edge report")
     ap.add_argument("--run-seconds", type=float, default=0,
                     help="wall-clock cap per original run (ours: 4x). Default 0 = off: a wall-clock stop depends on "
                          "machine load, so with it on, any row that hits it reports no verdict (only --inputs and "

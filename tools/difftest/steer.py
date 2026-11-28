@@ -279,6 +279,7 @@ class Steer:
 
     # ------------------------------------------------------------------ instrumented replay
     def redqueen(self, side, src, inp0, rng):
+        self.last_info = []
         cfg = side.cfg
         jins = cfg.insns[src]
         cins = fcmp_before(cfg, src) if jins.id != X.X86_INS_JMP else None
@@ -443,6 +444,13 @@ class Steer:
         self.fpcs = {a for a, i in cfg.insns.items() if i.mnemonic.startswith("f")}
         if kind == "float" and goal and occ and not getattr(self, "_boundary", False):
             out.extend(self._float_climb(side, src, inp0, replay, goalhit, freads, occ, rng))
+        for ops, rec in occ[:3]:
+            try:        # what edge_direct.py reports: the compare's operand values and where the input holds them
+                self.last_info.append((cins.mnemonic + " " + cins.op_str, [None if o[0] is None else (o[0], o[3]) for o in ops],
+                                       [self._locations(o[0], o[1], o[2], rec, inp0, kind) if o[0] is not None and not o[3] else []
+                                        for o in ops]))
+            except Exception:       # noqa: BLE001 - a report aid
+                pass
         for ops, rec in occ:
             for c in self._candidates(cins, kind, ops, rec, inp0, allocs, jins, rng):
                 out.append(c)
