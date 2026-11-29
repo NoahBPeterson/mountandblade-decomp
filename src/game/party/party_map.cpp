@@ -1306,10 +1306,14 @@ static inline void rot2(vec2& v, float ang)
 //  - the search loops run on a `found` flag set in the two accepting arms (cl threads it away; the store in the arm
 //    is what makes the inliner leave terrain_is_water as a call in the second loop while it expands terrain_is_road);
 //  - `flags & 0x200` is tested on the member both times (see the note at terrain_is_road);
-//  - in the second loop the target point `to` and the sampled point `p` are two variables: `to` is never address-taken,
-//    so its two loads are scheduled before its two stores.
+//  - slotwant (F8-K2): the frame colours of the original are {d, h} and {fwd, p, to}: the sampled direction reuses the
+//    chase direction `d` (one function-scope vec2) and the sampled point reuses `to` (the target point), which makes
+//    every frame slot but the x87 spill at the original's offset (aligned 79 -> 42). Sharing `to` makes it address-taken,
+//    so its two loads are scheduled after its first store here (the original loads both first: region 26, a mem-true
+//    edge, schedwant `unalias`).
 void Party::plan_order()
 {
+    vec2 d;
     float len;
     int act = action;
     if (act == 0) { kind = 0; moving = 0; needs_repath = 0; return; }
@@ -1361,7 +1365,6 @@ void Party::plan_order()
             fwd.rotate_a(angle);
             Party* q = m->get(t);
             vec2 o = *(const vec2*)&q->pos;
-            vec2 d;
             d.x = o.x - pos.x;
             d.y = o.y - pos.y;
             d.normalize();
@@ -1441,27 +1444,25 @@ void Party::plan_order()
         vec2 delta;
         delta.x = to.x - pos.x;
         delta.y = to.y - pos.y;
-        vec2 p;
         bool found = false;
         while (!found) {
-            vec2 h;
-            h.x = dir.x;
-            h.y = dir.y;
+            d.x = dir.x;
+            d.y = dir.y;
             float ang = ((float)(rand() % 15817) * 6.322312e-05f - 0.5f) * spread * 3.1415927f;
-            rot2(h, ang);
+            rot2(d, ang);
             float m2 = (float)(rand() % 15817) * 0.00012644623f + 1.0f;
             len = speed_factor() * m2;
             Vec2 w;
-            w.x = h.x * len;
-            w.y = h.y * len;
-            p.x = w.x + pos.x;
-            p.y = w.y + pos.y;
+            w.x = d.x * len;
+            w.y = d.y * len;
+            to.x = w.x + pos.x;
+            to.y = w.y + pos.y;
             float r3 = (float)(rand() % 15817);
             len = r3 / ai_patrol_radius * 6.322312e-05f;
             Vec2 e(delta.x * len, delta.y * len);
-            p.x += e.x;
-            p.y += e.y;
-            a = g_game->find_at(&p.x);
+            to.x += e.x;
+            to.y += e.y;
+            a = g_game->find_at(&to.x);
             tries++;
             spread += 0.4f;
             if (tries > 6) {
@@ -1487,7 +1488,7 @@ void Party::plan_order()
             if (give_up)
                 return;
         }
-        set_order_face(*(const Vec2*)&p, a);
+        set_order_face(*(const Vec2*)&to, a);
     }
 }
 
