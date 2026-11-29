@@ -605,9 +605,9 @@ void GameData::weekly_report(bool)
     int nsel = 0;
     int i = p->nstacks - 1;
     for (; i > 0; i--) {
+        int hits = 0;
         Stack* s = &p->stacks[i];
         Troop* st = &troops[s->troop];
-        int hits = 0;
         float thr = factor1;
         if (s->flags & 1)
             thr = factor2;
