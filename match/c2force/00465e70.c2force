@@ -1,0 +1,4 @@
+# c2force directives (../vs2005-cpp docs/c2/c2force.md), cl 13.10.3052: ?set_cells@Terrain@@QAEXHM@Z 0x465e70.
+# A build forced with them is never a match (docs/matching.md "c2force-equivalent"); check: tools/matching/c2force_chk.py --filter 00465e70
+# Derived by --asm-vs: the store of ebp to [eax-0x7c] issues one slot later in the original (region 4).
+order ?set_cells@Terrain@@QAEXHM@Z 4 1 < 3 < 2 < 4

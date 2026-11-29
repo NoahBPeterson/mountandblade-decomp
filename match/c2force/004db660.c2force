@@ -1,0 +1,13 @@
+# c2force directives (../vs2005-cpp docs/c2/c2force.md), cl 13.10.3052: ?init_screen@Rec3c@@UAEXXZ 0x4db660.
+# A build forced with them is never a match (docs/matching.md "c2force-equivalent"); check: tools/matching/c2force_chk.py --filter 004db660
+# Rec3c::init_screen: derived by --asm-vs in two rounds (round 2 on the compile forced with round 1: scratch t272).
+scratch ?init_screen@Rec3c@@UAEXXZ t271 ecx
+scratch ?init_screen@Rec3c@@UAEXXZ t178 edx
+scratch ?init_screen@Rec3c@@UAEXXZ t269 eax
+scratch ?init_screen@Rec3c@@UAEXXZ t268 ecx
+scratch ?init_screen@Rec3c@@UAEXXZ t263 edx
+scratch ?init_screen@Rec3c@@UAEXXZ t267 eax
+scratch ?init_screen@Rec3c@@UAEXXZ t297 edx
+scratch ?init_screen@Rec3c@@UAEXXZ t265 eax
+scratch ?init_screen@Rec3c@@UAEXXZ t266 eax
+scratch ?init_screen@Rec3c@@UAEXXZ t272 eax

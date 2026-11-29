@@ -204,6 +204,37 @@ Each slice `sXXXXXXXX` is a contiguous run of functions (`work/batches/*.json`).
   - Limit is 180 s per function by default. Run it with `run_in_background` and keep working, never with a
     shell `&`.
 
+## c2force-equivalent rows (forced choices)
+
+A function whose source is right but whose registers, scratch picks, issue order or stack slots differ from the
+original can be recorded as **c2force-equivalent**: the source plus a short directive file that, under a patched c2,
+gives exactly the original's bytes. The tool is `../vs2005-cpp/tools/c2force.py` (its `docs/c2/c2force.md`): a
+traced copy of c2.dll that overrides ChoosePhysReg's register (`reg`), the frame packer's offset (`slot`),
+RegAssign's scratch pick (`scratch`) and the list scheduler's pick (`order`), each only where it is legal (the
+choice c2 itself could have made at that point), so the forced code is the code c2 emits with those choices.
+
+**This is never a byte-exact match** (the user's decision, 2026-11-29: "match based on it if needed ... but consider
+their functions 'equivalent' and not exact"). The row stays in its module's `nonmatching.txt`; it is listed in
+`match/c2force/forced.txt` (a manifest-format row) with its directives in `match/c2force/<va>.c2force`, and
+`tools/status.py` counts it under "Equivalent, not exact" as its own category (an equivalence FAIL still wins).
+Prefer a real match: when a source edit gives the same code with stock cl, record that instead and drop the file.
+
+**Check (maintainer, not GitHub CI):**
+```sh
+.venv/bin/python tools/matching/c2force_chk.py [--filter VA] [-v]
+```
+For every row it runs c2force with the row's directives and requires: every directive applied (none refused or not
+reached, so a stale file fails), the forced object's function equal to the original under run_all's rule
+(relocations masked, constants, reloc-target gate), the traced compiler's unforced object equal to the stock
+(`cl.sh`) object (the traced toolchain is the stock one) and the stock object still different (a stock match is a
+real match: move the row to the manifest). GitHub CI cannot run it, for the same reasons it runs no byte compare at
+all: it needs the game's image (`work/mb.analysis.bin`), the VC Toolkit 2003 and a `../vs2005-cpp` checkout
+(`$C2SCOPE`) with the traced 13.10.3052 toolchain (`uv run tools/c2build.py setup --c2 3052`,
+`uv run tools/c2trace.py install --c2 3052`). Run it next to `run_all.py` before landing; it compiles locally (the
+laptop server's c2trace.dll may predate the force code), about 1 min per row.
+
+**Workflow (finding and deriving a row).** See `docs/c2force_guide.md`.
+
 ## Writing matchable source
 - Calling convention from the epilogue: `ret N` with ECX as `this` = member function (declare a stub class);
   `ret N` without ECX = `__stdcall`; ECX+EDX = `__fastcall`; plain `ret` = `__cdecl`.

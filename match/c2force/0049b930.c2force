@@ -1,0 +1,4 @@
+# c2force directives (../vs2005-cpp docs/c2/c2force.md), cl 13.10.3052: ?start_quest@GameData@@QAEXHH@Z 0x49b930.
+# A build forced with them is never a match (docs/matching.md "c2force-equivalent"); check: tools/matching/c2force_chk.py --filter 0049b930
+# Derived by --asm-vs: the 64-bit fild temp tv266 sits at -528 in the original, -544 in stock c2 (same frame).
+slot ?start_quest@GameData@@QAEXHH@Z tv266 -528

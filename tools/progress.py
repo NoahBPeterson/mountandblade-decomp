@@ -48,6 +48,10 @@ except (OSError, ValueError):
     near = set()
 near_shown = {a for a in near if _verd.get("%08x" % a) not in ("FAIL", "FAIL-FP")}
 equiv |= near_shown
+# c2force-equivalent rows (match/c2force/forced.txt; tools/matching/c2force_chk.py): the original's bytes under forced
+# register / slot / scratch / order choices. Equivalent, never byte-exact (status.py's "c2force" category); FAIL wins.
+c2forced = {a for a in S["c2forced"] if _verd.get("%08x" % a) not in ("FAIL", "FAIL-FP")}
+equiv |= c2forced
 equiv_o -= equiv
 equiv_fail = _equiv_all - equiv - equiv_o
 done = exact | equiv | equiv_o
@@ -98,7 +102,8 @@ print(table(["Instruction-exact (not counted above)", "Functions", "Share", "Ins
             [row("Same instructions, renamed registers/slots", insn_exact),
              row("  of which: equivalent (STRONG pass)", insn_exact & equiv),
              row("  of which: weak / untestable / FAIL", insn_exact & equiv_fail),
-             row("Near-exact, counted as PASS (docs/near_exact.txt)", near_shown)]))
+             row("Near-exact, counted as PASS (docs/near_exact.txt)", near_shown),
+             row("c2force-equivalent, counted as PASS (match/c2force)", c2forced)]))
 _sw = [(int(a, 16), r) for a, r in _ie.get("rows", {}).items() if r.get("cases")]
 if _sw:
     print()

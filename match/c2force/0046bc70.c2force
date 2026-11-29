@@ -1,0 +1,4 @@
+# c2force directives (../vs2005-cpp docs/c2/c2force.md), cl 13.10.3052: ?make_river@Terrain@@QAEXXZ 0x46bc70.
+# A build forced with them is never a match (docs/matching.md "c2force-equivalent"); check: tools/matching/c2force_chk.py --filter 0046bc70
+# Derived by --asm-vs: the function-local static guard $S5 (or-ed with its bit) is loaded into edx in the original, eax in stock c2.
+reg ?make_river@Terrain@@QAEXXZ $S5 edx

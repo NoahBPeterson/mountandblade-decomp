@@ -1,0 +1,11 @@
+# c2force-equivalent rows: complete, equivalent source that stock cl 13.10 does not compile to the original's bytes,
+# but that gives exactly the original's bytes when c2's register / stack-slot / scratch-pick / issue-order choices are
+# forced by the directive file match/c2force/<va>.c2force (vs2005-cpp tools/c2force.py: each directive is applied
+# only where it is legal, so the forced code is the code c2 emits with those choices). NOT byte-exact: each row stays
+# in its module's nonmatching.txt. Counted as equivalent (tools/status.py, category "c2force"). Verified by
+# tools/matching/c2force_chk.py (docs/matching.md "c2force-equivalent"). Format: as a manifest row.
+../src/game/ui/screens/inventory/inventory_window.cpp  ?add_strip_icon@PartyWindow@@QAEXPAPAUStripIcon@@ABUtstring@@HH@Z  005024e0  /O2 /MT /Gy /TP
+../src/game/terrain/terrain_cells.cpp  ?set_cells@Terrain@@QAEXHM@Z  00465e70  /O2 /MT /Gy /TP
+../src/game/script/script_support.cpp  ?start_quest@GameData@@QAEXHH@Z  0049b930  /O2 /MT /Gy /TP
+../src/game/terrain/terrain_render.cpp  ?make_river@Terrain@@QAEXXZ  0046bc70  /O2 /MT /Gy /TP
+../src/game/ui/screens/mission_window.cpp  ?init_screen@Rec3c@@UAEXXZ  004db660  /O2 /MT /Gy /TP

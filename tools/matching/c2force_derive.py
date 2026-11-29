@@ -1,0 +1,164 @@
+#!/usr/bin/env python3
+"""c2force_derive.py: derive c2force directives for a near-miss row from the original's bytes, iterate, and (with
+--land) record it as c2force-equivalent. Doc: docs/c2force_guide.md, docs/matching.md "c2force-equivalent".
+
+usage: c2force_derive.py SRC VA [--func SYM] [--rounds N] [--directives FILE] [--land "why"] [--keep DIR] [-v]
+
+Round 1 runs `c2force.py --asm-vs` (every kind derived from the original's instructions: registers by regmap, slots
+by c2slots, scratch picks by c2scratch, issue orders by schedwant). Each later round drops the directives the last
+run refused or did not reach, and derives scratch picks and orders again on a compile forced with the rest
+(`--derive scratch,order` with `--directives`), as long as the forced object gets closer to the original under
+run_all's byte rule. --directives FILE starts from your own file instead of round 1 (hand-written lines).
+--land writes match/c2force/<va>.c2force (header + the final directives) and the match/c2force/forced.txt row, only
+when the forced object is the original's bytes and every directive applied; run c2force_chk.py on it afterwards.
+Compiles run locally (traced 13.10.3052, ../vs2005-cpp or $C2SCOPE), ~1 min per c2force run."""
+import argparse, os, re, subprocess, sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(HERE))
+sys.path.insert(0, HERE)
+import c2force_chk as K   # noqa: E402
+
+
+def run(src, sym, va, keep, dfile=None, derive=None, write=None):
+    cmd = ["uv", "run", "tools/c2force.py", "--c2", K.BUILD, src, "--func", sym, "--asm-vs",
+           K.orig_listing(va, os.path.join(ROOT, "work", "c2force_derive", "orig", "%08x.s" % va)), "--keep", keep]
+    if dfile:
+        cmd += ["--directives", dfile]
+    if derive:
+        cmd += ["--derive", derive]
+    if write:
+        cmd += ["--write-directives", write]
+    p = subprocess.run(cmd + ["--"] + K.cl_args(K.module_flags(src)), cwd=K.VS, env=K.env(), capture_output=True,
+                       text=True, timeout=3600)
+    out = p.stdout + p.stderr
+    obj = K.find_obj(os.path.join(keep, "forced"))
+    st = K.compare(obj, sym, va, src)[0] if obj else None
+    return out, st
+
+
+def score(st):
+    if st == "MATCH":
+        return 0
+    m = re.search(r"DIFF (\d+)", st or "")
+    return int(m.group(1)) if m else 10 ** 6
+
+
+def directive_lines(path):
+    return [ln.rstrip("\n") for ln in open(path) if ln.split() and not ln.startswith("#")]
+
+
+def bad_keys(out):
+    """(kind, name) of every directive a c2force report refused or did not reach (a PARTLY order is kept)."""
+    bad = set()
+    for ln in out.splitlines():
+        m = re.match(r"^  (reg|slot|scratch|order) +(\S+)(?: +\S+)?\s+.*?(REFUSED|not reached)", ln)
+        if m:
+            bad.add((m.group(1), m.group(2)))
+    return bad
+
+
+def prune(lines, out):
+    bad = bad_keys(out)
+    keep = []
+    for ln in lines:
+        f = ln.split()
+        name = "r%s" % f[2] if f[0] == "order" else f[2]
+        if (f[0], name) not in bad:
+            keep.append(ln)
+    return keep
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("src")
+    ap.add_argument("va")
+    ap.add_argument("--func", help="the decorated name (default: the // @ marker's function, from chk.py's pairing)")
+    ap.add_argument("--rounds", type=int, default=3)
+    ap.add_argument("--directives")
+    ap.add_argument("--land", metavar="WHY")
+    ap.add_argument("--keep")
+    ap.add_argument("-v", action="store_true")
+    a = ap.parse_args()
+    src = os.path.abspath(a.src)
+    va = int(a.va, 16)
+    sym = a.func or marker_symbol(src, va)
+    keep = a.keep or os.path.join(ROOT, "work", "c2force_derive", "%08x" % va)
+    os.makedirs(keep, exist_ok=True)
+    import slice as S
+    sobj, _ = S.compile_obj(src, K.module_flags(src))
+    st0 = K.compare(sobj, sym, va, src)[0] if sobj else "no stock object"
+    print("%08x %s  stock: %s" % (va, sym, st0))
+    if st0 == "MATCH":
+        print("stock cl matches: a real match (manifest row), no directives needed")
+        return 0
+    cur = os.path.join(keep, "r1.c2force")
+    if a.directives:
+        open(cur, "w").write("\n".join(directive_lines(a.directives)) + "\n")
+        out, st = run(src, sym, va, os.path.join(keep, "k1"), dfile=cur)
+    else:
+        out, st = run(src, sym, va, os.path.join(keep, "k1"), write=cur)
+    print("round 1: %s  (%s)" % (st, ", ".join(re.findall(r"^# ((?:\d+ [\w ]+(?:, )?)+)$", out, re.M)) or "nothing derived"))
+    if a.v:
+        print("\n".join(x for x in out.splitlines() if re.match(r"^(  |#   )", x)))
+    best = (score(st), cur, out, st)
+    n = 1
+    while best[0] and n < a.rounds and os.path.exists(best[1]):
+        n += 1
+        lines = prune(directive_lines(best[1]), best[2])
+        inp = os.path.join(keep, "r%d.in.c2force" % n)
+        open(inp, "w").write("\n".join(lines) + "\n")
+        dst = os.path.join(keep, "r%d.c2force" % n)
+        out, st = run(src, sym, va, os.path.join(keep, "k%d" % n), dfile=inp, derive="scratch,order", write=dst)
+        print("round %d: %s" % (n, st))
+        if a.v:
+            print("\n".join(x for x in out.splitlines() if re.match(r"^(  |#   )", x)))
+        if score(st) >= best[0]:
+            break
+        best = (score(st), dst, out, st)
+    final = prune(directive_lines(best[1]), best[2])
+    print("best: %s with %d directive(s) (%s)" % (best[3], len(final), best[1]))
+    print("\n".join("  " + x for x in final))
+    if best[0] == 0 and len(final) < len(directive_lines(best[1])):
+        # the refused lines did not contribute: confirm the pruned set alone
+        tmp = os.path.join(keep, "final.c2force")
+        open(tmp, "w").write("\n".join(final) + "\n")
+        out, st = run(src, sym, va, os.path.join(keep, "kf"), dfile=tmp)
+        print("pruned set: %s" % st)
+        if st != "MATCH":
+            final = directive_lines(best[1])
+    if a.land:
+        if best[0] != 0:
+            sys.exit("not landed: the forced object is not the original's bytes (%s)" % best[3])
+        land(src, sym, va, final, a.land)
+    return 0 if best[0] == 0 else 1
+
+
+def marker_symbol(src, va):
+    """The decorated name of the function after `// @ 0x<va>` (chk.py's pairing of a compiled object)."""
+    import chk, slice as S
+    obj, _ = S.compile_obj(src, K.module_flags(src))
+    from cmpobj import parse_coff
+    _secs, syms = parse_coff(obj)
+    names = chk.marker_syms(src, va, list(syms))
+    if not names:
+        sys.exit("c2force_derive: no // @ 0x%x marker symbol in %s: pass --func" % (va, src))
+    return names if isinstance(names, str) else names[0]
+
+
+def land(src, sym, va, lines, why):
+    os.makedirs(K.DIR, exist_ok=True)
+    out = K.directives_for(va)
+    hdr = ["# c2force directives (../vs2005-cpp docs/c2/c2force.md), cl %s: %s 0x%x." % (K.BUILD, sym, va),
+           "# A build forced with them is never a match (docs/matching.md \"c2force-equivalent\"); check: "
+           "tools/matching/c2force_chk.py --filter %08x" % va] + ["# " + w for w in why.split("\n")]
+    open(out, "w").write("\n".join(hdr + lines) + "\n")
+    row = "../%s  %s  %08x  %s\n" % (os.path.relpath(src, ROOT), sym, va, " ".join(K.module_flags(src)))
+    if "%08x" % va not in open(K.ROWS).read():
+        open(K.ROWS, "a").write(row)
+    print("landed: %s and the forced.txt row; run tools/matching/c2force_chk.py --filter %08x" % (
+        os.path.relpath(out, ROOT), va))
+
+
+if __name__ == "__main__":
+    sys.exit(main())

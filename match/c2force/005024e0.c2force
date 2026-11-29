@@ -1,0 +1,7 @@
+# c2force directives (vs2005-cpp docs/c2/c2force.md), cl 13.10.3052: PartyWindow::add_strip_icon 0x5024e0.
+# A build forced with them is never a match (docs/matching.md "c2force-equivalent"). Check: tools/matching/c2force_chk.py
+# idx = kind + troop*4: the original loads kind ([esp+0x20]) first, into eax, and troop into ecx; stock c2 loads troop
+# (t183) first into eax. Source spellings of the sum all give the stock order (see the nonmatching note).
+scratch ?add_strip_icon@PartyWindow@@QAEXPAPAUStripIcon@@ABUtstring@@HH@Z t183 ecx
+scratch ?add_strip_icon@PartyWindow@@QAEXPAPAUStripIcon@@ABUtstring@@HH@Z t182 eax keep
+order ?add_strip_icon@PartyWindow@@QAEXPAPAUStripIcon@@ABUtstring@@HH@Z 5 7 < 6
