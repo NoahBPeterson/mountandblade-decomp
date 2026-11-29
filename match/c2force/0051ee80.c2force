@@ -1,0 +1,7 @@
+# c2force directives (../vs2005-cpp docs/c2/c2force.md), cl 13.10.3052: ?read@Party@@QAEXPAUstream_base@@H@Z 0x51ee80.
+# A build forced with them is never a match (docs/matching.md "c2force-equivalent"); check: tools/matching/c2force_chk.py --filter 0051ee80
+# 4 scratch picks (rotation after the name fixup call: eax/ecx/edx names of the two vtable and two address temps for the r_u64 and r_int(&menu) calls); the earlier order chain was a lex mislocation and is dropped
+scratch ?read@Party@@QAEXPAUstream_base@@H@Z t691 edx
+scratch ?read@Party@@QAEXPAUstream_base@@H@Z t798 eax
+scratch ?read@Party@@QAEXPAUstream_base@@H@Z t692 eax
+scratch ?read@Party@@QAEXPAUstream_base@@H@Z t794 ecx
