@@ -7901,6 +7901,11 @@ def _object_hash(t, harness_hash):
 AUDIT_CACHE_DIR = os.path.join(S.ROOT, "work", "difftest", "audit_cache")
 
 
+def shard_of(name, n):
+    """The --shard a saved input belongs to: crc32 of its file name mod n (stable when other inputs are added)."""
+    return zlib.crc32(os.path.basename(str(name)).encode()) % n
+
+
 def audit_cached(t, fsym, orig_insns, img):
     """resaudit.audit(t.coff, fsym, t.res, orig_insns, img), kept on disk: the audit depends only on the harness
     sources, the object, its resolution, the symbol and the original's instructions, and pairing two long
@@ -8082,9 +8087,13 @@ def _test_function(sid, va, opts, log=print):
         # --shard K/N: this process runs saved input j only when j % N == K, so the N shards together replay every
         # saved input exactly once (none skipped, none counted twice); fresh inputs come from this shard's own
         # seed (--seed + K). merge_shards.py adds the shards' valid inputs and unions their edges.
+        # The input's place is the crc32 of its file name, not its list index: shards started in later rounds see the
+        # covers and regression inputs earlier shards saved, and an index shift then skipped some saved inputs and ran
+        # others twice (Operation::execute 0x49fa10, 18 shards in 6 rounds: whole cases' covers never replayed).
         k, n = opts.shard
-        n_regress = sum(1 for j in range(n_regress) if j % n == k)
-        regress = [r for j, r in enumerate(regress) if j % n == k]
+        mine = [shard_of(f, n) == k for f, _i in regress]
+        n_regress = sum(mine[:n_regress])
+        regress = [r for r, m_ in zip(regress, mine) if m_]
         out["shard"] = "%d/%d" % (k, n)
     opts.regress_set = [f for f, _i in regress]      # keyed: a new regression input re-runs the row
     if getattr(opts, "snapshots", None):
