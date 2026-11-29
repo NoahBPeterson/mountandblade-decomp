@@ -1308,7 +1308,8 @@
       "--stub",
       "",
       "--edge-proofs",
-      "tools/difftest/edge_proofs/operation_execute_0049fa10.json"
+      "tools/difftest/edge_proofs/operation_execute_0049fa10.json",
+      "--covers-first"
     ],
     "why": "F4-E 2026-11-28: no lookup stubs. The row's inputs are real captured states (--snapshots) with a live resource manager, so resmgr::get_object & co. find the real resource; the default stubs returned a generated pool object instead, and Party::update_flags (party_set_flags 1603, spawn_around_party 1100, add_companion_party 1233) copied that 'mesh' (mesh::copy_of 0x4958f0) with a garbage name length: malloc of 150M-1G bytes, every such input discarded (heap exhausted). With the real lookups both builds finish (5-10 s)."
   }
