@@ -131,7 +131,8 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
     g_app_obj.choose_dx_settings(&g_cfg, false);
 
     DWORD_PTR proc_mask, sys_mask;
-    GetProcessAffinityMask(GetCurrentProcess(), &proc_mask, &sys_mask);
+    HANDLE self = GetCurrentProcess();
+    GetProcessAffinityMask(self, &proc_mask, &sys_mask);
     if (g_cfg.force_single_threading == 0 && proc_mask > 1) {
         g_mt_inited = 1;
         InitializeCriticalSection(&g_mt_cs);
