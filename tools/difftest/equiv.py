@@ -8825,6 +8825,21 @@ def edges_missing(runner):
     return any(set(side.cfg.edges) - side.edges - side.cfg_static_unreachable for side in (runner.orig, runner.ours))
 
 
+def edge_proofs(runner, side, opts, missed):
+    """{edge: proof} from --edge-proofs FILE for this side's missed edges (see edge_proofs.py), else {}."""
+    path = getattr(opts, "edge_proofs", None)
+    if not path:
+        return {}
+    import edge_proofs as EP
+    lo, hi = side.span
+    rd = runner.img.read if side is runner.orig else runner.m.read
+    try:
+        code = bytes(rd(lo, hi - lo))
+    except Exception:       # noqa: BLE001 - without the bytes no proof can be matched to this build
+        return {}
+    return EP.applicable(path, "orig" if side is runner.orig else "ours", code, missed)
+
+
 def faulting_edges(side, o):
     """The edges of run o (which faulted) into the block the fault happened in: the taken edge (src, dst) with
     dst <= fault eip and no branch of the function's CFG between dst and the fault. Only these say the path
@@ -8886,6 +8901,13 @@ def edge_report(runner, side, opts):
         if proven:
             unr = cfg.unreachable(cov, runner.blocked_calls(side), nan=opts.nan,
                                   extra={e: "proven-dead: " + n for e, n in proven.items()})
+    manual = edge_proofs(runner, side, opts, allx - cov - set(unr))
+    if manual:
+        # --edge-proofs FILE (edge_proofs.py): edges a written argument shows no valid input can take (an interprocedural
+        # or two-pass fact the z3 prover cannot see, a path that ends in a fault of both builds outside the function, ...)
+        unr = cfg.unreachable(cov, runner.blocked_calls(side), nan=opts.nan,
+                              extra=dict({e: "proven-dead: " + n for e, n in proven.items()},
+                                         **{e: "manual proof: " + n for e, n in manual.items()}))
     # an edge into the faulting block of inputs on which BOTH builds fault, that no valid run took: the path
     # cannot complete -- the NULL-vector arm of `n = first ? (last - first) >> 2 : 0` that then reads
     # first[n - 1] (mission_4 0x48f480) -- so it is not coverage a valid input could add
@@ -9115,6 +9137,9 @@ def parse_args(argv=None):
                          "path reaching it (deadedge.py, run on the original and on ours separately); the proofs and "
                          "the reasons the rest are unknown are in the JSON (edges.*.proven_dead / prove_unknown)")
     ap.add_argument("--prove-dead-s", type=float, default=240, help="z3 time budget per side for --prove-dead")
+    ap.add_argument("--edge-proofs", default=None, metavar="FILE",
+                    help="written proofs that missed edges are unreachable (edge_proofs.py): each counts as unreachable "
+                         "with its proof when the side's code still hashes as when it was proved")
     ap.add_argument("--full-edges", action="store_true",
                     help="JSON: every missed edge (not the first 64) and the covered edges of each side")
     ap.add_argument("--alias", type=float, default=0.0, help="probability that a generated pointer aliases an argument object")
