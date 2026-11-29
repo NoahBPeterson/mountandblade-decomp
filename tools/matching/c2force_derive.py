@@ -115,7 +115,7 @@ def main():
     src = os.path.abspath(a.src)
     va = int(a.va, 16)
     sym = a.func or marker_symbol(src, va)
-    keep = a.keep or os.path.join(ROOT, "work", "c2force_derive", "%08x" % va)
+    keep = os.path.abspath(a.keep) if a.keep else os.path.join(ROOT, "work", "c2force_derive", "%08x" % va)   # c2force runs in ../vs2005-cpp
     os.makedirs(keep, exist_ok=True)
     import slice as S
     sobj, _ = S.compile_obj(src, K.module_flags(src))
@@ -156,7 +156,7 @@ def main():
                                              "".join("\n  " + x for x in new) or " (none new)"))
             break
         best = (score(st, out), dst, out, st)
-    final = prune(directive_lines(best[1]), best[2])
+    final = prune(directive_lines(best[1]), best[2]) if os.path.exists(best[1]) else []   # nothing derived: no file
     print("best: %s with %d directive(s) (%s)" % (show(best[3], best[2]), len(final), best[1]))
     print("\n".join("  " + x for x in final))
     if best[3] == "MATCH" and len(final) < len(directive_lines(best[1])):
@@ -183,7 +183,12 @@ def marker_symbol(src, va):
     names = chk.marker_syms(src, va, list(syms))
     if not names:
         sys.exit("c2force_derive: no // @ 0x%x marker symbol in %s: pass --func" % (va, src))
-    return names if isinstance(names, str) else names[0]
+    if isinstance(names, str):
+        return names
+    if len(names) > 1:     # e.g. 17 instances of one _Insert_n template: names[0] paired the wrong one (0x41a6b0)
+        sys.exit("c2force_derive: %d symbols fit the // @ 0x%x marker in %s; pass --func with the full decorated name:\n  %s"
+                 % (len(names), va, src, "\n  ".join(names)))
+    return names[0]
 
 
 def land(src, sym, va, lines, why):
