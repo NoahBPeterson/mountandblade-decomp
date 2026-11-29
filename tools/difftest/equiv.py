@@ -8905,9 +8905,9 @@ def edge_report(runner, side, opts):
     if manual:
         # --edge-proofs FILE (edge_proofs.py): edges a written argument shows no valid input can take (an interprocedural
         # or two-pass fact the z3 prover cannot see, a path that ends in a fault of both builds outside the function, ...)
-        unr = cfg.unreachable(cov, runner.blocked_calls(side), nan=opts.nan,
-                              extra=dict({e: "proven-dead: " + n for e, n in proven.items()},
-                                         **{e: "manual proof: " + n for e, n in manual.items()}))
+        extra_ = {e: "proven-dead: " + n for e, n in proven.items()}
+        extra_.update({e: "manual proof: " + n for e, n in manual.items()})
+        unr = cfg.unreachable(cov, runner.blocked_calls(side), nan=opts.nan, extra=extra_)
     # an edge into the faulting block of inputs on which BOTH builds fault, that no valid run took: the path
     # cannot complete -- the NULL-vector arm of `n = first ? (last - first) >> 2 : 0` that then reads
     # first[n - 1] (mission_4 0x48f480) -- so it is not coverage a valid input could add
