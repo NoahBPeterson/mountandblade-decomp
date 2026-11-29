@@ -37,8 +37,16 @@ lo_img, hi_img = 0x400000, 0x10000000
 def norm(i, stack=True, ours=False):
     t = i.mnemonic + " " + i.op_str
     if ours and any(i.address <= r < i.address + i.size for r in RELOC):
-        t = re.sub(r"\[(0x[0-9a-f]+|0)\]", "[G]", t); t = re.sub(r"(, |^\S+ )(0x[0-9a-f]+|0)$", r"\1IMM", t)
-        t = re.sub(r" \+ 0x[0-9a-f]+\]|\]", lambda m: m.group(0), t)
+        # a relocated operand prints its addend (g_ticks+4 -> [eax*8 + 4], g_script+8 -> [8]): mask it like the original's
+        rs = [r for r in RELOC if i.address <= r < i.address + i.size]
+        has_imm = re.search(r"(, |^\S+ )(0x[0-9a-f]+|\d+)$", t)
+        imm_reloc = has_imm and (i.address + i.size - 4) in rs          # the immediate is the instruction's last 4 bytes
+        mem_reloc = any(r != i.address + i.size - 4 for r in rs) or not has_imm
+        if imm_reloc: t = re.sub(r"(, |^\S+ )(0x[0-9a-f]+|\d+)$", r"\1IMM", t)
+        if mem_reloc: t = re.sub(r"\[(0x[0-9a-f]+|\d+)\]", "[G]", t)
+        if mem_reloc: t = re.sub(r"(\[[^\]]*?) [+-] (0x[0-9a-f]+|\d+)\]", lambda m: m.group(0) if "esp" in m.group(1) or "ebp" in m.group(1) else m.group(1) + "]", t)
+    if ours:    # the original's side masks every address-like immediate (it has no relocations): do the same here
+        t = re.sub(r"(, |^\S+ )(0x[0-9a-f]+)$", lambda m: m.group(1) + ("IMM" if lo_img <= int(m.group(2), 16) < hi_img else m.group(2)), t)
     if not ours:
         t = re.sub(r"0x[0-9a-f]+", lambda m: "IMM" if lo_img <= int(m.group(0), 16) < hi_img else m.group(0), t)
         t = t.replace("[IMM]", "[G]").replace(" + IMM]", "]")    # an indexed absolute: ours prints it without disp
