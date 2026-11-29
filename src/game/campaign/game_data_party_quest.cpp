@@ -536,9 +536,9 @@ static inline Party* wd_at(PartyMgr* m, int i) { return m->pages[i >> 4] + (i & 
 // @ 0x4915d0
 void GameData::remove_party(int id)
 {
+    PartyMgr* m = &parties;
     if ((unsigned)id >= parties.serial)
         return;
-    PartyMgr* m = &parties;
     int idx = m->lookup(id);
     if (idx < 0)
         return;

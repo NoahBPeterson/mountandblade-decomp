@@ -1,0 +1,9 @@
+# c2force directives (../vs2005-cpp docs/c2/c2force.md), cl 13.10.3052: ?remove_party@GameData@@QAEXH@Z 0x4915d0.
+# A build forced with them is never a match (docs/matching.md "c2force-equivalent"); check: tools/matching/c2force_chk.py --filter 004915d0
+# remove_party: five scratch picks (t738..t754: eax/ecx/edx rotation) and one issue-order pair of the page lookup chain
+scratch ?remove_party@GameData@@QAEXH@Z t740 eax
+scratch ?remove_party@GameData@@QAEXH@Z t390 ecx
+scratch ?remove_party@GameData@@QAEXH@Z t753 edx
+scratch ?remove_party@GameData@@QAEXH@Z t754 ecx
+scratch ?remove_party@GameData@@QAEXH@Z t738 edx
+order ?remove_party@GameData@@QAEXH@Z 0 2 < 4 < 3 < 8
