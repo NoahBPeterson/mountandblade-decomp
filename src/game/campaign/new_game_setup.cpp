@@ -211,7 +211,7 @@ void Game::start_new_game()
     g_script.trigger_result.store0 = 0;              // 0xa70458
     g_script.trigger_result.store1 = 0;              // 0xa7045c
     g_script.fixed_point_multiplier = 100;           // 0xa70460
-    g_script.vars.clear();
+    g_script.vars.~SlotArray();                      // the vector's inline _Tidy (clear() is the out-of-line 0x41f4b0)
 
     WL_MARKER(12)
 
@@ -251,31 +251,26 @@ void Game::start_new_game()
         stream.failed = 1;                          // set after the scene is read (0x51f3ba), not before
     }
 
-    parties.at(parties.lookup(main_party))->personality = 0x80;
+    PartyMgr* pm = &parties;                        // the original keeps &parties (edi) for the page table read
+    pm->at(pm->lookup(main_party))->personality = 0x80;
 
-    if (0 < g_party_template_count) {
-        for (i = 0; i < g_party_template_count; i++) {
-            PartyTemplate* r = &g_party_templates[i];
-            r->f34 = 0;
-            r->f38 = 0;
-            r->f3c = 0;
-            r->slots.clear();
-        }
+    for (i = 0; i < g_party_template_count; i++) {
+        PartyTemplate* r = &g_party_templates[i];
+        r->f34 = 0;
+        r->f38 = 0;
+        r->f3c = 0;
+        r->slots.clear();
     }
-    if (g_item_kind_count > 0) {
-        for (i = 0; i < g_item_kind_count; i++)
-            g_items[i].slots.clear();
-    }
+    for (i = 0; i < g_item_kind_count; i++)
+        g_items[i].slots.clear();
 
 #define TROOP(i) (troops[i])
-    if (ntroops > 0) {
-        for (int i = 0; i < ntroops; i++) {
-            if (i != 0)
-                TROOP(i).level_up();
-            TROOP(i).auto_equip(-1, 0, 0, 0);
-            if (TROOP(i).flags30 & 0x8000)
-                g_anim.reset(&TROOP(i).face_keys, &TROOP(i).face_keys_b);
-        }
+    for (int i = 0; i < ntroops; i++) {
+        if (i != 0)
+            TROOP(i).level_up();
+        TROOP(i).auto_equip(-1, 0, 0, 0);
+        if (TROOP(i).flags30 & 0x8000)
+            g_anim.reset(&TROOP(i).face_keys, &TROOP(i).face_keys_b);
     }
 
     for (int i = 0; i < 0x40; i++) {
