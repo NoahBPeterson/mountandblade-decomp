@@ -466,6 +466,7 @@ pointer/vector field is never reached); [CALLRES] callee result decides the edge
   stores it after the join = cross-block placement, not forceable), (c) one `mov ecx,[esi+0x2460]` position, `mov edi,edi` vs `nop`. 
 - nearest: c2force for (a), (b) is a source shape; next step: `c2force_derive.py src/game/app/options_dialog_and_module_tables.cpp 0x4c25e0`
   for the register swap, and make the `-1` store a single statement before the `if` that owns it.
+  F8-K2: two webs named `a`: derive's `reg a edx` hit both; by hand `reg a#2 edx` + the scratch/order set gives aligned 10 (was 21); left: the `-1` store block layout (a source shape; `forced = true` first made it further, 128); not landed.
 
 #### 0x004d92c0 stdext::hash_map<int,Glyph>::operator[] (UNSUPPORTED, 176 bytes, figure 94)
 - equivalence: no verdict: names tried (`?at@GlyphMap@@QAEPAUGlyph@@ABH@Z`, `GlyphMap::operator[]`) are not symbols in the object; the instance is a header
@@ -489,6 +490,7 @@ pointer/vector field is never reached); [CALLRES] callee result decides the edge
   (3) arg order of the `lea; push` pair at ours[138:142]. Kinds: scratch pick (forceable) + slot within frame (forceable); stack slot elements are the
   same set (frame 0x148+ matches). 
 - nearest: c2force; next step: `c2force_derive.py ... 0x4d9450` (slot + scratch directives); the `lea` push order may be an issue-order directive.
+  F8-K2: `HANDLE self = GetCurrentProcess()` before GetProcessAffinityMask (the call precedes the lea/push of the address arguments) leaves only slot numbers; one corder gives the original's bytes: LANDED c2force-equivalent (8bd8061a).
 
 #### 0x004d9aa0 Font::load (WEAK, 981 bytes, figure 556)
 - equivalence: 32 missed orig edges of 40, only 19% insns, 6/40 edges: every missed edge is a TinyXML result test: `call 0x42e020 / 0x42dfc0 (FirstChild/
@@ -504,6 +506,7 @@ pointer/vector field is never reached); [CALLRES] callee result decides the edge
 #### 0x004da089 EH catch funclet of COMDAT 0x4d9ed0 (UNSUPPORTED, 34 bytes, figure 0)
 - equivalence: [FUNCLET] no symbol; parent 0x4d9ed0 (vector<RagdollBone>::_Insert_n) is a matching manifest row, whole parent byte-exact incl. the funclet.
 - nearest: byte match (via parent); next step: mark covered-by-parent / drop from nonmatching list.
+  F8-K2: c2force_derive derives nothing (k0 = the zero constant web `imm0`, `reg imm0 ebp` REFUSED: byte web, the only byte use is NodeA(char)'s f188 store, constregs); not landed; needs that store not to be a use of the zero constant.
 
 #### 0x004daa10 LoadingScreen::init (PASS-FP, 907 bytes, figure 29)
 - equivalence: the newest json (sweep_1119b) is NOT a verdict: "time limit 180s after 279 inputs" (218 valid, 0 mismatched, edges 8/8 both sides, 100% insns).
@@ -566,6 +569,7 @@ pointer/vector field is never reached); [CALLRES] callee result decides the edge
   difference (source), scratch ecx<->edx swaps (forceable), `mov edi/edx,[esi+0x10]; inc` register swap (forceable). The 10 missing insns = reloads after calls the original does and ours
   does not: the original re-reads `this->...`/`st->troop` per use (manifest already did this for st->troop); the same must be done for the party index [esi+4].
 - nearest: equivalent needs the NaN seed; byte: c2force + one source reload; next step: read `p->index` (the `[esi+4]` field) at each use instead of a local, then c2force_derive for the swaps.
+  F8-K2: `&parties` taken before the early return (55 -> 39), then 5 scratch + 1 order give the original's bytes: LANDED c2force-equivalent (def6a4bf).
 
 #### 0x004915d0 GameData::remove_party (WEAK, 760 bytes, figure 55)
 - equivalence: 3 missed edges each side (100% insns): 4916a5 / 4917bb `cmp [edi+0x8bc],ebp; je` (the follower/leader scrub: gd+0x8bc == 0 vs != 0 on the two global loops
@@ -598,6 +602,7 @@ pointer/vector field is never reached); [CALLRES] callee result decides the edge
   Source change: write the loop as a countdown do-while with advancing pointers inside the existing `if (shift < 0x20)`:
   `int* d = &stack_seeds[r][shift]; int* p = stack_seeds[r].v; int cnt = 0x20 - shift; do { *d++ = *p++; } while (--cnt);` (replaces the `for (int j...) d[j] = p[j]`).
 - nearest: equivalent (prove-dead) and byte match (do-while form), both cheap; next step: run `equiv.py --prove-dead` on 0x492530; apply the do-while spelling and insn_align.
+  F8-K2: derive aligned 40 (reg x4, slot, scratch t84/t266 refused busy, order r18 12<5 not-ready); not landed.
 
 #### 0x00494e40 GameData::award_experience (WEAK, 1118 bytes, figure 154)
 - equivalence: 4 missed edges each side (98.8% insns): 494ecb `call 0x536a9f (rand); and eax,0x80000001; jns` is the signed `% 2` idiom - the not-taken edge needs rand() < 0, which the CRT rand never returns:
@@ -645,6 +650,7 @@ pointer/vector field is never reached); [CALLRES] callee result decides the edge
 - bytes: 300/353 identical; hunks: `mov ecx,[edx+ecx*4]` (orig) vs `lea ecx,[edx+ecx*4]; mov ecx,[ecx]` (ours): load folding; ours pushes ebp to hold the party page base (frame 0x1c vs 0x18) where orig keeps it in ecx; orig[123:128]
   `mov eax,[esp+0x10]; push ebp; mov [esi+0x6c],ebp; push eax` moved; x87 `fld [esp+0x2c]` placement; ours has an extra 22-insn duplicated tail (ours[193:215]). Kinds: load folding / tail duplication = not forceable; extra callee-saved = frame/regalloc.
 - nearest: blocked: cross-block tail duplication (22 insns) + load folding; next step: find why the `fsubr [esi+0x68]; fcom; fst; fnstsw` sequence is duplicated in ours (a goto/else arm that the original shares: write one common tail after the if/else instead of a copy in each branch).
+  F8-K2: `int hits = 0;` first in the loop: 111 -> 107 (the recorded 463 was stale); derive with 11 scratch lines reaches DIFF 13 bytes (aligned 14); left: xor ebp,ebp/add order and the `tr` pointer materialised by lea (schedwant: true edges, not cuttable); not landed.
 
 #### 0x005181c0 GameData::weekly_report (WEAK, 1211 bytes, figure 463)
 - equivalence: 6 missed edges each side (91.6% insns): 518282 x87 `fcom; test ah,0x41; jne` (morale factor <= threshold: float range), 5184ae `test edx,edx; jle` (loop count <= 0, empty party list), 5184ef `(flags & 0x10) | hi == 0` 64-bit
@@ -661,6 +667,7 @@ pointer/vector field is never reached); [CALLRES] callee result decides the edge
 #### 0x00520b2d interior of GameState::build_map 0x520b20 (UNSUPPORTED, 202 bytes, figure 0)
 - equivalence: [FUNCLET] (function interior, entry with EBX/ZF preset); the parent 0x520b20 (215 bytes) is a manifest row, byte-exact (cmpobj --len 215 MATCH).
 - nearest: byte match (via parent); next step: delete the row (the 202 is 0x520b2d..0x520bf6 of the parent).
+  F8-K2: derive aligned 396 (43 directives, 32 refused); not landed.
 
 #### 0x005213d0 Game::build_map_trees (WEAK, 8066 bytes, figure 1797)
 - equivalence: 319 of 374 edges missed (50/374, 19% insns), discards 115 budget + 87 fault(read), plateau after input 151. The function is the whole forest builder (NavData/map cells walked via ids[8]/ids[k], vertex loops); every missed edge is behind the first
@@ -699,6 +706,7 @@ pointer/vector field is never reached); [CALLRES] callee result decides the edge
 - bytes: 987/1249 identical (1163 slot-masked); frame 0x6598 (orig) vs 0x6594 (ours): ours is one 4-byte element short (orig inits `[esp+0x40]=0` and keeps a separate `[esp+0x4c]`), shifting 100+ slot operands. Manifest: bytes differ from +0x11cc after the sound/particle record types.
   Kinds: frame element set (4 bytes) = not forceable until found; the rest slot shifts (forceable). 
 - nearest: blocked: one 4-byte frame element; next step: c2.py slotwant --diag 0x51abd0 for the missing element, then c2force slots.
+  F8-K2: derive aligned 359 (the reg lines made it worse and were dropped); not landed.
 
 #### 0x0051f800 Game::more_start (WEAK, 1924 bytes, figure 752)
 - equivalence: 79 of 156 edges missed (77/156, 40.7% insns, all discards fault(read)=76): typed `Game` plus only the global 005e29d0 (ItemKind table); the function walks the troop/party pools via GameData fields. 51f819 `test [esi+0x13a04],eax; jle` (pool count <= 0) guards everything after
@@ -888,6 +896,7 @@ note ("1825 vs 1868 = 43 bytes ..."). It is noted at the end and excluded from t
   explicit `float c = cosf(a)` spill (volatile-free, via a noinline-ish named float stored to a member array) - one
   compile; the frame will match (0x58) and the aligned figure rises, but PASS-FP -> PASS follows as soon as the cos
   spill is reproduced.
+  F8-K2: derive aligned 124 (11 applied, 2 partly, 8 refused); not landed.
 
 #### 0x5302f0 build_mesh_name (WEAK, 701 bytes, figure 346)
 - equivalence: WEAK, 207 valid, 0 mismatches, 54/56 edges orig (ours misses 4: 2 extra). Missed: 0x5303c1->0x5303dd
@@ -921,6 +930,7 @@ note ("1825 vs 1868 = 43 bytes ..."). It is noted at the end and excluded from t
   `amount` temporary's x,y in the original but the products in ours (x87 rounding / operand order: not forceable).
 - nearest: equivalent; next step: add float-boundary seeds (0.0, -0.0, +/-1, 0.98f) for TerrainDesc in the typed
   generator, rerun sharded; byte match is far (frame + 85 insns).
+  F8-K2: derive aligned 87 (3 applied, 5 partly, 5 refused); not landed.
 
 #### 0x4f2d70 TerrainPage::frame_update (WEAK, 1868 bytes, figure 297)
 - equivalence: WEAK, 492 valid, 0 mismatches, edges orig 47/54 (7 missed), ours 47/52. Groups: 0x4f2e31
@@ -992,6 +1002,7 @@ note ("1825 vs 1868 = 43 bytes ..."). It is noted at the end and excluded from t
   Instruction-count difference: a source shape (inline decision), not forceable.
 - nearest: equivalent (needs the size bound + a long sharded run); byte match is far. Next step: add a
   lod_mesh size bound to the typed-input spec, rerun with --time-limit 900 x 6 shards.
+  F8-K2: derive aligned 60 (3 order lines partly applied; the derived scratch lines made it worse and were dropped); not landed.
 
 #### 0x4832b0 Mission::spawn (WEAK, 1067 bytes, figure 284)
 - equivalence: WEAK, 160 valid of 200 needed (2 shards), 0 mismatches, edges 27/40, ours the same 13 missed. Groups:
@@ -1133,6 +1144,7 @@ note ("1825 vs 1868 = 43 bytes ..."). It is noted at the end and excluded from t
 - nearest: byte match is nearer (99 aligned, 3 ties; (2) is forceable, (1) probably, (3) needs a source shape);
   next step: c2force_derive src/game/mission/mission_frame_update.cpp 0x5261e0 for the order ties and an `||`
   spelling that lays out the shared arm first (`v >= bound` arm via goto into the shared store).
+  F8-K2: derive aligned 26 (7 applied, 2 partly, 2 refused: scratch t1808/t1735 busy, order r48 9<2 not-ready); not landed.
 
 #### 0x5284a0 MissionBlocker::update_view (WEAK, 3203 bytes, figure 88)
 - equivalence: WEAK, 1860 valid, 0 mismatches, edges orig 232/244 (12 missed, ours the same 12). Groups:
@@ -1169,6 +1181,7 @@ note ("1825 vs 1868 = 43 bytes ..."). It is noted at the end and excluded from t
   only if the frame also matched) and the delayed `push esi; push edi`. 45 only-orig, 42 only-ours.
 - nearest: equivalent (NaN seeds + ItemKind class seeds); byte match far (frame -0x58). Next step: NaN seeds, plus
   forced is_enemy/StrTable::find.
+  F8-K2: derive aligned 35; the frame colours sit 4 bytes off (10 slot lines REFUSED noslot, derived `cwidth _this$ 8` REFUSED: above the alignment cap 4); slotwant --diag: frame 860 = the original's, 3 of 14 elements at the original's offset; not landed.
 
 #### 0x52b5c0 Mission_s2b5c0::order_agent (WEAK-FP, 1091 bytes, figure 205)
 - equivalence: newest json is the old 11-19 sweep (WEAK-FP: 279 valid, 0 real mismatches, 192 bit-identical, 87
@@ -1282,6 +1295,7 @@ note ("1825 vs 1868 = 43 bytes ..."). It is noted at the end and excluded from t
   difference, not forceable).
 - nearest: equivalent is far (typed scene graph + D3DX stub); byte match is also far; next step: D3DX import
   stub (E_FAIL) to remove the import discards, then a typed render_batch with effect-key seeds.
+  F8-K2: derive aligned 401 (29 applied, 8 partly, 25 refused); not landed.
 
 #### 0x47ee60 NavData::build (WEAK, 2021 bytes, figure 1082)
 - equivalence: WEAK, 136 valid of 200 (budget(cut-off) 8, heap-exhausted 5, fault(write) 12), 0 mismatches, edges
@@ -1348,6 +1362,7 @@ note ("1825 vs 1868 = 43 bytes ..."). It is noted at the end and excluded from t
   argument push order. Manifest: `sc = vector4(base)+v20*0.4f` as one expression 230, pos.x/pos.z split 251.
 - nearest: equivalent (one global hint, 1 edge: PASS plausible since 23/24 and all else identical); next step: add
   the 0x5aa028 hint and rerun; bytes need the integer-copy construction of `b` (struct copy of a vector4 member).
+  F8-K2: derive aligned 121 (11 applied, 9 partly, 4 refused); not landed.
 
 #### 0x47a460 Terrain::make_grid (WEAK, 914 bytes, figure 384)
 - equivalence: WEAK, 75 valid of 200 (budget(cut-off) 5, pool-limit 3), 0 mismatches, 44 bit-identical, edges orig
@@ -1460,6 +1475,7 @@ note ("1825 vs 1868 = 43 bytes ..."). It is noted at the end and excluded from t
   memory is a frame element difference (a stack byte where ours uses a register: slot / address-taken question).
 - nearest: equivalent (one hint); byte: c2force regs for the this/id swap leaves the memory bool. Next step: row_opts
   hint for 0xa7045c and rerun.
+  F8-K2: slotwant levers (sampled direction reuses d, sampled point reuses to) put every slot at the original's offset: 79 -> 42 (ea802261); derive then leaves two `order` refusals (not-ready; schedwant region 26: `to` is address-taken, unalias:5/6) and an x87 order; not landed.
 
 #### 0x4b3ce0 Party::plan_order (WEAK, 1588 bytes, figure 79)
 - equivalence: WEAK, 205 valid, 0 mismatches, 205 bit-identical, edges orig 65/80 (15 missed; 95.1% insns). Groups:
@@ -1491,6 +1507,7 @@ note ("1825 vs 1868 = 43 bytes ..."). It is noted at the end and excluded from t
   tested: the xor ecx,ecx is the count == 0 zero reused by the nstacks test.
 - nearest: equivalent (rerun + a full-party seed); byte blocked by the make-block shape. Next step: rerun equiv with
   the full-party hint.
+  F8-K2: derive aligned 53 with 16 directives; the original keeps `this` in memory ([esp+0x10]) while ours puts it in edi: spilling is decided before the forced choices and cannot be forced; rasim want finds only pair edits (before:pm:t + pref:local258:edx); not landed.
 
 #### 0x4b4800 GameData::party_value (not_run row; newest json PASS, 446 bytes, figure 281)
 - equivalence: the newest json (sweep 11-19) is PASS: 200 valid, all edges covered (orig 20/20, ours 20/22), 100.0%
@@ -1521,6 +1538,7 @@ note ("1825 vs 1868 = 43 bytes ..."). It is noted at the end and excluded from t
   first: x87 operand/rounding order, not forceable).
 - nearest: equivalent (float threshold seeds, NaN, more budget); byte far (x87 + regs). Next step: float-seed hints
   for the distance thresholds.
+  F8-K2: derive aligned 65 (14 applied; `cwidth _total$ 8` REFUSED, above the alignment cap 4); the ebp frame base differs (lea ebp,[esp+0xe8] against ours +0xf0); not landed.
 
 #### 0x4b5c30 march_time (WEAK, 944 bytes, figure 393)
 - equivalence: WEAK, 581 valid, 0 mismatches, 229 bit-identical, edges orig 47/52 (5 missed). Groups: 0x4b5d6a
@@ -2026,6 +2044,8 @@ Abbrevs: "dead" = the branch cannot be taken in context; "gap" = harness/model g
   switch local).
 - nearest: byte match is near (one redundant compare): try `c` re-read from `this->layer_c` after the store; equivalence
   is also near (1 dead edge by z3, 2 by rand-range, 2 by forcing). Next step: spell the c test on the re-loaded field.
+  F8-K2: derive aligned 25 (2 applied, 3 partly); schedwant region 22: `mov acc,0` before the rand call is a control edge (cut:1>2); `int j = 0` before `float acc` was further (171); not landed.
+  F8-K2: derive aligned 177 (4 applied, 2 partly, 9 refused; the colour lines made it worse); the x87 nv residency is not forceable; not landed.
 
 #### 0x4650f0 Terrain::scatter (WEAK, 1095 bytes, figure 145)
 - equivalence: 6 missed (48/54, 98.4% insns): five are x87 compares against constants / a local (`fcom [0x549ca8]`,
@@ -2052,6 +2072,7 @@ Abbrevs: "dead" = the branch cannot be taken in context; "gap" = harness/model g
   and nv on the x87 stack; ours has nv in [esp+0x14] and the mask in [esp+0x10] (slots swapped): slot assignment inside the
   frame (forceable: c2force slot move) plus x87 residency of nv (not forceable if it is a stack-depth difference).
 - nearest: equivalent (border seeds); next step: seed cell indices on row/col 0 and 250 (one seed list entry) and rerun.
+  F8-K2: derive aligned 187 (8 applied, 12 partly, 2 refused, three rounds); not landed.
 
 #### 0x466fa0 Terrain::create_chunk_entities (WEAK, 677 bytes, figure 409)
 - equivalence: 1 missed (32/33, +1 unreachable, 100% insns, 200/249 valid): 0x4670ca->0x46722a `test eax,eax` on a memory load
@@ -2078,6 +2099,7 @@ Abbrevs: "dead" = the branch cannot be taken in context; "gap" = harness/model g
   is forceable (the elements and size match); the pointer-register part is a colour order (regmap).
 - nearest: byte (frame slot order via c2force, then recheck); next step: c2force_derive trace_path with a slot move of the
   8-float score array below the goal vec2 (no column-7 result: never derived).
+  F8-K2: derive aligned 102 (25 applied, 5 partly; round 2 worse); not landed.
 
 #### 0x46a270 Terrain::spawn_particles (WEAK, 2780 bytes, figure 1518)
 - equivalence: 17 missed (37/54), 34.7% insns, valid 530 of 650, 111 budget discards: the emission body is rarely reached (manifest:
@@ -2243,6 +2265,7 @@ Abbrevs: "dead" = the branch cannot be taken in context; "gap" = harness/model g
   (a if/else-if on the same operands, written without re-reading).
 - nearest: byte match (1 re-test) and equivalent (2 dead + 3 inputs); next step: write the colour selection and the following test as one
   `if (a > b) ... else if (a < b) ...` chain so c2 shares the flags; run `--prove-dead` for the two clamps.
+  F8-K2: derive aligned 235 (6 applied, 2 refused; the order/slot/reg lines made it worse and were dropped); not landed.
 
 #### 0x509980 CharSheet::open_view (WEAK, 1981 bytes, figure 1215)
 - equivalence: 9 missed (26/36 +1 unreachable; ours misses 4), 84.2% insns, 826 valid of 1026 (158 read faults). The old UNSUPPORTED reason (image
@@ -2284,6 +2307,7 @@ Abbrevs: "dead" = the branch cannot be taken in context; "gap" = harness/model g
   larger buffers). Not forceable (frame size).
 - nearest: equivalent (dialogue seed, chkstk frame); byte blocked by the 0x222c frame (buffer sizes). Next step: give the DialogMgr typed
   global a populated line table and re-run sharded.
+  F8-K2: derive aligned 136 (17 applied, 4 partly, 3 refused); not landed.
 
 #### 0x4eb8e0 GameApp::Render (prologue VA) (UNSUPPORTED, 13 bytes, figure 645)
 - equivalence: UNSUPPORTED = "time limit 180s after 54 inputs, 0 valid": the original's extent at 0x4eb8e0 is only the 13-byte non-returning
