@@ -121,6 +121,7 @@ print(table(["Source tree", "Functions", "Share", "Insns", "Share (insns)", "Cod
 EV_CATS = (("pass", "PASS: matched, every branch outcome taken"),
            ("proven", "PROVEN: static proof, same code up to register/slot renaming and reordering (tools/equiv)"),
            ("proven_o", "PROVEN-O: static proof conditional on assumption O (per-object frame model, tools/equiv)"),
+           ("c2force", "c2force: forced register / slot / order choices give the original's bytes (match/c2force)"),
            ("weak", "WEAK: matched, some branch outcomes never taken"),
            ("fail", "FAIL: a mismatch (see the row's note)"), ("inputs", "Untestable: random inputs invalid"),
            ("harness", "Untestable: harness limitation"),
@@ -401,6 +402,7 @@ def plot_history(path):
                   ("pass", "Equivalent: PASS (matched, every branch taken)", TC["equivalent"]),
                   ("proven", "Equivalent: proven (static proof)", "#00C49A"),
                   ("proven_o", "Proven under assumption O (frame model)", TC["equivalent_o"]),
+                  ("c2force", "Equivalent: c2force (forced choices give the original's bytes)", "#5FD3B0"),
                   ("comdat", "Byte-exact via COMDAT (symbol-less fragment)", "#7FB8DA"),
                   ("weak", "WEAK: matched, some branch never taken", TC["weak"]),
                   ("fail", "FAIL: a mismatch", TC["fail"]),
@@ -425,6 +427,8 @@ def plot_history(path):
                 if va in exact:
                     continue
                 c = r.get("category", "not_run")
+                if va in c2forced and c != "fail":      # status.py's category for these rows (an equivalence FAIL wins)
+                    c = "c2force"
                 if c in nowp:
                     nowp[c] += 1
                     nowp[c + "_in"] += INS.get(va, 0)
