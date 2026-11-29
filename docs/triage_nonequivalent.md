@@ -2216,7 +2216,7 @@ Abbrevs: "dead" = the branch cannot be taken in context; "gap" = harness/model g
   esi (manifest). c2force derive (f5 log): best DIFF 98 bytes with 2 directives (`slot _n$96391 -260`, `order 25 17<19<20<18`); the
   figure-8 row means the one store. Issue order of a stack store across a `push`: forceable in principle (`order`), but the forced build
   differed by 98 bytes, i.e. the directive moved more than the store (a register-web join, not just the order).
-- nearest: byte match (one store); next step: keep `int i = 0` after the new but make the first `new`'s null arm assign `skills`
+- nearest: BYTE MATCH 2026-11-29 (lane F8-T): equal arms `if ((int)this & 1) skills = new text_box; else skills = new text_box;` (c2scope realize `eqif`, a stand-in not in the original) with the natural `for (int i = 0; ...)`; row moved to the manifest.
   directly in each arm (`if (p) construct; skills = p;` with the xor in the null arm), so the result stays in esi.
 
 #### 0x4f0820 CharSheet::refresh_panels (WEAK, 2916 bytes, figure 2769)

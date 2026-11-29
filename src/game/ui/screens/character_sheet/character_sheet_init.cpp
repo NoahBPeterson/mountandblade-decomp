@@ -231,12 +231,17 @@ void CharSheet::init_screen()
         ? g_game_vars.get_float("char_b_skills_x_a") : 0.0f;
 
     // ---- the skill column -------------------------------------------------------------------------
-    int i = 0;      // its store fixes the esi join below, but lands here rather than above the loop's jle (see nonmatching note)
-    skills = new text_box;
+    // Not in the original's source (my stand-in, found with c2scope's realize `eqif`): equal arms around the `new` add one
+    // reference to `this` in the blocks that decide the join register, so the result joins in esi as the original's does
+    // (vs2005-cpp docs/c2/realize.md 4.2); cl deletes the dead test, the code is the original's.
+    if ((int)this & 1)
+        skills = new text_box;
+    else
+        skills = new text_box;
     label_refresh(skills, "char_bo_skills");
     skills->set_xy(V2(skills->rect_max.x, ((float)num_skills + 0.5f) * skills_y));
 
-    for (; i < num_skills; i++) {
+    for (int i = 0; i < num_skills; i++) {
         skill_row[i] = new UiA;
         label_refresh(skill_row[i], "char_b_skills_base");
 
