@@ -1,6 +1,6 @@
 {
-"when": "2026-11-28T17:07:58-06:00",
-"commit": "e0311249",
+"when": "2026-11-29T02:36:07-06:00",
+"commit": "8a9dd68a",
 "sources": [
 "work/sweep_1105",
 "work/sweep_bm4",
@@ -99,13 +99,14 @@
 "work/equiv_results/2026-11-28/f4c_up",
 "work/equiv_results/2026-11-28/f4f",
 "work/equiv_results/2026-11-28/pd/pass",
-"work/equiv_results/2026-11-28/f4g_up"
+"work/equiv_results/2026-11-28/f4g_up",
+"work/equiv_results/2026-11-29/f4e_final"
 ],
 "summary": {
-"pass": 115,
+"pass": 116,
 "proven": 31,
 "proven_o": 0,
-"weak": 169,
+"weak": 168,
 "fail": 0,
 "inputs": 6,
 "harness": 0,
@@ -114,10 +115,10 @@
 "funclet": 23,
 "notcode": 0,
 "not_run": 12,
-"pass_sz": 83998,
+"pass_sz": 153414,
 "proven_sz": 23789,
 "proven_o_sz": 0,
-"weak_sz": 421029,
+"weak_sz": 351613,
 "fail_sz": 0,
 "inputs_sz": 6642,
 "harness_sz": 0,
@@ -1647,8 +1648,8 @@
 "0049fa10": {
 "module": "operation_execute",
 "file": "match/manifests/game/script/operation_execute.nonmatching.txt",
-"verdict": "WEAK",
-"category": "weak",
+"verdict": "PASS",
+"category": "pass",
 "size": 69416
 },
 "004b09e0": {
