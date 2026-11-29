@@ -8199,7 +8199,8 @@ def _test_function(sid, va, opts, log=print):
             rng = random.Random(rng_master.getrandbits(64))
             inp = None
             use_saved = reg_k < len(regress)
-            if use_saved and runner.snapin is not None and reg_k >= n_regress and corpus and rng.random() < 0.5:
+            if use_saved and runner.snapin is not None and reg_k >= n_regress and corpus and \
+                    not getattr(opts, "covers_first", False) and rng.random() < 0.5:
                 use_saved = False       # saved coverage inputs alternate with snapshot mutants (hundreds of them replay first)
             if steer and corpus and reg_k >= len(regress) and (i >= opts.inputs or rng.random() < opts.steer_share):
                 inp = steer.next(rng, corpus)
@@ -9040,6 +9041,9 @@ def parse_args(argv=None):
     ap.add_argument("--checkpoints", default="", help="comma-separated seconds (e.g. 60,180): record inputs, mismatches "
                     "and edge coverage as the input loop passes each, in the JSON's \"checkpoints\" (what a shorter "
                     "--time-limit would have measured, from one run)")
+    ap.add_argument("--covers-first", action="store_true",
+                    help="snapshot rows: replay every saved coverage input before any snapshot mutant (by default the "
+                         "two alternate, so a time-limited shard of a row with thousands of covers replays only part of them)")
     ap.add_argument("--stop-full-coverage", action="store_true",
                     help="stop as soon as every edge of both builds has run on at least %d valid inputs; the row can PASS below --min-valid (for rows too slow to finish; the JSON records stopped_full_coverage)" % FULL_COVERAGE_MIN_VALID)
     ap.add_argument("--direct-edges", metavar="RESULT.json", default=None,
