@@ -95,6 +95,18 @@ void __cdecl parse_url(const char* url, LPSTR scheme, int scheme_n, LPSTR host, 
     free(s);
 }
 
+// append one byte, doubling the capacity when the buffer is full (inline in http_fetch's header loop)
+static inline void bytes_push(byte_buf* v, char c)
+{
+    unsigned used = (unsigned)(v->pos - v->data);
+    if (used >= (unsigned)v->cap) {
+        v->cap *= 2;
+        v->data = (char*)realloc(v->data, v->cap);
+        v->pos = v->data + used;
+    }
+    *v->pos++ = c;
+}
+
 // @ 0x4b9110
 int __cdecl http_fetch(const char* url, const char* extra, const char* post, int post_len, http_result* out)
 {
@@ -187,14 +199,7 @@ int __cdecl http_fetch(const char* url, const char* extra, const char* post, int
                 flag = 1;
             blank = 0;
         }
-        char c = b.buf[0];
-        unsigned used = (unsigned)(hdr.pos - hdr.data);
-        if (used >= (unsigned)hdr.cap) {
-            hdr.cap *= 2;
-            hdr.data = (char*)realloc(hdr.data, hdr.cap);
-            hdr.pos = hdr.data + used;
-        }
-        *hdr.pos++ = c;
+        bytes_push(&hdr, b.buf[0]);
     } while (!flag);
     out->headers = hdr.data;
     *hdr.pos = '\0';
