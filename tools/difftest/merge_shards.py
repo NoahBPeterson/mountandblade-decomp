@@ -80,7 +80,8 @@ def main():
             un = set(unr)
             # a --prove-dead proof is static (deadedge.py: z3 over the function's CFG, no input involved), so one
             # shard's proof holds for the row; every other unreachable reason depends on what that shard ran
-            proven |= {k for k, why in unr.items() if why.startswith("proven-dead")}
+            # (so is an --edge-proofs proof, "manual proof: ...": a written argument bound to the function's bytes)
+            proven |= {k for k, why in unr.items() if why.startswith(("proven-dead", "manual proof"))}
             notcov = nc if notcov is None else notcov & nc
             unr_all = un if unr_all is None else unr_all & un
         notcov, unr_all = notcov or set(), (unr_all or set()) | (proven & (notcov or set()))

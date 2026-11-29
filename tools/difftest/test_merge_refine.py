@@ -10,3 +10,8 @@ def test_partition():
     assert not MS.partition_ok(["0/3", "1/3", "2/6"])              # 5/6 missing
     assert not MS.partition_ok(["0/3", "1/3", "2/3", "5/6"])       # 5/6 twice
     assert not MS.partition_ok(["0/3", "1/3", "?"])
+
+
+def test_manual_proof_is_static():
+    import inspect
+    assert '"manual proof"' in inspect.getsource(MS.main)
