@@ -14,6 +14,9 @@ File format (JSON):
 """
 import hashlib
 import json
+import os
+
+REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 
 def code_sha(code):
@@ -22,6 +25,8 @@ def code_sha(code):
 
 def applicable(path, side, code, missed):
     """{edge: proof} for the missed edges of side ("orig" / "ours") the file proves, if the code hash matches."""
+    if not os.path.isabs(path):
+        path = os.path.join(REPO, path)        # row_opts.json names it repo-relative
     try:
         d = json.load(open(path))
     except (OSError, ValueError):
