@@ -233,7 +233,8 @@ all: it needs the game's image (`work/mb.analysis.bin`), the VC Toolkit 2003 and
 `uv run tools/c2trace.py install --c2 3052`). Run it next to `run_all.py` before landing; it compiles locally (the
 laptop server's c2trace.dll may predate the force code), about 1 min per row.
 
-**Workflow (finding and deriving a row).** See `docs/c2force_guide.md`.
+**Workflow (finding and deriving a row).** See `docs/c2force_guide.md`. For what c2force cannot force, and the tool
+for the source fix instead, see c2scope's `../vs2005-cpp/release/AGENTS.md` (symptom table and c2force section).
 
 ## Writing matchable source
 - Calling convention from the epilogue: `ret N` with ECX as `this` = member function (declare a stub class);

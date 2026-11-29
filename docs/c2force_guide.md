@@ -6,6 +6,14 @@ is checked is in [`matching.md`](matching.md) "c2force-equivalent rows". This fi
 first M&B batch (2026-11-29). **A forced build is never a match**: the row stays in `nonmatching.txt`, and the tier
 is counted as equivalent, never as byte-exact.
 
+**When c2force can't help.** c2scope's agent guide, `../vs2005-cpp/release/AGENTS.md` (`AGENTS.md` at the root of
+a c2scope checkout), maps each symptom to a tool. Its c2force section lists what cannot be forced and the tool for the
+source fix in each case:
+- an `order` refused `not-ready`, or an instruction the original holds back → `schedwant`;
+- an instruction in another basic block → `c2trace.py merges`, then `il --diff`;
+- a slot that needs another colour → `slotwant`.
+Read it before writing a row off as outside c2force.
+
 ## 0. Setup (once)
 
 - `../vs2005-cpp` (or `$C2SCOPE`) with the traced **13.10.3052** toolchain: `uv run tools/c2build.py setup --c2 3052`
