@@ -2758,3 +2758,292 @@ Of the 14, 8 need only more valid inputs / a shard run (no model change): 501a20
   (typed-list `new` ctor), 500ad0 (inlined config scans) (4).
 - Pure register choice / slot swap / issue order (c2force-forceable): 5059c0, 5063e0's scratch rotation, 4e85d0's store/inc order,
   4ea0c0's last loads (3).
+
+## The equivalence-nearest rows, by what they need
+
+Classified from the entries above (read-only pass over every `nearest:` that routes to equivalence). The row set is the 96 the summary table counts (21 A, 36 C, 25 D, 14 E, taken from each lane summary's "equivalent" line); lane B contributes none (see the note at the end). A trailing `(?)` marks a judgement call. `[c2force-eligible]` means the bytes side is only register / scratch / slot / order (or the entry names c2force as a route); "(partial)" means a forceable part plus a non-forceable residue.
+
+### 1. Dead-branch proof
+
+#### 1a. Proves as is (`equiv.py --prove-dead` / deadedge.py closes it; rerun only)
+
+| va | name | lane | what exactly | bytes-side blocker |
+|---|---|---|---|---|
+| 0x487c40 | MissionUi::animate | C | 4 edges are `and edx,0xff; test; jge` unsigned-byte-to-float fixups, dead in one block | frame +8 (0x28 vs 0x30) |
+| 0x49d650 | Elem::get_operand | D | 7 of 7 missed edges dead and z3 proves all 7 (1 s); json UNSUPPORTED is only the 120 s limit | 98 changed insns: __int64 result in ebx:ebp, 64-bit signed head compare |
+| 0x4f0820 | CharSheet::refresh_panels | D | 2 edges: `and eax,0xf; jge` fall-through (nibble never negative); z3 proves both [c2force-eligible] | slot-within-frame hunks forceable (210 of 259), rest formatter call arg order (source) |
+
+#### 1b. Needs a deadedge model feature
+
+**typed-object disjointness (no aliasing between a typed mesh and its res)**
+
+| va | name | lane | what exactly | bytes-side blocker |
+|---|---|---|---|---|
+| 0x4291c0 | FxDef::skin | A | 7 of 8 edges (normalise loop after `flags  [c2force-eligible] | = 0x800`) dead in context; 1 edge needs a seed with mesh byte [+0xa1]=0 (?) |
+
+**non-address-taken frame slots surviving calls (+ float proof target < total for one edge)**
+
+| va | name | lane | what exactly | bytes-side blocker |
+|---|---|---|---|---|
+| 0x48c5c0 | ItemRef::randomize_modifier | D | 2 edges dead: `found < 0` after loop 2, `found >= 0x2b`; prove_dead says UNKNOWN because slots are havoc'd at every call | index-walked g_bit induction variable (source) + slot order (forceable) |
+
+**loop range invariants (index < K from the loop test) + select over constant stores**
+
+| va | name | lane | what exactly | bytes-side blocker |
+|---|---|---|---|---|
+| 0x403c50 | CD3DEnumeration::EnumerateDeviceCombos | E | 2 edges dead: formats live in a 6-element stack array, default arm and jump slot 0x1a unreachable | new CValueList<T> runs wrapper ctor: extra callee-saved copy and slot (source cast form) |
+
+### 2. Harness fix, not c2force-eligible
+
+Grouped by the harness feature the missed edges need. Every row here has a bytes side that c2force cannot reach (frame element set, x87 order, load folding, inline decision, source difference, web split) except those tagged `[c2force-eligible]`. Some rows also have a few edges that `--prove-dead` closes; the "what" column says so.
+
+**Forced callee / import / vtable-call results (row_opts force table, `call [reg+disp]`, COM stubs, D3DX stubs)** (31)
+
+| va | name | lane | what exactly | bytes-side blocker |
+|---|---|---|---|---|
+| 0x427000 | dynamic_entity::on_entity | A | n<0 (dead only with a callee return range 0..4) and n>=2 (second loop iteration) never produced by the zero-built typed shapes | contact[4] vector ctor iterator (source: make contact POD) + x87 fmul operand order |
+| 0x43d040 | Agent::update_anims | A | 5 edges: slot current == selected sub-animation, pending phase -1, negative facing z | 2977 vs 2835 bytes: vector4 quaternion temp copies (instruction count), register cascade |
+| 0x443aa0 | Agent::update_equipment_display | A | 3 edges: 1 dead as is under --prove-dead (xor ecx high dword), 2 need items whose class gives out-param 9 and 7 | frame 0xd0 vs 0xcc (byte arrays slot_used/bone_used land in other slots) |
+| 0x4465e0 | Agent::update_ai | A | 163 of 534 edges: callee-guarded 49, gconst 38, mem 44 | frame 0xb0 vs 0xa0 (frame element set) and constant-register hoisting |
+| 0x448eb0 | Agent::ai_update_control | A | 362 of 642 edges; 8 const edges are --prove-dead candidates, 159 callee-guarded | x87 compare / rounding forms scattered through the function |
+| 0x44e2b0 | Agent::shoot | A | 5 edges: bone/hand pointers null, spawn_missile returns 0; 44e8ca likely dead (prove-dead) | frame 0x80 vs 0x74 (12 bytes), x87 stores at other offsets |
+| 0x4532f0 | Agent::shield_hit | A | 33 of 46 edges (119 valid, 29% insns): everything past the damage test is unreached | frame 0x54 vs 0x58 (original reuses incoming arg slot; fewer address-taken slots) |
+| 0x52f250 | MissionBlocker::update_placement | C | 41 missed: typed records, callee results, Slot key pairs, GetStdHandle import discards [c2force-eligible] | callee-saved role swap (this/zero) across the function; frame 0x2b4 vs 0x2ac |
+| 0x4f2d70 | TerrainPage::frame_update | C | 7 edges: widget vcall pointer null, is-flag query false, owner null, zero-length normalise | frame element (knob slot, 16-byte tstring-shaped owner) and tstring ctor |
+| 0x4876e0 | Slot::read_state | C | 9 edges all behind the vtable call result (DIERR_INPUTLOST) and the mouse delta buffer | 64-bit tick sub/sbb: original folds memory operands (load folding), 189 fixed |
+| 0x514d40 | CampaignScreen::frame_update | C | 25 missed: 12 paired `call; test al,al` chains, float state fields | g_game live-range count (CSE shape): two independent loads vs reuse |
+| 0x529ec0 | MissionBlocker::probe_interaction | C | 62 of 190 edges missed: 3 NaN-only, ItemKind rows, agent-class chain, tstring arms | frame -0x58 and ebx/ebp rotation |
+| 0x4ed8d0 | MissionBlocker::pick_entity | C | 37 of 70 edges missed (22 callee); generator never reaches the pick body | frame 0x600 vs 0x6a4 (+0xa4), 168 only-orig insns |
+| 0x47e520 | render_batch::render | C | 108 of 158 edges missed, import discards, material-hash switch chain | register role swap at head and loop uses (forceable only per window); nearest says byte match far |
+| 0x47a800 | Mission::build_interior | C | 4 edges, all callee-bucket | frame +4 and globreg/zero-constant order |
+| 0x47d3e0 | Missile::update | C | 59 of 106 edges: 18 NaN-only/ordered x87, 11 callee bools | x87 rounding point order + this role swap, frame +4 |
+| 0x4b6180 | Event::detach | C | 30 missed, 21 callee bucket; party vector empty/non-empty [c2force-eligible] | whole-function register role rotation (this ebp, zero ebx) plus reload |
+| 0x4b6870 | Event::commit | C | 9 edges: qword set by SimpleTriggerVec::update, party id out of range, PartyMgr::at fields | counts kept in memory (instruction-count difference) |
+| 0x4b6b40 | NavData::find_path | C | 7 edges: 2 null path pointers, 2 `add eax,edx` guards (dead in context?), forced bool, NaN-only [c2force-eligible] | frame +4 element; register roles forceable first |
+| 0x4b7460 | Party::update_nav | C | 2 edges of 58 | x87 issue order (not forceable); integer store order is forceable |
+| 0x49d7f0 | DialogBlock::step_less | D | 1 edge: `call 0x49d160; test al,al` true side | constant-1-in-esi web (cross-statement k constant) |
+| 0x49e780 | widget_mgr::create_text_overlay | D | 7 edges behind `test esi,0x2000` and three `new` NULL arms | frame 0xc vs 0x14 (three 8-byte temps vs shared slot pair) |
+| 0x49bea0 | GameData::add_order_arrow | D | 5 edges: flags &0x3000 == 0 / 0x1000, lookup NULL x2, unordered compare | field at +0xa0 is __int64 in the original (source/type difference) |
+| 0x46e590 | render_batch::render_scene | D | 84 of 272 edges missed, 55 import discards | no single cause: 60 insns of the particle path missing, operand/register order |
+| 0x4ef9f0 | CharSheet::update_detail | D | 12 edges: 11 `call f; test ecx,ecx` NULL arms, page == 2 | tail merging of per-page blocks (141 insns shorter) |
+| 0x509980 | CharSheet::open_view | D | 9 edges, 826 valid | world constants written via temporaries (63 only-orig insns, source spelling) |
+| 0x533070 | ItemA::frame_update | E | 14 edges in 5 groups: hotkey tests, widget vcall, null g_game, state [g+0xc8] | frame 0xc vs 0x14, param home not reachable from source |
+| 0x4ebfd0 | Screen::process (DirectInput mouse/key pass) | E | 43 of 94 edges missed, 36 behind the two vcalls | k0 zero constant shared with the record pointer in ebp + two frame slots |
+| 0x533aa0 | ItemD::frame_update (scroll-list screen) | E | 50 of 78 edges missed, all behind that bool | iterator::operator+ is a call in the original (inline decision), zero reg roles |
+| 0x48eb50 | GameData::add_inventory | E | 4 edges: second scan <= 0, replace stays -1 tail | separate bool web, `this` spilled, hoisted lea (156 vs 150 insns) |
+| 0x404140 | CD3DEnumeration::Enumerate | E | 11 edges: 5 `new` NULL arms, list pointer/count zero, 1 const dead if ctor returns this | k0 zero constant in ebx for the whole function + typed-list ctor temp |
+
+**Operator new failing** (4)
+
+| va | name | lane | what exactly | bytes-side blocker |
+|---|---|---|---|---|
+| 0x44c210 | Mission::spawn_prop | A | 28 edges: NULL arms of `new` (types 2/6), tstring::differs needs the prop name to equal a literal | cross-block placement: original keeps a shared `xor eax,eax` null join, cl threads the arm |
+| 0x4832b0 | Mission::spawn | C | 160/200 valid; 13 missed: flags qword bit 0x10, animation id vs Animator count, malloc NULL arms [c2force-eligible] | (b) x87 capsule float temporaries (source); (a) scratch swap is forceable |
+| 0x47ee60 | NavData::build | C | 136/200 valid; 4 edges: cell pointer null, 0x20 cell limit, vector _Myfirst null [c2force-eligible] | whole-function register rotation (this-derived cell base ebx vs edi) |
+| 0x49f3d0 | spawn_party_scene | D | 8 edges, 105/200 valid | frame +4 slot; zero constant esi vs ebx |
+
+**NaN / special-value / negative-int / float-boundary seeds** (13)
+
+| va | name | lane | what exactly | bytes-side blocker |
+|---|---|---|---|---|
+| 0x41ce80 | mesh_x::compute_tangents | A | 3 edges: n=(0.1,0.2,0.7) with zero tangent, second axis triple, and an exactly zero-length normal | frame +4 (address-taken face-loop locals), x87 / addressing order |
+| 0x43ac40 | level::light_at | A | PASS-FP only because 1 of 520 outputs is inf/NaN; 30/30 edges, nothing missing | float vs double constants (source) and ~110 bytes of temporaries |
+| 0x52c2b0 | Terrain::brush | C | 10 missed: one-sided float compares against 0.0, negative clamp_cell, cell-count limit | frame 0x50 vs 0x44 and 85 fewer insns, whole-function register rotation |
+| 0x47f650 | Skin::collect | C | 2 edges `test reg,reg; jl/jge` on the int args [esp+0x4004c]/[esp+0x40044] | frame 0x4001c vs 0x40020 (alpha byte spill) |
+| 0x5257f0 | Rec1208::update_camera | C | 3 edges: 2 NaN-only `jp` edges, 1 zero-test input edge | colour order (use-count wall, T=116), SIB order, x87 |
+| 0x484590 | Mission::start_setup | C | 125 of 404 edges: x87 compares, kind/char switches, 23 gconst | frame +8 (0x148 vs 0x150) |
+| 0x4b2c00 | Party::tick_stats | C | 16 edges per entry (`and 0xf; jl` dead; rest float ratios, 2 NaN-only); C summary says all missed edges (1) dead: stale-json discrepancy | dead store the original keeps (instruction-count difference) |
+| 0x4b3420 | NavData::can_move | C | 1 edge `test edx,edx; jl` on an int argument | frame 0x24 vs 0x28, `this` ebp vs edi, per-use argument reload |
+| 0x4b4a00 | Party::think | C | 48 of 132 edges: ordered x87 compares, 3 NaN-only, 64-bit flag test | this role swap rotation + rep stos fill order + x87 |
+| 0x4b7e50 | Party::update_hud_text | C | PASS-FP from 9 out-of-range inputs, 20/20 edges, 0 fp-tolerable | frame 0xb4 vs 0xc0 (packer colouring, shared 16-byte buffer) |
+| 0x4f4060 | Terrain::emit_cell | D | 14 edges (70/84) | frame 0xd8 vs 0xcc (3 dword slots), colour order, jbe vs je |
+| 0x4713d0 | Terrain::generate_heights | D | 38/200 valid, 5 edges (1 dead: SF after shr/and; deadedge undecided on `and esp,-8` frames) | signature: original is a this-in-ebp zero-argument frame (source) |
+| 0x4d5410 | widget_mgr::pick | D | 23 missed edges (29/52); WEAK-FP by design | FP fold of `* 1e-5f * 1000.0f` and inline-order regime (234 changed) |
+
+**Relational inputs (one field or string equals another)** (2)
+
+| va | name | lane | what exactly | bytes-side blocker |
+|---|---|---|---|---|
+| 0x4259a0 | dynamic_entity::resolve | A | contact point == entity origin (len = 0) and two antiparallel contacts; random floats never make fields equal | x87 operand/sum-tree order and stack mapping, frame 0xcf8 vs 0xcf4 |
+| 0x50cc70 | sel_list::sort_list | E | 9 of 88 edges: equal 1/2-char prefixes, STR_TABLE find null | frame 0x74 vs 0x2c: loop counters in frame slots vs registers (142/483 identical) |
+
+**Typed world / typed-input registry state (new types, fields, global values, bounds)** (21)
+
+| va | name | lane | what exactly | bytes-side blocker |
+|---|---|---|---|---|
+| 0x426a30 | sort_range = std::_Sort<It,int> | A | 17 of 20 edges missed because only random pointers run (fault in the partition); all plain inputs once the arg type exists | inline decision of _Pop_heap_0 at the pop-loop call (register choice alone would be forceable) |
+| 0x43fd10 | Agent::start_shoot | A | 12 edges: 8 close with --prove-dead as is; rest need rand-state equality, g_options, and a rand range (a callee return-range fact) | source difference: cached field addresses + extra local [esp+0x10], frame 8 vs 0xc |
+| 0x444370 | Agent::on_wield_changed | A | 33 edges: ~8 dead as is under --prove-dead (CF=0 after test); ~25 need items with each class code and hand codes 4/7/8 | this/j Color tie (Riscify order) that c2force cannot reorder, plus k0 |
+| 0x44d000 | Agent::pick_reachable_goal | A | 50 of 212 edges: agent-table reads fault on random pointers, goal-vector thresholds | zero-fill from one constant register (web) and a 4-byte frame slot |
+| 0x457b40 | Agent::process_blow | A | 249 of 494 edges: mem 105, callee 60, gconst 34; official harness gets 29 valid inputs | frame 0x42c vs 0x3f0 (64-byte matrix temp has its own colour) |
+| 0x45a170 | Agent::swing_trace | A | 136 of 270 edges: arg 46, mem 40, callee 25 | frame 0x1438 vs 0x1408 (80 colours, no lever), ~20 private 16-byte $T slots |
+| 0x45d820 | Agent::move_step | A | 155 of 274 edges: local 67, mem 41; 1 const edge is a prove-dead candidate | frame 0x8380 vs 0x83b4, missing ebx save, x87 reload spill |
+| 0x52dfd0 | PolyMesh::poly_ray | C | 0/400 valid, 0/22 edges; invalid-object discard on the polygon index | frame +0x20 (8 arg-copy dwords), x87 order |
+| 0x482240 | build_appearance | C | ~30 s per input, 8 valid; 104 of 158 edges missed incl. callee/alloc failure | ~400 bytes of inlined lod_mesh clone code (875 only-ours insns): inline decision |
+| 0x47b7b0 | rgl::world::light_mesh | C | 10 edges on flat/lit flag bytes and null pointers | x87 dot-product term order |
+| 0x47a0c0 | Mission::post_spawn | C | 1 edge of 24: `cmp [0x5aa028],ebx` never varies | vector4 temp integer-copy construction and x87 issue order (source) |
+| 0x4b3910 | Party::collect_targets | C | 1 edge `((lo & mask) or hi) == 0`, generator never zeroes it [c2force-eligible] | this/id register swap (forceable) but the map_mask bool is memory vs register |
+| 0x48ca30 | GameData::pick_random_item | D | 11 edges behind the item-type tests, 137 budget discards | `this` demoted to memory (spill/web decision), 5 insns short |
+| 0x49d500 | Elem::set_lvalue | D | 22 edges: 4 dead (CF=0 after test, xor esi) proves as is; 18 need kind 1/2/0x11 and idx bounds | frame 0x208 vs 0x200 + a compare ours prunes (source) |
+| 0x49f7c0 | DialogBlock::pop_try | D | 5 edges: depth <= 0 and 0x80 bounds; 78 read faults are the out-of-range depths | cross-block tail duplication + load/inc/store split (source shape), frame 0xc vs 0x10 |
+| 0x49b1c0 | vector<NodeA*>::_Insert_n | D | 58/200 valid; 5 edges: n near 0x3fffffff guards, first==last copy loops | helpers inlined in original (inline decisions), frame 0x50 vs 0x1c |
+| 0x471040 | GameData::blend | D | 1 edge: tail branches on g_script.level | cross-block placement + x87 operand order (r0..r3 consumed before the level branch) |
+| 0x4fba40 | make_item_mesh | D | 27 of 64 edges | frame 0x88 vs 0x98 (objects shares a slot with bmax) |
+| 0x4d4b80 | PolyMesh::on_selection_changed | D | 9 edges need exact topology for the rollback path | colour pairing (shared counter) + frame layout |
+| 0x4f73c0 | Rec1208::refresh | D | 74 of 102 edges, 79/200 valid, 31% insns | frame 0x222c via __chkstk vs 0x4c0 |
+| 0x531800 | XferWin::update (typed this now PartyScreen; party exchange window per-frame update) | E | 0/59 valid, 0/170 edges; older WEAK run missed 137 | frame 0x4c vs 0x44 (two extra 4-byte colours), this spilled |
+
+A row that needs several features is filed under the first matching group in the order shown (forced callee/import/vtable, operator new, NaN/special/negative/float-boundary, relational, policy, typed state); the full wording of each row's need, including the secondary ones, is here:
+
+| va | feature (full wording) |
+|---|---|
+| 0x4259a0 | relational typed inputs (field equals another field; structured two-contact seed) |
+| 0x426a30 | typed-input registry type: pointer range into an N-element u32 array |
+| 0x427000 | callee-result forcing / steering (shape_contact_count returns -1 and 2..4) |
+| 0x41ce80 | special-value / relational float seeds (normal parallel to a constant axis, zero-length vector) |
+| 0x43ac40 | float-comparison policy (exclude out-of-range inf/NaN input; finite-only) |
+| 0x43d040 | relational typed inputs (slot state equal to callee result; negative facing) |
+| 0x43fd10 | untyped global (g_options 0x5aa074) and CRT rand state as a typed global (?) |
+| 0x443aa0 | typed ItemKind class values (callee out-param 9 / 7) |
+| 0x444370 | typed ItemKind class values (64-bit itcf_ switch cases) |
+| 0x4465e0 | callee-result forcing + typed per-mode Agent seeds + log-uniform float draws |
+| 0x448eb0 | typed live world for the Agent family + callee forcing |
+| 0x44c210 | operator new failing + relational string input |
+| 0x44d000 | typed Mission with live agents (shared world builder) |
+| 0x44e2b0 | typed bone table with null entries + callee forcing (spawn_missile) |
+| 0x4532f0 | typed Agent shield state (ItemRef shield seed, class 0xa) + callee steering |
+| 0x457b40 | typed world builder (out-of-tree driver scratch_s00457b40_world.py PASSes; port it) |
+| 0x45a170 | typed world builder (live agents, shield, scene props, Missile/Blow seeds) |
+| 0x45d820 | typed world builder (ground shapes, agents, landing velocities) |
+| 0x52dfd0 | typed-input registry entry for poly_ray args 2/3 (index, out vector4 buffers) |
+| 0x52f250 | unmodelled import stub (GetStdHandle) + Slot key hints, sharded |
+| 0x52c2b0 | float-boundary seeds for typed struct fields (0.0, -0.0, +/-1, 0.98f) |
+| 0x4f2d70 | forced callee / vtable results (row_opts force-callee table) + zero-length vector |
+| 0x4876e0 | COM vtable stub (IDirectInputDevice8 GetDeviceState + HRESULT list) |
+| 0x482240 | typed-input size bound (lod_mesh verts <= 64) + long sharded run |
+| 0x4832b0 | operator new failing (2 malloc sites) + typed Agent flag/Animator count inputs (?) |
+| 0x47f650 | signed (negative) int stack-arg ranges |
+| 0x47b7b0 | typed rgl::mesh flag bits (flat flag) randomisation |
+| 0x514d40 | forced callee pairs (row_opts force-callee) + float seeds |
+| 0x5257f0 | NaN/inf seeds for typed float fields |
+| 0x529ec0 | NaN seeds + ItemKind class seeds + forced callees (is_enemy, StrTable::find) |
+| 0x484590 | NaN seeds + env-row float hints, long sharded run |
+| 0x4ed8d0 | row_opts hints for scene rows / map arrays + forced callees |
+| 0x47e520 | D3DX import stub (E_FAIL) + typed render_batch scene graph with effect-key seeds |
+| 0x47ee60 | forced operator new / malloc failure (+64 valid inputs) |
+| 0x47a0c0 | untyped global (0x5aa028) hint or typed int |
+| 0x47a800 | forced callee results (new rgl::mesh / create_entity failure) |
+| 0x47d3e0 | NaN seeds + typed Missile with populated target + forced callee |
+| 0x4b2c00 | NaN seeds + float-field seeds (rerun first; 1 edge dead via prove-dead) (?) |
+| 0x4b3420 | signed (negative) int stack-arg ranges |
+| 0x4b3910 | ScriptState qword at 0xa70458 (row_opts hint or typed qword with independent halves) |
+| 0x4b4a00 | NaN seeds + float-threshold seeds for typed Party |
+| 0x4b6180 | forced callee returns (sum_stat, is_live, at) |
+| 0x4b6870 | typed ScriptState trigger-vector content + forced callee |
+| 0x4b6b40 | forced callee + NaN seeds (typed NavData with empty path vector) |
+| 0x4b7460 | forced callee (PartyMgr::is_live false) + limit seed <= 0 |
+| 0x4b7e50 | float-comparison policy (out-of-range inputs excluded / NaN == NaN) |
+| 0x48ca30 | typed ItemKind type_flags enumeration (itp_type_* 2,3,4,13,14,15) |
+| 0x49d500 | typed Elem kind byte / idx range seeds (4 of 22 edges dead as is) |
+| 0x49d7f0 | forced callee result (check_party true) or live party seed |
+| 0x49e780 | operator new failing + vtable-call result forcing (slot 0xa4 returns 0x2000) |
+| 0x49f3d0 | operator new failing + NULL global / negative index / empty counts |
+| 0x49f7c0 | typed DialogBlock depth values {-1,0,0x80} (1 of 5 edges dead as is) |
+| 0x49b1c0 | oversize-count input (pool-limit exemption for `_Xlen` guards) + empty-range seed |
+| 0x49bea0 | forced callee NULL + NaN seed + flag-bit seeds |
+| 0x4f4060 | typed ptype flag values (a0/a1 = 0, empty box vectors) + negative coordinates |
+| 0x471040 | untyped global (g_script.level typed entry, levels {0,1,2}) |
+| 0x4713d0 | typed Terrain dimension ranges (negative / zero) + pool-limit (?) |
+| 0x46e590 | D3DXMatrixInverse import stub + rich typed scene seeds (lights, materials, particles) |
+| 0x4fba40 | typed ItemKind type_flags enumeration + NULL resmgr lookup + NULL scale pointer |
+| 0x4d4b80 | structured PolyMesh seed (selected quad + adjacent face) |
+| 0x4d5410 | float-threshold seeds for gui input globals (wheel/axis 0x5d7094/98) (?) |
+| 0x4ef9f0 | forced callee NULL (widget/slot lookups) |
+| 0x509980 | forced callee compares + typed CharSheet seed (face seed -1, empty element lists) |
+| 0x4f73c0 | populated typed DialogMgr global + __chkstk 0x222c frame handling |
+| 0x531800 | typed PartyScreen spec (child widget arrays) + row_opts not applied (--party-table ignored) |
+| 0x533070 | vtable-call result forcing (`call [reg+0x44]`) + null g_game input |
+| 0x4ebfd0 | COM vtable stub with out-params (GetDeviceData fills n/records, Acquire returns 0 / 0x8007001e) |
+| 0x533aa0 | vtable-call result forcing (widget `call [edx+0x44]` returns 1) |
+| 0x50cc70 | string-prefix steering for inlined strcmp (or fixed string from a forced lookup) |
+| 0x48eb50 | forced callee (inv_count()==0 on second call) + unique-item inputs |
+| 0x404140 | operator new failing / forced callee (403f90 < 0); 40418d needs a read-only callee return range (?) |
+
+### 3. More inputs, not c2force-eligible
+
+Runs cut by the 120 s limit or short of 200 valid inputs, or edges reachable by a seed / row_opts hint that the current harness already accepts. Shard + merge_shards.py or add the seed; do not raise --time-limit.
+
+| va | name | lane | what exactly | bytes-side blocker |
+|---|---|---|---|---|
+| 0x42b080 | strategic_entity::create_shadow_mesh | A | 3 `count <= 0` edges, nids declared range is [0..64] but never drawn as 0 | frame element set (dead `amb` packed with a tstring temp) + jump-threading of the nt chain |
+| 0x4520d0 | Font::layout_text | A | 3 edges: tstring long enough to wrap at the typed max width | noinline decode_utf8 helper has one more by-address argument (instruction count) |
+| 0x5305b0 | MissionBlocker::update_editor | C | 519 valid, 0 mismatches; 60 edges on editor.sel contents, Slot keys, zero-length drag vector | inline decision (sel.push_back inlined in original) + frame 0x180 vs 0x16c |
+| 0x52cf60 | MissionBlocker::update_mesh_edit | C | 195/200 valid; 25 edges: pick_vert/edge/poly callee results, Slot key pairs both down/up | frame +8, x87 operand order in the 2x2 rotation |
+| 0x483f60 | Mission::frame | C | 177/200 valid, 15 missed; 4 listed pairs are unreachable (dead) | folded load (`test ebx,ebx` vs `cmp [mem]`), no c2force lever |
+| 0x52ba10 | MissionBlocker::update_ui | C | 1 edge of 34 (0x52bbd3->0x52bc3b) | block order (cross-block placement) and split entry |
+| 0x47df80 | Terrain::gen_set_init | C | 67/200 valid (budget cut); 14 edges are loop/limit inputs | induction-variable base + colour-order swap (not forceable) |
+| 0x4b4470 | Party::force_add_members | C | 12 edges: full-party loop, arg count vs free slots, hero flag qword | make-block shape (source) and ebp/edx window rotation |
+| 0x4b4800 | GameData::party_value | C | no missed edges; row only lacks a current run [c2force-eligible] | pure whole-function register rotation (esi/ebp vs edi/esi) |
+| 0x49b630 | gui_manager::set_font_mesh | D | no missed edges (2/2); 138/200 valid | frame +20 (five dword temporaries), duplicated epilogue |
+| 0x465ee0 | Terrain::smooth_cells | D | 186/200 valid; 20 edges at grid borders (1 dead) [c2force-eligible] | slot swap is forceable but nv x87 residency is not |
+| 0x466fa0 | Terrain::create_chunk_entities | D | 1 edge: per-chunk count/pointer zero | cw/ch in ebp/ebx vs stack spills, frame 0x14 vs 0x1c |
+| 0x46a270 | Terrain::spawn_particles | D | 17 missed (34.7% insns); seed 1 reaches 99.8% and fails one latent signature [c2force-eligible] | x87 operand order, slots throughout (96 of 237 real after masking) |
+| 0x501a20 | PartyWindow::make_inventory_menu | E | 66 valid; 19 edges: cfg() lookup -1 / null table entry, operator new NULL (forced callee, global table 0xa44240 untyped) | frame +16 (inlined cfg() float r in own slots), this spill |
+| 0x502920 | PartyWindow::refresh_page | E | 199/200 valid; 2 edges: page == 0, count <= 0 (inv_count callee) | g_game web split (reload at loop top) vs count in a stack temp |
+| 0x503ed0 | party_screen.cpp function (unnamed in manifest) | E | 310/313 valid; 32 edges: cfg() lookups, party/slot callees, arg 0 | g_game kept vs reloaded (web split), dead loads |
+| 0x4e6a70 | PolyMesh::build_ribbons | E | 125/200 valid (pool-limit 47); 1 edge: mode not in {0,1} | x87 operand/term order (20 changed insns) |
+| 0x4e75a0 | PolyMesh::polygon_to_mesh | E | 37/200 valid; 4e7892->4e78ac dead (nothing writes eax), 2 input edges | frame 0x100 vs 0xec (vector4 copy), literal zeros vs register zero, x87 |
+| 0x4ea0c0 | (save_panel.cpp, mat4 build from rgl::mesh + PlacedObj) | E | nothing missed (8/8 edges), 151/200 valid, no model gap | x87 schedule of the four fmul scalings and mat4 product |
+
+The needed run / seed per row:
+
+| va | run or seed |
+|---|---|
+| 0x42b080 | seeds inside the declared range (nids = 0; faces that emit nothing) |
+| 0x4520d0 | one wide-string seed with a narrow width |
+| 0x5305b0 | sharded rerun (120 s cut) with row_opts hints for sel vector and Slot keys |
+| 0x52cf60 | 5 more valid inputs (extra shard, other seed) + row_opts key-pair hints |
+| 0x483f60 | one more shard with a Slot/Mission seed (+4 float inputs) |
+| 0x52ba10 | row_opts hint decorrelating editor words +0x1a094 / +0x1a098, one shard (?) |
+| 0x47df80 | two more shards (particle_list sizes 1..4, one at the 0x7d00 limit) |
+| 0x4b4470 | rerun (stale 11-19 json) + full-party seed (nstacks near 32, arg count) |
+| 0x4b4800 | record a fresh verdict (11-19 json is already PASS, 20/20 edges) |
+| 0x49b630 | 62 more valid inputs (typed tstring cap, 400 inputs) |
+| 0x465ee0 | border seeds (cell indices at row/col 0 and 250) |
+| 0x466fa0 | seed a Terrain with an empty chunk table (zero count) (?) |
+| 0x46a270 | seed 1 with 3000 inputs (typed particle_list capacity / ptype densities) (?) |
+| 0x501a20 | sharded rerun (4 x 120 s) so >= 200 inputs finish |
+| 0x502920 | one more run (--inputs 400) or steer arg0 = 0 |
+| 0x503ed0 | sharded rerun (3 x 120 s) with --party-table |
+| 0x4e6a70 | --inputs 400 / mode-2 steer on [this+0x78], smaller segment cap |
+| 0x4e75a0 | shard + steered values (mode 2 with face flag 0, >= 2 corners); 1 of 3 edges dead and proves as is (?) |
+| 0x4ea0c0 | 49 more valid inputs (--inputs 400, 2 shards) |
+
+### c2force-eligible rows (bucket kept)
+
+| va | name | lane | equivalence bucket | eligibility |
+|---|---|---|---|---|
+| 0x4291c0 | FxDef::skin | A | 1 dead-branch (needs model feature) | frame +4 (saved get60 temp) and get60 inline = instruction-count difference |
+| 0x52f250 | MissionBlocker::update_placement | C | 2 harness fix | c2force-eligible (partial) |
+| 0x4832b0 | Mission::spawn | C | 2 harness fix | c2force-eligible (partial) |
+| 0x47ee60 | NavData::build | C | 2 harness fix | c2force-eligible |
+| 0x4b3910 | Party::collect_targets | C | 2 harness fix | c2force-eligible (partial) |
+| 0x4b4800 | GameData::party_value | C | 3 more inputs | c2force-eligible |
+| 0x4b6180 | Event::detach | C | 2 harness fix | c2force-eligible (partial) |
+| 0x4b6b40 | NavData::find_path | C | 2 harness fix | c2force-eligible (partial) |
+| 0x465ee0 | Terrain::smooth_cells | D | 3 more inputs | c2force-eligible (partial) |
+| 0x46a270 | Terrain::spawn_particles | D | 3 more inputs | c2force-eligible (partial) |
+| 0x4f0820 | CharSheet::refresh_panels | D | 1 dead-branch (proves as is) | c2force-eligible (partial) |
+
+### Counts
+
+- 1a dead-branch, proves as is: 3
+- 1b dead-branch, needs a model feature: 3
+- 2 harness fix: 71
+- 3 more inputs: 19
+- total: 96 (the summary table counts 96; matches). Of these, 11 are c2force-eligible (listed above); buckets 2 and 3 are otherwise not c2force-eligible by construction.
+- by lane: A 21, C 36, D 25, E 14, B 0
+
+### Not counted: lane B and near-misses
+
+Lane B has no row in the 96 (its summary routes every row to a byte route, covered parent or blocked). Seven B entries nevertheless start their `nearest:` with "equivalent", and two more name an equivalence step: all are left out of the counts above because the byte route or "already done" is the nearer goal in the lane summary. Their equivalence bucket, for completeness: 0x4fe6e9 covered via parent (no bucket); 0x4ece20 and 0x4952f0 already PASS-FP (done); 0x492530 dead-branch, proves as is (also byte-match cheap); 0x4910a0 harness fix (NaN seed), c2force-eligible (partial); 0x516ac0 harness fix (paged-party typed globals); 0x4cf7b0 harness fix (D3D EnumAdapterModes fakes) plus shards; 0x4cf100 and 0x4daa10 more inputs (sharded rerun; 0x4daa10 c2force-eligible).
