@@ -172,6 +172,15 @@ def _dword(gen, inp, addr):
     for base, size in sorted((getattr(inp, "extra", None) or {}).items()):
         if base <= addr and addr + 4 <= base + size:
             return struct.unpack_from("<I", gen._slot_soup(inp, base), addr - base)[0]
+    snap = getattr(gen, "snap", None)
+    if getattr(inp, "snap", None) is not None and snap is not None and not addr & 3:
+        # a snapshot input: the captured state with the input's edits (SnapInputs.value), the bytes both builds see.
+        # Without it no invariant judged a snapshot input (Operation::execute 0x49fa10: a saved input with Elem::n =
+        # 24 over vals[16] was compared and the two frames' overflow differed)
+        try:
+            return snap.value(inp, addr)
+        except Exception:       # noqa: BLE001 - a page the capture lacks: not judged
+            return None
     return None
 
 
@@ -296,8 +305,8 @@ ELEM_CAP = declared_array_len("Elem", "vals", default=16)
 
 def _elem_n(gen, inp):
     th = inp.regs.get("ecx", 0)
-    if not (POOL_BASE <= th < POOL_BASE + NSLOTS * SLOT):
-        return
+    if not (POOL_BASE <= th < POOL_BASE + NSLOTS * SLOT) and getattr(inp, "snap", None) is None:
+        return          # (a snapshot input's Operation lives in the captured process: _dword reads it)
     yield "Elem::n", _signed(_dword(gen, inp, th + 0x08)), 0, ELEM_CAP
 
 
