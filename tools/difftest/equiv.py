@@ -1577,6 +1577,11 @@ class InputGen:
         """Element-align the vector triples of the typed objects of an input (TypedInputs.realign); 0 without type info."""
         if self.typed is None or getattr(self, "no_realign", False):
             return 0
+        if getattr(inp, "snap", None) is not None:
+            # a captured game state: its vectors are the real process's, element-aligned by construction; the type
+            # model's element size can be wrong for one, and rewriting `last` / `end` then corrupts the real state
+            # (Operation::execute 0x49fa10: 1713 triples rewritten in one shard, the saved covers took other paths)
+            return 0
         return self.typed.realign(self, inp)
 
     def fresh(self, rng):
