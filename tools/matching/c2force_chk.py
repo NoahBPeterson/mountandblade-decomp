@@ -135,7 +135,8 @@ def check(row, verbose=False):
         return va, sym, "FAIL no directive file %s" % os.path.relpath(dfile, ROOT), ""
     keep = os.path.join(KEEP, "%08x" % va)
     cmd = ["uv", "run", "tools/c2force.py", "--c2", BUILD, src, "--func", sym, "--directives", dfile,
-           "--keep", keep, "--"] + cl_args(flags)
+           "--asm-vs", orig_listing(va, os.path.join(ROOT, "work", "c2force_derive", "orig", "%08x.s" % va)),
+           "--keep", keep, "--"] + cl_args(flags)      # --asm-vs: the aligned figure (c2force derives nothing here)
     p = subprocess.run(cmd, cwd=VS, env=env(), capture_output=True, text=True, timeout=3600)
     out = p.stdout + p.stderr
     if p.returncode:
@@ -148,7 +149,9 @@ def check(row, verbose=False):
     fobj, bobj = find_obj(os.path.join(keep, "forced")), find_obj(os.path.join(keep, "base"))
     st1, r1 = compare(fobj, sym, va, src)
     if st1 != "MATCH":
-        return va, sym, "FAIL forced object: %s" % st1, out
+        # run_all's DIFF is positional (one inserted instruction counts every later byte): c2force's aligned figure too
+        al = re.findall(r"forced bdiff (\d+) rdiff (\d+)\s*$", out, re.M)
+        return va, sym, "FAIL forced object: %s%s" % (st1, "; aligned bdiff %s rdiff %s" % al[-1] if al else ""), out
     import slice as S
     sobj, log = S.compile_obj(src, flags)
     if sobj is None:

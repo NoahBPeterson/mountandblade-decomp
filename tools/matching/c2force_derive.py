@@ -7,8 +7,12 @@ usage: c2force_derive.py SRC VA [--func SYM] [--rounds N] [--directives FILE] [-
 Round 1 runs `c2force.py --asm-vs` (every kind derived from the original's instructions: registers by regmap, slots
 by c2slots, scratch picks by c2scratch, issue orders by schedwant). Each later round drops the directives the last
 run refused or did not reach, and derives scratch picks and orders again on a compile forced with the rest
-(`--derive scratch,order` with `--directives`), as long as the forced object gets closer to the original under
-run_all's byte rule. --directives FILE starts from your own file instead of round 1 (hand-written lines).
+(`--derive scratch,order` with `--directives`), as long as the forced object gets closer to the original. Closer is
+an ALIGNED measure: c2force's bdiff (then rdiff) of the forced listing against the original's instructions, where an
+inserted or moved instruction counts where it is; run_all's positional DIFF (one inserted instruction counts every
+later byte) is still printed, and MATCH is still run_all's verdict. A round that is worse than the best so far is
+reported as a WARNING and its lines are not kept; within a round c2force itself leaves out a derived kind (or an
+order / slot line) that makes the forced code worse, and its WARNING lines are echoed here. --directives FILE starts from your own file instead of round 1 (hand-written lines).
 --land writes match/c2force/<va>.c2force (header + the final directives) and the match/c2force/forced.txt row, only
 when the forced object is the original's bytes and every directive applied; run c2force_chk.py on it afterwards.
 Compiles run locally (traced 13.10.3052, ../vs2005-cpp or $C2SCOPE), ~1 min per c2force run."""
@@ -37,11 +41,39 @@ def run(src, sym, va, keep, dfile=None, derive=None, write=None):
     return out, st
 
 
-def score(st):
+def positional(st):
+    """run_all's figure: the differing byte count at equal positions (0 for MATCH)."""
     if st == "MATCH":
         return 0
     m = re.search(r"DIFF (\d+)", st or "")
     return int(m.group(1)) if m else 10 ** 6
+
+
+def aligned(out):
+    """(bdiff, rdiff) of c2force's forced listing against the original (its `forced bdiff N rdiff M` line)."""
+    m = re.findall(r"forced bdiff (\d+) rdiff (\d+)\s*$", out, re.M)
+    if not m:
+        m = re.findall(r"^# against \S+: bdiff (\d+) rdiff (\d+)", out, re.M)    # nothing derived: the unforced one
+    return tuple(map(int, m[-1])) if m else (10 ** 6, 10 ** 6)
+
+
+def score(st, out):
+    """The rank of a round: 0 for MATCH, else the aligned (bdiff, rdiff), then run_all's positional figure."""
+    if st == "MATCH":
+        return (0, 0, 0, 0)
+    b, r = aligned(out)
+    return (1, b, r, positional(st))
+
+
+def show(st, out):
+    if st == "MATCH":
+        return "MATCH"
+    b, r = aligned(out)
+    return "aligned bdiff %d rdiff %d (%s)" % (b, r, st) if b < 10 ** 6 else str(st)
+
+
+def warnings(out):
+    return [x for x in out.splitlines() if x.startswith("# WARNING") or x.startswith("#   dropped")]
 
 
 def directive_lines(path):
@@ -98,28 +130,36 @@ def main():
         out, st = run(src, sym, va, os.path.join(keep, "k1"), dfile=cur)
     else:
         out, st = run(src, sym, va, os.path.join(keep, "k1"), write=cur)
-    print("round 1: %s  (%s)" % (st, ", ".join(re.findall(r"^# ((?:\d+ [\w ]+(?:, )?)+)$", out, re.M)) or "nothing derived"))
+    print("round 1: %s  (%s)" % (show(st, out), ", ".join(re.findall(r"^# ((?:\d+ [\w ]+(?:, )?)+)$", out, re.M)) or
+                                 "nothing derived"))
+    print("\n".join(warnings(out)) or "", end="\n" if warnings(out) else "")
     if a.v:
         print("\n".join(x for x in out.splitlines() if re.match(r"^(  |#   )", x)))
-    best = (score(st), cur, out, st)
+    best = (score(st, out), cur, out, st)
     n = 1
-    while best[0] and n < a.rounds and os.path.exists(best[1]):
+    while best[0] != (0, 0, 0, 0) and n < a.rounds and os.path.exists(best[1]):
         n += 1
         lines = prune(directive_lines(best[1]), best[2])
         inp = os.path.join(keep, "r%d.in.c2force" % n)
         open(inp, "w").write("\n".join(lines) + "\n")
         dst = os.path.join(keep, "r%d.c2force" % n)
         out, st = run(src, sym, va, os.path.join(keep, "k%d" % n), dfile=inp, derive="scratch,order", write=dst)
-        print("round %d: %s" % (n, st))
+        print("round %d: %s" % (n, show(st, out)))
+        print("\n".join(warnings(out)) or "", end="\n" if warnings(out) else "")
         if a.v:
             print("\n".join(x for x in out.splitlines() if re.match(r"^(  |#   )", x)))
-        if score(st) >= best[0]:
+        if score(st, out) >= best[0]:
+            if score(st, out) > best[0]:
+                new = [x for x in directive_lines(dst) if x not in lines] if os.path.exists(dst) else []
+                print("WARNING: round %d is worse than round %d's result (%s against %s): kept round %d's; its "
+                      "lines left out:%s" % (n, n - 1, show(st, out), show(best[3], best[2]), n - 1,
+                                             "".join("\n  " + x for x in new) or " (none new)"))
             break
-        best = (score(st), dst, out, st)
+        best = (score(st, out), dst, out, st)
     final = prune(directive_lines(best[1]), best[2])
-    print("best: %s with %d directive(s) (%s)" % (best[3], len(final), best[1]))
+    print("best: %s with %d directive(s) (%s)" % (show(best[3], best[2]), len(final), best[1]))
     print("\n".join("  " + x for x in final))
-    if best[0] == 0 and len(final) < len(directive_lines(best[1])):
+    if best[3] == "MATCH" and len(final) < len(directive_lines(best[1])):
         # the refused lines did not contribute: confirm the pruned set alone
         tmp = os.path.join(keep, "final.c2force")
         open(tmp, "w").write("\n".join(final) + "\n")
@@ -128,10 +168,10 @@ def main():
         if st != "MATCH":
             final = directive_lines(best[1])
     if a.land:
-        if best[0] != 0:
+        if best[3] != "MATCH":
             sys.exit("not landed: the forced object is not the original's bytes (%s)" % best[3])
         land(src, sym, va, final, a.land)
-    return 0 if best[0] == 0 else 1
+    return 0 if best[3] == "MATCH" else 1
 
 
 def marker_symbol(src, va):
