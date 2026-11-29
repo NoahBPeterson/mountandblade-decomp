@@ -84,6 +84,7 @@ void scene_step(skin* material);                        // 0x4b1160 (the render 
 // ---- the map party's model (an rgl entity of type 9) and the meshes it carries ---------------------------------------------
 #include "game/mission/party_model.h"                             // Poser; Party::model is a rgl::strategic_entity
 // ---- the world map's formation records and the battle records ---------------------------------------------------------
+static __forceinline NavCell& nav_cell(int i) { return ((rgl::world*)g_script.level)->ground->cells[i]; }          // one record, indexed on the vector itself
 inline NavCell* nav_recs() { return &((rgl::world*)g_script.level)->ground->cells[0]; }       // the record array (+0x14 of the nav data)
 
 #include "game/campaign/event.h"                 // Event: the battle record (bind_host / detach / commit / update_nav_anim are its members)

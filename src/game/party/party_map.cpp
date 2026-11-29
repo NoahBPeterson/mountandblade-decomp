@@ -727,13 +727,13 @@ void Event::bind_host()
     f74 = 0.0f;
     sound = -1;
     if (type == 2) {
-        NavCell& r = nav_recs()[face1->m4];
+        NavCell& r = nav_cell(face1->m4);
         if ((r.mask() & 7) != 0 && r.mask() != 7) {
             mb_warning("Ship position not in water");
         }
         face* b = g_game->find_at(&pos2.x);
         face2 = b;
-        NavCell& r2 = nav_recs()[b->m4];
+        NavCell& r2 = nav_cell(b->m4);
         if (((int)(r2.mask() & 7) < 2 || (int)(r2.mask() & 7) >= 7) && r2.mask() != 7) {
             mb_warning("Ship land position not on land");
         }
@@ -2828,7 +2828,6 @@ static inline float plane_dist(const vec2& a, const rgl::vector4& b)
 
 static __forceinline rgl::vector4 v4_half(const rgl::vector4& v) { return rgl::vector4(v.x * 0.5f, v.y * 0.5f, v.z * 0.5f); }
 static __forceinline rgl::vector4 v4_add(const rgl::vector4& a, const rgl::vector4& b) { return rgl::vector4(a.x + b.x, a.y + b.y, a.z + b.z); }
-static __forceinline NavCell& nav_cell(int i) { return ((rgl::world*)g_script.level)->ground->cells[i]; }
 static inline rgl::vector4 v2_to3d(const vec2& v) { return rgl::vector4(v.x, v.y, 0.0f); }
 static __forceinline bool mesh_used(const rgl::mesh* m)
 {
