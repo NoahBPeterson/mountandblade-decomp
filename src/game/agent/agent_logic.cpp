@@ -5119,13 +5119,10 @@ lead_done:
     {
     vector4 d = tgt - a_pos(this);
     strafe = 0.0f;
-    ai.strafe.x = d.x;
-    ai.strafe.y = d.y;
+    static_cast<vec2&>(ai.strafe) = d;                 // the (x, y) base of the vector4: one 8-byte copy
     angle = 0.0f;
     if (mid == -1 && this->kind == 0) {
-        vec2 m;
-        m.x = ai.move_dir.x;
-        m.y = ai.move_dir.y;
+        vec2 m = ai.move_dir;
         float ml2 = (float)sqrt(m.x * m.x + m.y * m.y);
         float nx, ny;
         if (ml2 > 0.0f) {
@@ -7387,13 +7384,16 @@ static __declspec(noinline) void decode_utf8(int* out_len, const tstring* s, int
             unsigned char c = s->buf[i];
             int ch;
             if (c >= 0xf0 && c < 0xf5) {
-                ch = ((((((unsigned char)s->buf[i + 0] & 7) << 6) | ((unsigned char)s->buf[i + 1] & 0x3f)) << 6 | ((unsigned char)s->buf[i + 2] & 0x3f)) << 6) | ((unsigned char)s->buf[i + 3] & 0x3f);
+                const unsigned char* q = (const unsigned char*)s->buf + i;
+                ch = (((((q[0] & 7) << 6) | (q[1] & 0x3f)) << 6 | (q[2] & 0x3f)) << 6) | (q[3] & 0x3f);
                 i += 4;
             } else if (c >= 0xe0 && c < 0xf0) {
-                ch = (((((unsigned char)s->buf[i + 0] & 0xf) << 6) | ((unsigned char)s->buf[i + 1] & 0x3f)) << 6) | ((unsigned char)s->buf[i + 2] & 0x3f);
+                const unsigned char* q = (const unsigned char*)s->buf + i;
+                ch = ((((q[0] & 0xf) << 6) | (q[1] & 0x3f)) << 6) | (q[2] & 0x3f);
                 i += 3;
             } else if (c >= 0xc2 && c < 0xe0) {
-                ch = ((((unsigned char)s->buf[i + 0] & 0x1f) << 6) | ((unsigned char)s->buf[i + 1] & 0x3f));
+                const unsigned char* q = (const unsigned char*)s->buf + i;
+                ch = (((q[0] & 0x1f) << 6) | (q[1] & 0x3f));
                 i += 2;
             } else {
                 i++;
@@ -10590,9 +10590,7 @@ int Agent::swing_trace(int hand, Missile* missile, Blow* out, float* scale)
                                     }
                                 }
                             } else {
-                                frame.s = fr1.s;
-                                frame.f = fr1.f;
-                                frame.u = fr1.u;
+                                static_cast<rgl::mat3&>(frame) = fr1;
                             }
                             g_script.pos[1] = frame;
                             kind->triggers.update(-0x2a);
