@@ -7564,6 +7564,12 @@ class FpTol:
     def judge(self, a, b, inp, t):
         """-> ('fp' | 'oor', None) when only float rounding differs, else ('real', mismatch tuple)."""
         ref = self.ref_run(inp)
+        if ref["status"][0] in ("wall", "budget") and a["status"][0] != ref["status"][0]:
+            # the reference run was cut by a limit, not a different outcome: no float verdict either way, so the
+            # compared difference stands as it is (and the uninitialised-copy re-compare still judges it).
+            # Operation::execute 0x49fa10 change_screen_quit: a memory difference both builds' taint excuses (a fill
+            # value's uninitialised member) was reported as "reference run did not complete" (3.9 s wall cap)
+            return "inconclusive", None
         if ref["status"][0] != a["status"][0]:
             return "real", ("fp-tol", "-", "-", "reference run (original at 64-bit precision) did not complete: %s" % (ref["status"],))
         floats = []          # (label, fa, fb, fr, bits, edit): edit = (region, page, dword index, orig dword) | "st0" | None
@@ -8555,7 +8561,9 @@ def _test_function(sid, va, opts, log=print):
                 d = cmp_.compare(a, b, t)
                 if d and fpt is not None:
                     kind_, d_ = fpt.judge(a, b, inp, t)
-                    if kind_ == "real":
+                    if kind_ == "inconclusive":
+                        pass                        # (FpTol.judge: the reference run hit a limit) d stands
+                    elif kind_ == "real":
                         d = d_
                         if d_[0].endswith("(fp-tol)") or d_[0] in ("fp-tol", "control flow"):
                             cmp_.last_kind = None   # an fp judgement replaced the compared observable
@@ -8574,7 +8582,7 @@ def _test_function(sid, va, opts, log=print):
                             d2 = cmp_.compare(a, b, t)
                             if d2 and fpt is not None:
                                 kind_, d2_ = fpt.judge(a, b, inp, t)
-                                d2 = d2_ if kind_ == "real" else None
+                                d2 = d2 if kind_ == "inconclusive" else d2_ if kind_ == "real" else None
                         finally:
                             cmp_.uninit_copy = {}
                             cmp_.uninit_args = None
