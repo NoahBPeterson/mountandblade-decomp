@@ -117,14 +117,13 @@ bool PolyMesh::combine()
     bool eo;
     bool twice;
     int p[2];
-    unsigned i;
     count = 0;
     ek = false;
     eo = false;
     twice = false;
     sel = -1;
     if (mode == 0) {
-        for (i = 0; i < verts.size(); i++) {
+        for (unsigned i = 0; i < verts.size(); i++) {
             if (verts[i].flag) {
                 if (count < 2)
                     p[count] = i;
@@ -132,7 +131,7 @@ bool PolyMesh::combine()
             }
         }
     } else {
-        for (i = 0; i < edges.size(); i++) {
+        for (unsigned i = 0; i < edges.size(); i++) {
             if (edges[i].flag) {
                 if (count < 2) {
                     p[0] = edges[i].v0;
@@ -151,7 +150,7 @@ bool PolyMesh::combine()
         pk = true;
     else if (o == cur)
         po = true;
-    for (i = 0; i < edges.size(); i++) {
+    for (unsigned i = 0; i < edges.size(); i++) {
         int hits = 0;
         if (edges[i].v0 == p[0] || edges[i].v1 == p[0]) {
             hits = 1;
@@ -185,7 +184,7 @@ bool PolyMesh::combine()
         } else if (!pk) {
             verts[p[0]].pos = (verts[p[0]].pos + verts[o].pos) * HALF;
         }
-        for (i = 0; i < edges.size(); i++) {
+        for (unsigned i = 0; i < edges.size(); i++) {
             if (edges[i].v0 == o) {
                 if ((int)i != sel)
                     edges[i].v0 = p[0];
@@ -193,7 +192,7 @@ bool PolyMesh::combine()
                 edges[i].v1 = p[0];
             }
         }
-        for (i = 0; i < faces.size(); i++) {
+        for (unsigned i = 0; i < faces.size(); i++) {
             int j;
             for (j = 0; j < faces[i].n; j++) {
                 if (faces[i].vid[j] == o)
@@ -226,13 +225,13 @@ bool PolyMesh::combine()
         } else if (!pk) {
             verts[p[0]].pos = (verts[p[0]].pos + verts[o].pos) * HALF;
         }
-        for (i = 0; i < edges.size(); i++) {
+        for (unsigned i = 0; i < edges.size(); i++) {
             if (edges[i].v0 == o)
                 edges[i].v0 = p[0];
             else if (edges[i].v1 == o)
                 edges[i].v1 = p[0];
         }
-        for (i = 0; i < faces.size(); i++) {
+        for (unsigned i = 0; i < faces.size(); i++) {
             for (int j = 0; j < faces[i].n; j++) {
                 if (faces[i].vid[j] == o)
                     faces[i].vid[j] = p[0];
@@ -247,7 +246,7 @@ again:
         for (b = a + 1; b < edges.size(); b++) {
             if ((edges[a].v0 == edges[b].v0 || edges[a].v0 == edges[b].v1) &&
                 (edges[a].v1 == edges[b].v0 || edges[a].v1 == edges[b].v1)) {
-                for (i = 0; i < faces.size(); i++) {
+                for (unsigned i = 0; i < faces.size(); i++) {
                     for (int j = 0; j < faces[i].n; j++) {
                         if (faces[i].eid[j] == (int)b)
                             faces[i].eid[j] = a;
