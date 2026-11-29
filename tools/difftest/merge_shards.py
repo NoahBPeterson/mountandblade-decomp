@@ -11,6 +11,8 @@ fresh inputs from its own seed. Every part of the gate combines soundly across t
     covered it; it counts as unreachable only when EVERY shard listed it as unreachable (with that shard's reason).
     One exception: an edge a shard run with --prove-dead proved dead is unreachable for the row (the proof is static),
     unless another shard covered it. The merged JSON lists those edges (edges.*.proven_dead).
+A shard K/N may be replaced by the shards of a finer N' that make it up ({K/N', K+N/N', ...}, N' a multiple of N):
+re-running one shard that its time limit cut short as two halves, without re-running the others.
 The verdict thresholds are equiv.py's: FAIL on any mismatch; UNSUPPORTED when valid < max(10, inputs // 20) or a
 shard is UNSUPPORTED for a reason other than a shortage of valid inputs / wall time; PASS when valid >= 200 and
 neither side misses an edge; WEAK otherwise. A -FP suffix on any shard carries over.
@@ -18,6 +20,25 @@ neither side misses an edge; WEAK otherwise. A -FP suffix on any shard carries o
 import json, sys
 
 MIN_VALID = 200
+
+
+def partition_ok(tags):
+    """The shards cover every saved input exactly once. A shard K/N replays the inputs whose name hash is K mod N
+    (equiv.shard_of), so a shard of a finer N' (a multiple of N) can stand in for part of one: K/N is the same set
+    as {K/N', K+N/N', ...}. Check every residue mod the least common multiple is taken by exactly one shard."""
+    from math import gcd
+    try:
+        ks = [tuple(int(x) for x in t.split("/")) for t in tags]
+    except ValueError:
+        return False
+    if not ks or any(not (0 <= k < n) for k, n in ks):
+        return False
+    lcm = 1
+    for _k, n in ks:
+        lcm = lcm * n // gcd(lcm, n)
+    if lcm > 100000:
+        return False
+    return all(sum(1 for k, n in ks if r % n == k) == 1 for r in range(lcm))
 
 
 def load(p):
@@ -32,9 +53,7 @@ def main():
     names = {(d.get("slice"), d.get("va")) for d in shards}
     assert len(names) == 1, "shards of different rows: %s" % names
     tags = sorted(d.get("shard") or "?" for d in shards)
-    ns = {t.split("/")[-1] for t in tags}
-    assert len(ns) == 1 and len(tags) == int(ns.pop()) and len(set(tags)) == len(tags), \
-        "need exactly one result per shard K/N, got %s" % tags
+    assert partition_ok(tags), "need exactly one result per shard K/N, got %s" % tags
 
     valid = sum(d.get("valid", 0) for d in shards)
     ran = sum(d.get("inputs", 0) for d in shards)
