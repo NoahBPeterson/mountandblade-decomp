@@ -5141,7 +5141,10 @@ class Runner:
             self.call_taint_fn = lambda esp: frozenset(k for k in range(8) if src_taint(esp + 4 * k, 4))
         self.last_call_uninit = None
         try:
-            self.run_side(side, inp)
+            st_ = self.run_side(side, inp)["status"]
+            # a taint run the row's time limit cut (Runner.hard_deadline) knows only part of the run: the caller must not
+            # judge with it (an input at a shard's end was a FAIL: the excusing taint was never reached)
+            self.taint_cut = self.__dict__.get("taint_cut", False) or (st_[0] == "wall" and not getattr(getattr(self, "opts", None), "run_seconds", 0))
         finally:
             self.call_taint_fn = None
             for h in hs:
@@ -8583,8 +8586,15 @@ def _test_function(sid, va, opts, log=print):
                     # the original may have copied an uninitialised local there (or passed one by value to a callee):
                     # re-compare without those dwords
                     # (the original's run of this input is re-done once with copy taint; see uninit_copies)
+                    runner.taint_cut = False
                     u = runner.uninit_both(inp)
                     cu = runner.last_call_uninit
+                    if runner.taint_cut:
+                        # the taint runs were cut by the time limit: the input is unfinished, not a difference
+                        discarded["time-limit-cut"] = discarded.get("time-limit-cut", 0) + 1
+                        out["stopped_early"] = "time limit %ds after %d inputs (the last input's taint run was cut)" % (
+                            opts.time_limit, i)
+                        break
                     if u or (cu and any(cu)):
                         cmp_.uninit_copy = u
                         cmp_.uninit_args = cu
