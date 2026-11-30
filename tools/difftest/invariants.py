@@ -452,6 +452,124 @@ def hint(spec):
     return apply
 
 
+_LOC = re.compile(r"(this|arg(\d+))((?:\[(?:0x)?[0-9a-fA-F]+\])*)")
+
+
+def _parse_loc(txt):
+    m = _LOC.fullmatch(txt.strip())
+    if not m:
+        raise ValueError("--rel: bad location %r (this | argN, then [OFF] pointer steps)" % txt)
+    steps = [int(x, 16) for x in re.findall(r"\[(?:0x)?([0-9a-fA-F]+)\]", m.group(3))]
+    return ("this", None, steps) if m.group(1) == "this" else ("arg", int(m.group(2)), steps)
+
+
+def _loc_addr(loc, gen, inp):
+    """(base value, final address) of a parsed location: the root's value (ecx / stack argument), each [OFF] step but the
+    last follows a pointer, the last names the dword. -> (value of the root, None) when there are no steps; None when a
+    pointer on the way is not an input-defined dword."""
+    kind, n, steps = loc
+    v = inp.regs.get("ecx", 0) if kind == "this" else (inp.args[n] if n < len(inp.args) else None)
+    if v is None:
+        return None
+    if not steps:
+        return v, None
+    for off in steps[:-1]:
+        v = _dword(gen, inp, (v + off) & 0xFFFFFFFF)
+        if v is None:
+            return None
+    return v, (v + steps[-1]) & 0xFFFFFFFF
+
+
+def _loc_read(loc, gen, inp, k=0):
+    """The dword k of a location's value, or None."""
+    r = _loc_addr(loc, gen, inp)
+    if r is None:
+        return None
+    if r[1] is None:
+        return r[0] if k == 0 else _dword(gen, inp, (r[0] + 4 * k) & 0xFFFFFFFF)
+    return _dword(gen, inp, (r[1] + 4 * k) & 0xFFFFFFFF)
+
+
+def _loc_write(loc, gen, inp, v, k=0):
+    r = _loc_addr(loc, gen, inp)
+    if r is None:
+        return False
+    if r[1] is None:
+        if loc[0] == "arg" and k == 0:
+            inp.args[loc[1]] = v & 0xFFFFFFFF
+            return True
+        return False
+    a = (r[1] + 4 * k) & 0xFFFFFFFF
+    if a & 3 or a < 0x10000:                 # unaligned, or through a NULL pointer: nothing to write
+        return False
+    if POOL_BASE <= a < POOL_BASE + NSLOTS * SLOT:
+        inp.pool_over[a] = v & 0xFFFFFFFF
+    else:
+        inp.overrides[a] = v & 0xFFFFFFFF
+    return True
+
+
+def rel_hint(spec):
+    """--rel "LHS=RHS[|RHS2...][*N][;LHS2=RHS2...][@P]": a relational soft pin. In a share P (default 0.5) of freshly generated inputs the
+    location LHS is made EQUAL to one of the RHS alternatives; nothing is discarded. For the facts a random draw never
+    produces: a string argument equal to a table key, `contact.p == local.o` (r = 0), a normal parallel to an axis, a
+    pointer that must alias another.
+      location  this | argN, then pointer steps [OFF] (hex): `this[0x10][0x4]` is the dword at [[this+0x10]+4];
+                `arg0` is the stack argument itself; `arg1[0]` the dword its pointer points at
+      RHS       a location (+HEX / -HEX added to its value), or #HEX[,HEX,..] (constant dwords: `#3dcccccd,3e4ccccd,3f333333*3`)
+      *N        the value is N consecutive dwords (a vector3: *3, an rgl::string header: *4)
+      ;         several statements in one --rel hold together (one draw of P for all): a vector made empty AND its element set
+    Evaluated on the objects the typed build / soup already hold, so it runs after them (and after the other hints);
+    a location the input does not define (unmapped pointer, image memory) leaves the input as it was."""
+    body, _, prob = spec.partition("@")
+    p = float(prob) if prob else 0.5
+    stmts = []
+    for part in body.split(";"):                    # "A=B;C=D": every statement holds together, one draw for all
+        lhs_t, eq, rhs_t = part.partition("=")
+        if not eq:
+            raise ValueError("--rel %r: need LHS=RHS" % spec)
+        nm = re.search(r"\*(\d+)$", rhs_t.strip())
+        count = int(nm.group(1)) if nm else 1
+        if nm:
+            rhs_t = rhs_t.strip()[:nm.start()]
+        lhs = _parse_loc(lhs_t)
+        alts = []
+        for a in rhs_t.split("|"):
+            a = a.strip()
+            if a.startswith("#"):
+                alts.append(("const", [int(x, 16) for x in a[1:].split(",")], 0))     # #HEX or #HEX,HEX,HEX (one dword each)
+                continue
+            d = 0
+            m = re.fullmatch(r"(.*?)\s*([+-])\s*(?:0x)?([0-9a-fA-F]+)", a)
+            if m and not a.endswith("]"):
+                a, d = m.group(1), int(m.group(3), 16) * (1 if m.group(2) == "+" else -1)
+            alts.append(("loc", _parse_loc(a), d))
+        stmts.append((lhs, alts, count))
+
+    def apply(gen, inp, rng):
+        if rng.random() >= p:
+            return
+        todo = []
+        for lhs, alts, count in stmts:              # evaluate every RHS on the input as it is, then write
+            alt = rng.choice(alts)
+            vals = []
+            for k in range(count):
+                if alt[0] == "const":
+                    vals.append(alt[1][k % len(alt[1])])
+                    continue
+                v = _loc_read(alt[1], gen, inp, k)
+                if v is None:
+                    return
+                vals.append((v + (alt[2] if k == 0 else 0)) & 0xFFFFFFFF)
+            todo.append((lhs, vals))
+        for lhs, vals in todo:
+            for k, v in enumerate(vals):
+                if not _loc_write(lhs, gen, inp, v, k):
+                    return
+    apply.spec, apply.off = spec, -1
+    return apply
+
+
 def specs_for(sid, va, enabled=True):
     """Invariants for one row; empty when disabled, when the row declares none, or when the module's
     declaration the capacity came from is missing."""
@@ -495,6 +613,11 @@ def enforce(invs, gen, inp, rng):
         if not bad:
             continue
         for addr, val in _repairs(inv, bad, gen, inp, rng):
+            if addr < 0:                    # a negative "address" is a stack argument: -(index + 1)
+                if -addr - 1 < len(inp.args):
+                    inp.args[-addr - 1] = val & 0xFFFFFFFF
+                    fixed += 1
+                continue
             inp.pool_over[addr] = val & 0xFFFFFFFF
             fixed += 1
         if fixed:               # one field per pass is enough: re-check on the next input, keep this cheap
