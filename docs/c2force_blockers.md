@@ -280,3 +280,47 @@ Globregs); 0x4f66e0's k0 premise was stale (zero already in ebx); new `unspill F
 
 Note on rows still in the table whose status text changed: 0x4cf100 and 0x4b7e50 changed verdict (UNSUPPORTED -> WEAK, PASS-FP -> WEAK-FP); 0x427590 UNSUPPORTED -> WEAK (170 valid inputs, 0 mismatches), 0x4fe1e0 WEAK; the six funclet rows 0x41a861 / 0x41a916 / 0x44608f / 0x44614e / 0x49b37d / 0x4fe393 (symbol-less) are COMDAT-DIFFERS or unverdicted because their parent is not exact.
 
+
+## Lane F18 (2026-11-30): the category-e and category-g rows with c2scope cd36099 (flow directives, `hold`, constants by value)
+
+One row reached FORCED-MATCH: **0x52ba10 MissionBlocker::update_ui** (17 `scratch` lines, RegAssign rotation picks only: no
+register, slot, order or flow line; match/c2force/0052ba10.c2force; the row's old note "block order" is stale). The other 28
+rows were each run through `c2force_derive.py --derive swap,reg,slot,colour,scratch,flow,order,fpreg,spill` (the new
+`--derive KINDS` option; round 1 uses KINDS, later rounds `scratch,flow,order`), then the forced object's real instruction
+differences were read with a normalized diff (cmpdis + insdiff.norm). Aligned bdiff/rdiff, unforced -> best forced (c2force's
+figures; the `flow` kind found a kept flip on 0x494e40 `headmerge L35 off` only):
+
+| row | unforced -> best | what is left (not a post-allocation choice unless said) |
+|---|---|---|
+| 0x4ef7d0 | 6/5 -> 6/5 | nothing derived; 29 flow sites, 0 flips. ONE instruction: ours re-tests `cmp edi,esi` where the original's `jl` reuses the flags of the first compare (pre-allocation compare CSE across the colour arms) |
+| 0x5063e0 | 19/2 -> 19/2 | nothing derived. The `mov ecx,[g_game]` reload before the `add ecx,0xf8` call is missing (g_game web not split), and the vtable-load scratch rotation after it is that one pick shifted; 24 of 38 flow flips tried, none helps |
+| 0x4fc820 | 14/6 -> 10/5 | `order r13 1<2<3<4<5`. Left: the original copies the join's `lea eax,[eax+eax*2]; mov [esp+0x1c],eax` into the `xor eax,eax` arm (FgEarlyTailDup, before allocation); `codemotion L95 on` (size 21, limit 20) copies the whole 21-byte join instead: 56 |
+| 0x4918d0 | 38/39 -> 37/18 | induction base +0xa8 vs +0xb0, `push ebp` after the early exit, the early exit's own epilogue (`codemotion L45 off` and every ftail/headmerge flip worse) |
+| 0x464f10 | 14/11 -> 9/7 | the folded `test ebx,ebx; jl` (range analysis) |
+| 0x502920 | 45/7 -> 30/8 | `spill count` already c2's choice; ours holds g_game in a register across the count block and reloads in the loop through a shared `mov eax,[G]; jmp`; the original does neither |
+| 0x4c25e0 | 51/5 -> 10/4 | `reg a#2 edx`, `t482 ecx`, `k-1 edx`, 4 scratch, 2 order; left: the `forced = true` byte store is above the `jne` in the original (`je L; mov byte [..],1; jmp M` in ours); every crossjump site returns 0, so `crossjump on` (not offered) is the nearest lever |
+| 0x492530 | 61/22 -> 31/19 | the copy loop (strength reduction: two induction pointers, no `test ecx,ecx; jle` pre-test: do-while) |
+| 0x4556d0 | 13/6 -> 12/5 | `or eax,-1` defined in the entry block in the original; its edx/eax swap follows. 4870 flow sites, 24 of 150 flips tried (round 2 > 1 h, stopped) |
+| 0x494e40 | 82/26 -> 31/11 | 11 lines incl. `headmerge L35 off`; left: the `mov [esp+N],edx` int-to-float spill hoisted above the `jne` (in each arm in the original), SIB order `[eax+ecx+0x50]`, `or ecx,-1` placement, `and eax,edx` order. `headmerge L19 off` renumbers the order regions (r46 then REFUSED) and un-hoists the `fild` the original has hoisted |
+| 0x479980 | 4/1 -> 4/1 | one memory edge: `cut:25>26 mem-true` (o.w store -> vtable load of `f`); schedwant: `unalias:25` / `cut:25>26` give the order. Source spellings tried (out->o.x..w stores): worse (93) |
+| 0x43bdb0 | 17/4 -> 2/1 | 2 order lines (regions 5, 30) all applied, no hold needed; ONE instruction left: the original's dead `fst [esp+0x3c]` after `fabs` (b = fabs(..)). realize.py keep:b: 5 constructs, none exact (keep-use 6 code bytes but no store; addrcall/dtor/volatile cost 30 to 534) |
+| 0x479e20 | 21/7 -> 11/4 | `reg t386 esi`, slot `$T133228 -96`, order r7; two instructions left: the `hi.y` store above the load of `r->shape` (mem edge 15>16). Spelling `hi.x = ..; hi.y = ..;`: 644 vs 664 bytes |
+| 0x4b7460 | 46/24 -> 42/23 | 3 order lines; left: ebp holds the constant 0 (k0 web) where the original has `mode` in ebp and `test eax,eax` / `mov [..],0`; `spill k0` is not reached (below) |
+| 0x4832b0 | 60/41 -> 57/40 | the `operator new` call is a barrier: the original calls new first, then computes the capsule floats |
+| 0x49b630 | 49/39 -> 37/20 | frame 0x38 vs 0x24 (20 more bytes of elements), the early exit's block order; the derived slot/corder lines refused or worse |
+| 0x4552c0 | 80/45 -> 42/36 | range analysis (second `local_id >= 0` test dropped), load fold |
+| 0x5179f0 | 99/53 -> 55/46 | `headmerge L34 off`; the 22-instruction tail duplicate and the load folds |
+| 0x51a420 | 108/58 -> 23/17 | 4 reg, `corder _pt$ < _pos$`; left: frame 0x48 vs 0x3c (`cjoin _pt$ _pos$` refused conflict: the call `project(&pt,&pos)` has both live) and the 16-byte `pos` copy's load/store interleave (the derived orders are worse) |
+| 0x471040 | 115/84 -> 114/89 | x87 accumulators consumed before the branch; frame 0x28 vs 0x2c |
+| 0x48eb50 | 122/79 -> 80/38 | the separate `bool` carried through the first scan (`xor bl,bl .. test bl,bl`) |
+| 0x49f7c0 | 207/112 -> 137/99 | `inc dword [eax]` fusion, frame, duplicated epilogue |
+| 0x514d40 | 303/121 -> 125/104 (round 1) | the g_game live-range / reload |
+| 0x518d70 | 238/152 -> 243/154 | the per-branch inner loop body (FgEarlyTailDup) |
+| 0x42b080 | 285/162 -> 243/149 | jump threading of the nt chain; `csplit _amb$` |
+| 0x503ed0 | 443/127 -> 257/59 | g_game web split |
+| 0x44c210 | 473/135 -> 358/124 | null arm threading; `csplit tv1944` |
+| 0x4ef9f0 | 942/440 -> 549/382 | per-page tail merges with different registers |
+
+Missing directives (sent to c2scope): `crossjump on` / `headmerge on` (0x4c25e0, 0x494e40), a pre-allocation tail duplication
+(FgEarlyTailDup, 0x4fc820, 0x518d70), a way to keep a constant out of a register (`spill k0`: `not reached: no web named k0 went
+through SpillObvious`, 0x4b7460), cutting a memory edge (0x479980, 0x479e20), keeping a dead store (0x43bdb0).

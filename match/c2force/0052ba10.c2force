@@ -1,0 +1,20 @@
+# c2force directives (../vs2005-cpp docs/c2/c2force.md), cl 13.10.3052: ?update_ui@MissionBlocker@@QAEXXZ 0x52ba10.
+# A build forced with them is never a match (docs/matching.md "c2force-equivalent"); check: tools/matching/c2force_chk.py --filter 0052ba10
+# MissionBlocker::update_ui: 17 scratch picks (RegAssign rotation) only; no register, slot, order or flow directive is needed (F18, the derive with every kind)
+scratch ?update_ui@MissionBlocker@@QAEXXZ t285 eax
+scratch ?update_ui@MissionBlocker@@QAEXXZ t327 ecx
+scratch ?update_ui@MissionBlocker@@QAEXXZ t284 edx
+scratch ?update_ui@MissionBlocker@@QAEXXZ t328 eax
+scratch ?update_ui@MissionBlocker@@QAEXXZ t283 ecx
+scratch ?update_ui@MissionBlocker@@QAEXXZ t329 edx
+scratch ?update_ui@MissionBlocker@@QAEXXZ t281 eax
+scratch ?update_ui@MissionBlocker@@QAEXXZ t330 ecx
+scratch ?update_ui@MissionBlocker@@QAEXXZ t280 edx
+scratch ?update_ui@MissionBlocker@@QAEXXZ t331 eax
+scratch ?update_ui@MissionBlocker@@QAEXXZ t308 ecx
+scratch ?update_ui@MissionBlocker@@QAEXXZ t307 edx
+scratch ?update_ui@MissionBlocker@@QAEXXZ t306 eax
+scratch ?update_ui@MissionBlocker@@QAEXXZ t296 ecx
+scratch ?update_ui@MissionBlocker@@QAEXXZ t295 edx
+scratch ?update_ui@MissionBlocker@@QAEXXZ t294 eax
+scratch ?update_ui@MissionBlocker@@QAEXXZ t291 ecx

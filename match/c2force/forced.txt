@@ -20,3 +20,4 @@
 ../src/game/agent/agent_logic.cpp  ?aim_point_and_dir@Agent@@QAEXPAUvector4@rgl@@0@Z  0043f560  /O2 /MT /Gy /TP
 ../src/game/campaign/game_data_party_quest.cpp  ?add_wind_effect@Mission@@QAEXMM@Z  004952f0  /O2 /MT /Gy /TP
 ../src/engine/resource/resource_manager.cpp  ?_Insert_n@?$vector@Uvec_array@@V?$allocator@Uvec_array@@@std@@@std@@IAEXViterator@12@IABUvec_array@@@Z  0041a6b0  /O2 /MT /Gy /TP
+../src/game/mission/mission_hud_and_orders.cpp  ?update_ui@MissionBlocker@@QAEXXZ  0052ba10  /O2 /MT /Gy /TP
