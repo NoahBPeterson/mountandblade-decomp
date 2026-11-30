@@ -1,0 +1,4 @@
+# c2force directives (../vs2005-cpp docs/c2/c2force.md), cl 13.10.3052: ?set_rect@gui_manager@@QAEXPBM0@Z 0x4dc350.
+# A build forced with them is never a match (docs/matching.md "c2force-equivalent"); check: tools/matching/c2force_chk.py --filter 004dc350
+# set_rect: epilogue pops issued between the four corner stores
+order ?set_rect@gui_manager@@QAEXPBM0@Z 2 1 < 2 < 6 < 3 < 4 < 5 < 7 < 8 < 9 < 10 < 11 < 12 < 13 < 17 < 14 < 15 < 18 < 19 < 16
