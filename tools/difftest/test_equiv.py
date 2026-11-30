@@ -1475,7 +1475,7 @@ def test_native_hooks_give_identical_row_results():
     write/read tracking (fstore, huge/denormal inputs)."""
     a, b = _both_paths(lambda: _strip_seconds(frozen_row(
         FROZEN_OBJ, "obj_tbl", 0x499050, "src/game/world_data/obj_tbl.cpp",
-        "--inputs", "120", "--fp-tol", "--typed-share", "0", "--time-limit", "3000")))
+        "--inputs", "200", "--fp-tol", "--typed-share", "0", "--time-limit", "3000")))   # 120 before the forced-result candidates grew (their draws moved the stream)
     assert a == b
     assert a["tolerated"].get("uninit-copy"), a["tolerated"]
     path = cfg_xf_mutant("y", "assoc_native", reassociate=True)
@@ -1742,3 +1742,177 @@ def test_a_run_cut_by_the_time_limit_is_not_a_difference(monkeypatch):
     monkeypatch.setattr(equiv.Runner, "run_side", run_side)
     r = _row("party_map", 0x4b25c0, "src/game/party/party_map.cpp", "--inputs", "30")
     assert r["verdict"] != "FAIL" and r.get("stopped_early") and r["discarded"].get("time-limit-cut") == 1, r
+
+
+# ---------------------------------------------------------------------- forced callee results: candidate shapes and values
+
+def _consumers(code_hex):
+    """force_consumers of the result of the call that opens `code_hex` (a call rel32 to 0x2000, then the code after it)."""
+    code = bytes.fromhex(code_hex)
+    insns = {i.address: i for i in equiv._md.disasm(code, 0x1000)}
+    order = sorted(insns)
+    assert insns[order[0]].id == capstone.x86_const.X86_INS_CALL
+    return [(k, imm, sg) for k, imm, sg, _a in equiv.force_consumers(order, insns, 0)]
+
+
+CALL = "e8fb0f0000"        # call 0x2000 (from 0x1000)
+
+
+def test_force_consumers_direct_tests():
+    assert _consumers(CALL + "84c0" + "7405") == [("bool", 0, False)]                 # call; test al,al; je
+    assert _consumers(CALL + "85c0" + "7405") == [("zero", 0, False)]                 # test eax,eax; je (NULL / zero)
+    assert _consumers(CALL + "85c0" + "7c05") == [("zero", 0, True)]                  # test eax,eax; jl (HRESULT / negative)
+    assert _consumers(CALL + "83f803" + "7505") == [("cmp", 3, False)]                # cmp eax,3; jne
+    assert _consumers(CALL + "83f8ff" + "7f05") == [("cmp", 0xFFFFFFFF, True)]        # cmp eax,-1; jg
+    assert _consumers(CALL + "a801" + "7405") == [("mask", 1, False)]                 # test al,1; je
+
+
+def test_force_consumers_follow_eax_through_copies_and_calls():
+    # call f; mov esi,eax; call g; test esi,esi; je: the copy survives the second call (callee-saved), eax does not
+    assert _consumers(CALL + "8bf0" + "e8f60f0000" + "85f6" + "7405") == [("zero", 0, False)]
+    # the same through eax alone: the second call clobbers it, nothing tests f's result
+    assert _consumers(CALL + "e8fb0f0000" + "85c0" + "7405") == []
+    # call f; mov ecx,eax; test ecx,ecx: ecx copy before any call
+    assert _consumers(CALL + "8bc8" + "85c9" + "7405") == [("zero", 0, False)]
+    # the result overwritten before any use is no candidate
+    assert _consumers(CALL + "33c0" + "85c0" + "7405") == []
+    # cmp with a register / memory operand: the other side is unknown
+    assert _consumers(CALL + "3bc7" + "7c05") == [("cmpvar", 0, True)]                # cmp eax,edi; jl
+    # a pointer: the result is read through
+    assert _consumers(CALL + "8b4804") == [("deref", 0, False)]                       # mov ecx,[eax+4]
+    assert _consumers(CALL + "8bf0" + "8b4e08") == [("deref", 0, False)]              # mov esi,eax; mov ecx,[esi+8]
+    # an unconditional jump to a join inside the function is followed (call f; jmp join; ...; join: test eax,eax)
+    assert _consumers(CALL + "eb02" + "9090" + "85c0" + "7405") == [("zero", 0, False)]
+    # a jump out of the function (or a return) ends the walk
+    assert _consumers(CALL + "eb7f" + "85c0" + "7405") == []
+    assert _consumers(CALL + "c3" + "85c0" + "7405") == []
+
+
+def test_force_values_reach_both_sides_of_the_compare():
+    f = equiv.force_values
+    assert f([("bool", 0, False, 0)]) == [0, 1]                                    # a predicate: only 0 / 1
+    assert f([("zero", 0, False, 0)]) == [0, 1, equiv.FORCE_POOL]                  # a pointer test: and a pool object
+    v = f([("zero", 0, True, 0)])
+    assert 0xFFFFFFFF in v and equiv.FAIL_HRESULT in v and equiv.FORCE_POOL in v   # sign test: -1, a failure HRESULT
+    assert {2, 3, 4} <= set(f([("cmp", 3, False, 0)]))                             # cmp eax,3: 3 and its neighbours
+    assert equiv.FORCE_POOL in f([("deref", 0, False, 0)])
+    assert f([("cmpvar", 0, False, 0)]) == [0, 1]                                  # against a variable: no new value
+
+
+def test_draw_force_value_draws_every_value_and_never_the_current_one():
+    import random
+    vals = equiv.force_values([("zero", 0, True, 0), ("cmp", 3, False, 0)])
+    seen = set()
+    for k in range(600):
+        v = equiv.draw_force_value(vals, random.Random(k))
+        seen.add(v)
+        if v >= M.POOL_BASE and v < M.POOL_BASE + M.POOL_SIZE:
+            assert (v - M.POOL_BASE) % M.SLOT == 0           # a pool object's address
+    assert {0, 1, 0xFFFFFFFF, equiv.FAIL_HRESULT, 3, 2, 4} <= seen
+    assert any(M.POOL_BASE <= v < M.POOL_BASE + M.POOL_SIZE for v in seen)
+    for k in range(200):
+        cur = random.Random(k).choice(sorted(seen))
+        assert equiv.draw_force_value(vals, random.Random(k + 1000), cur) != cur
+    # no value list (or the bare predicate list): the old 0 / 1 behaviour, flipping the current one
+    assert {equiv.draw_force_value(None, random.Random(k)) for k in range(40)} == {0, 1}
+    assert equiv.draw_force_value([0, 1], random.Random(1), 1) == 0
+
+
+def test_pick_fake_mode_is_a_pure_function_of_the_input():
+    """The mode is drawn from the input's own content, never from the generator's stream: a row without fake calls generates
+    the same inputs as before (rigid_body 0x4260a0 PASSes on one lucky stream; one extra rng draw in fresh() lost its edge)."""
+    import random
+    pm = equiv.pick_fake_mode
+    assert pm(("fresh", 7), 0.15, 1) == pm(("fresh", 7), 0.15, 1)
+    modes = [pm(("fresh", k), 0.15, 1) for k in range(2000)]
+    got = [m for m in modes if m is not None]
+    assert 0.10 < len(got) / 2000 < 0.20 and set(got) == set(range(1, 8)), (len(got), set(got))
+    assert {m for m in (pm(("mutant", k), 0.5) for k in range(400)) if m is not None} == set(range(8))
+    rng = random.Random(5)
+    before = rng.getstate()
+    pm(("x", 1), 0.5)
+    assert rng.getstate() == before
+
+
+def test_fake_mode_answers():
+    r = equiv.fake_mode_result
+    assert r(7, 123, True, 0) == 7 and r(7, 123, False, 0) == 7                       # no mode: the default answer
+    assert r(0, 123, True, 1) == 1 and r(0, 123, True, 2) == 0                        # a tested predicate says TRUE (bit 0)
+    outs = {r(5, h << 4, False, 2) for h in range(3)}
+    assert outs == {equiv.FAIL_HRESULT, 0xFFFFFFFF, 0}                                # failure: E_FAIL / -1 / FALSE
+    assert {r(5, h << 4, False, 2, (0x8007001E,)) for h in range(4)} == {equiv.FAIL_HRESULT, 0xFFFFFFFF, 0, 0x8007001E}
+    assert r(5, 99, False, 4) == 0 and r(5, 99, False, 1) == 5                        # NULL; bit 0 leaves a non-predicate alone
+
+
+def test_forced_candidates_include_the_far_consumer_and_values_reach_the_runner():
+    """The candidate rule follows eax past the next instruction: real rows whose callee result is copied before the test
+    now offer the callee, with the values its uses call for (Runner.force_vals), and a compare through a register copy
+    is a steer site (Runner.force_site)."""
+    import random
+    import steer as ST
+    src = os.path.join(ROOT, "src", "game", "party", "party_map.cpp")
+    o = equiv.parse_args(["party_map", "4b6180", "--src", src, "--no-regress"])
+    t = equiv.prepare("party_map", 0x4b6180, None, lambda *a, **k: None, src)
+    assert not t.verdict, t.reason
+    r = equiv.Runner(t, o)
+    try:
+        assert len(r.forced_cands) >= 2 and set(r.force_vals) == set(r.forced_cands)
+        assert all(r.force_vals[c][:2] == [0, 1] for c in r.forced_cands)
+        assert any(equiv.FORCE_POOL in v for v in r.force_vals.values())              # a pointer result: a pool object too
+        assert r.force_site and set(r.force_site.values()) <= set(r.forced_cands)
+        assert r.gen.force_vals == r.force_vals and r.gen.force_site == r.force_site
+        inp = r.gen.fresh(random.Random(2))
+        vals = set()
+        for k in range(300):
+            m = r.gen.mutate(inp, random.Random(k), [inp])
+            vals |= set(m.forced.values())
+        assert any(M.POOL_BASE <= v < M.POOL_BASE + M.POOL_SIZE for v in vals) and len(vals - {0, 1}) >= 1
+        # steering offers the values at a site reached through a copy
+        st = ST.Steer(r, r.gen, o)
+        jcc = next((j for j, c in r.orig.cfg.cmp_before.items() if c.address in r.force_site and
+                    len(r.force_vals[r.force_site[c.address]]) > 2), None)
+        assert jcc is not None
+        c = st._forced_candidates(r.orig, jcc, inp)
+        assert 2 <= len({x.forced[r.force_site[r.orig.cfg.cmp_before[jcc].address]] for x in c}) == len(c) <= 5   # capped: redqueen keeps its queue
+    finally:
+        r.close()
+
+
+def test_a_callee_returning_this_is_never_a_forced_result_candidate():
+    """CD3DEnumeration::Enumerate 0x404140: `p = new List; m_list = p ? List::List(p, 1, 0) : 0` calls the constructor 0x407a70
+    (`mov eax, ecx` ... `ret 8`) and stores its RESULT; the original keeps eax, ours the pointer in a register, so a forced 0
+    there made the builds differ on a state no run reaches (a harness FAIL). Constructors / `return this` methods are not
+    candidates; the operator new and the real predicates still are."""
+    src = os.path.join(ROOT, "src", "platform", "dxframework", "d3denumeration.cpp")
+    o = equiv.parse_args(["d3denumeration", "404140", "--src", src, "--no-regress"])
+    t = equiv.prepare("d3denumeration", 0x404140, None, lambda *a, **k: None, src)
+    assert not t.verdict, t.reason
+    r = equiv.Runner(t, o)
+    try:
+        assert r.returns_this(0x407a70) and not r.returns_this(0x53545e)
+        assert 0x407a70 not in r.forced_cands and 0x53545e in r.forced_cands
+        assert all(v == [0, 1] or v[:2] == [0, 1] for v in r.force_vals.values())
+    finally:
+        r.close()
+
+
+def test_stubbed_callee_results_can_be_forced():
+    """--stub-callees rows (CampaignScreen::frame_update 0x514d40: 12 `call f; test al, al` chains) stub every direct callee, which
+    used to make them non-candidates: the stub answers a pool object or a small int chosen by hash, never NULL. A stubbed
+    callee whose result the row uses is now a candidate and the stub returns Input.forced's value (_stub_result)."""
+    src = os.path.join(ROOT, "src", "game", "mission", "mission_context.cpp")
+    o = equiv.parse_args(["mission_context", "514d40", "--src", src, "--no-regress", "--typed-share", "0.9", "--stub-callees"])
+    t = equiv.prepare("mission_context", 0x514d40, None, lambda *a, **k: None, src)
+    assert not t.verdict, t.reason
+    r = equiv.Runner(t, o)
+    try:
+        stubbed = [c for c in r.forced_cands if c in r.stubbed]
+        assert stubbed, r.forced_cands
+        c = stubbed[0]
+        assert c in r.force_vals
+        r.cur_forced = {c: 0}
+        assert r._stub_result(c, 5) == 0
+        r.cur_forced = {c: 0xFFFFFFFF}
+        assert r._stub_result(c, 5) == 0xFFFFFFFF
+    finally:
+        r.close()
