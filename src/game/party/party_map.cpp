@@ -2006,10 +2006,9 @@ float __cdecl march_time(Party* self)
                     int u = t->inv[k].item;
                     if (u < 0)
                         continue;
-                    ItemKind* ur = &units[u];
-                    if ((ur->type_flags & 0xff) == 0xb)
-                        base_power = base_power + ur->weight;
-                    else if ((ur->type_flags & 0xff) == 1)
+                    if ((units[u].type_flags & 0xff) == 0xb)     // both tests as expressions on units[u]: the address fold (0x5181c0)
+                        base_power = base_power + units[u].weight;
+                    else if ((units[u].type_flags & 0xff) == 1)
                         kind1 = kind1 + 1;
                 }
             }
