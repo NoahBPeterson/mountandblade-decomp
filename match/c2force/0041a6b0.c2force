@@ -1,0 +1,14 @@
+# c2force directives (../vs2005-cpp docs/c2/c2force.md), cl 13.10.3052: ?_Insert_n@?$vector@Uvec_array@@V?$allocator@Uvec_array@@@std@@@std@@IAEXViterator@12@IABUvec_array@@@Z 0x41a6b0.
+# A build forced with them is never a match (docs/matching.md "c2force-equivalent"); check: tools/matching/c2force_chk.py --filter 0041a6b0
+# vec_array _Insert_n: _Newvec kept in memory (spill, not a register), its slot traded with _Ptr (sswap), 9 scratch picks
+scratch ?_Insert_n@?$vector@Uvec_array@@V?$allocator@Uvec_array@@@std@@@std@@IAEXViterator@12@IABUvec_array@@@Z t357 eax
+scratch ?_Insert_n@?$vector@Uvec_array@@V?$allocator@Uvec_array@@@std@@@std@@IAEXViterator@12@IABUvec_array@@@Z t249 eax
+scratch ?_Insert_n@?$vector@Uvec_array@@V?$allocator@Uvec_array@@@std@@@std@@IAEXViterator@12@IABUvec_array@@@Z t273 ecx
+scratch ?_Insert_n@?$vector@Uvec_array@@V?$allocator@Uvec_array@@@std@@@std@@IAEXViterator@12@IABUvec_array@@@Z t268 eax
+scratch ?_Insert_n@?$vector@Uvec_array@@V?$allocator@Uvec_array@@@std@@@std@@IAEXViterator@12@IABUvec_array@@@Z t193 ecx
+scratch ?_Insert_n@?$vector@Uvec_array@@V?$allocator@Uvec_array@@@std@@@std@@IAEXViterator@12@IABUvec_array@@@Z t356 eax
+scratch ?_Insert_n@?$vector@Uvec_array@@V?$allocator@Uvec_array@@@std@@@std@@IAEXViterator@12@IABUvec_array@@@Z t314 edx
+scratch ?_Insert_n@?$vector@Uvec_array@@V?$allocator@Uvec_array@@@std@@@std@@IAEXViterator@12@IABUvec_array@@@Z t94 esi
+scratch ?_Insert_n@?$vector@Uvec_array@@V?$allocator@Uvec_array@@@std@@@std@@IAEXViterator@12@IABUvec_array@@@Z t90 esi
+spill ?_Insert_n@?$vector@Uvec_array@@V?$allocator@Uvec_array@@@std@@@std@@IAEXViterator@12@IABUvec_array@@@Z _Newvec
+sswap ?_Insert_n@?$vector@Uvec_array@@V?$allocator@Uvec_array@@@std@@@std@@IAEXViterator@12@IABUvec_array@@@Z __Newvec$ __Ptr$
