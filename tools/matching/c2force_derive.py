@@ -123,6 +123,8 @@ def main():
     ap.add_argument("--func", help="the decorated name (default: the // @ marker's function, from chk.py's pairing)")
     ap.add_argument("--rounds", type=int, default=3)
     ap.add_argument("--directives")
+    ap.add_argument("--derive", metavar="KINDS", help="round 1's kinds (c2force --derive), e.g. "
+                    "swap,reg,slot,colour,scratch,flow,order,fpreg,spill; later rounds then derive scratch,flow,order")
     ap.add_argument("--land", metavar="WHY")
     ap.add_argument("--keep")
     ap.add_argument("-v", action="store_true")
@@ -147,9 +149,10 @@ def main():
         open(cur, "w").write("\n".join(directive_lines(a.directives)) + "\n")
         given = cur.replace(".c2force", ".in.c2force")
         open(given, "w").write(open(cur).read())
-        out, st = run(src, sym, va, os.path.join(keep, "k1"), dfile=given, write=cur, minimize=bool(a.land))
+        out, st = run(src, sym, va, os.path.join(keep, "k1"), dfile=given, write=cur, minimize=bool(a.land),
+                      derive=a.derive)
     else:
-        out, st = run(src, sym, va, os.path.join(keep, "k1"), write=cur, minimize=bool(a.land))
+        out, st = run(src, sym, va, os.path.join(keep, "k1"), write=cur, minimize=bool(a.land), derive=a.derive)
     print("round 1: %s  (%s)" % (show(st, out), ", ".join(re.findall(r"^# ((?:\d+ [\w ]+(?:, )?)+)$", out, re.M)) or
                                  "nothing derived"))
     print("\n".join(warnings(out)) or "", end="\n" if warnings(out) else "")
@@ -163,7 +166,7 @@ def main():
         inp = os.path.join(keep, "r%d.in.c2force" % n)
         open(inp, "w").write("\n".join(lines) + "\n")
         dst = os.path.join(keep, "r%d.c2force" % n)
-        out, st = run(src, sym, va, os.path.join(keep, "k%d" % n), dfile=inp, derive="scratch,order", write=dst)
+        out, st = run(src, sym, va, os.path.join(keep, "k%d" % n), dfile=inp, derive="scratch,flow,order" if a.derive and "flow" in a.derive else "scratch,order", write=dst)
         print("round %d: %s" % (n, show(st, out)))
         print("\n".join(warnings(out)) or "", end="\n" if warnings(out) else "")
         if a.v:
