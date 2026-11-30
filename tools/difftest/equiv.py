@@ -1297,6 +1297,19 @@ PROFILES = {
     "pointery": (("ptr", 60), ("zero", 20), ("small", 10), ("float", 5), ("dict", 5)),
     "smallint": (("ptr", 20), ("zero", 30), ("small", 40), ("float", 5), ("dict", 5)),
 }
+# --edge-int: negative and boundary integers (signed int stack arguments, typed signed int fields: zero / negative
+# dimensions and counts, a `test r,r; jl` on a stack argument)
+TYPED_EDGE_SCALE = 0.1    # share of int fields that take the one edge value of an input chosen with --edge-int (the others keep their shape)
+EDGE_INT = (-1, -2, -3, -4, -8, -16, -100, -1000, -0x10000, -0x80000000, 0, 0, 1)
+# --nan-edge: the unordered x87 arms (`fnstsw; test ah,5; jp`): quiet NaN of either sign, a signalling NaN, +/-Inf
+NAN_BITS = (0x7FC00000, 0x7FC00000, 0xFFC00000, 0x7F800001, 0x7F800000, 0xFF800000)
+def nan64(v):
+    """(hi, lo) dwords of the double with the same sign, quiet bit and payload as the float32 NaN / Inf bit pattern v."""
+    m = v & 0x7FFFFF                                    # 23 mantissa bits -> the top 23 of the 52
+    q = m << 29
+    return (v & 0x80000000) | 0x7FF00000 | (q >> 32), q & 0xFFFFFFFF
+
+
 SPECIAL_F = [0.0, -0.0, 1.0, -1.0, 0.5, 2.0, 1e-30, 1e30, float("inf"), float("-inf"), float("nan")]
 
 
@@ -1545,6 +1558,8 @@ class InputGen:
         self.typed_share = 0.0
         self.snap = None                            # SnapInputs (--snapshots), or None
         self.snap_share = 0.0
+        self.edge_int = 0.0                         # --edge-int: share of int draws taken from EDGE_INT
+        self.nan_edge = 0.0                         # --nan-edge: share of fresh inputs with one float set to NaN / Inf
 
     def fin(self, v):
         """Unless --nan: never produce a dword whose float32 reading is NaN/Inf (clears the top
@@ -1688,6 +1703,8 @@ class InputGen:
         if k in ("this", "ptr", "retptr"):
             return self.ptr(rng, hot, k)
         if k == "int":
+            if self.edge_int and rng.random() < self.edge_int:
+                return rng.choice(EDGE_INT) & 0xFFFFFFFF
             r = rng.random()
             if r < 0.4:
                 return rng.randrange(9)
@@ -1784,11 +1801,36 @@ class InputGen:
         if cands and rng.random() < FORCE_SHARE:
             tgt = rng.choice(cands)
             inp.forced[tgt] = draw_force_value(getattr(self, "force_vals", {}).get(tgt), rng)
+        if self.nan_edge and rng.random() < self.nan_edge:
+            self.apply_nan(inp, rng)
         for h in getattr(self, "hints", ()):            # --hint: soft pins, fresh inputs only
             h(self, inp, rng)
         if self.invs:
             INV.enforce(self.invs, self, inp, rng)      # keep the object's length field within its array
         return inp
+
+    def apply_nan(self, inp, rng):
+        """--nan-edge: set ONE float of the input to a NaN / Inf (a float stack argument, or a float / double field of a
+        typed object the input built): the unordered x87 arms need exactly one such operand, and every other float stays
+        finite, so the share of NaN inputs is --nan-edge and no more."""
+        locs = [("arg", i) for i, k in enumerate(self.t.stack_kinds) if k in ("float", "double_lo") and i < len(inp.args)]
+        if getattr(inp, "typed", 0) and self.typed is not None:
+            locs += [("mem", a, n) for a, n in self.typed.float_locs]
+        if not locs:
+            return
+        loc = rng.choice(locs)
+        v = rng.choice(NAN_BITS)
+        if loc[0] == "arg":
+            if self.t.stack_kinds[loc[1]] == "double_lo":       # a double: the high dword carries the exponent
+                inp.args[loc[1]], inp.args[loc[1] + 1] = nan64(v)[::-1]
+            else:
+                inp.args[loc[1]] = v
+        elif loc[2] == 8:
+            lo, hi = nan64(v)[::-1]
+            self.typed._wr(inp, loc[1], lo)
+            self.typed._wr(inp, loc[1] + 4, hi)
+        else:
+            self.typed._wr(inp, loc[1], v)
 
     def edit_forced(self, inp, rng):
         """Force, flip or release the result of one branch-feeding callee (Input.forced): fresh inputs draw it only
@@ -1882,6 +1924,7 @@ def align_triple(first, last, end, esz):
 TYPED_SEEDS = 4        # valid typed inputs kept as corpus seeds even when they reach no new edge
 TYPED_SHARE = 0.5      # share of fresh inputs whose `this` / pointer-to-class arguments are typed objects
 TYPED_DEPTH = 3        # nested object pointers followed (deeper ones stay soup)
+VEC_STATES = ("null", "empty", "empty_spare", "full", "spare")   # --vec-edge: begin == 0 / first == last != 0 / ... / size == capacity
 TYPED_OBJECTS = 48     # typed objects (incl. vector elements) per input
 _VT_NAMES = None
 
@@ -1940,6 +1983,10 @@ class TypedInputs:
         self.purecall = None
         self.known_vts = ()             # every vtable VA the repository names
         self.concrete_cache = {}
+        self.float_locs = []
+        self.edge_left = 0
+        self.iter_args = []             # stack dword indices of by-value iterators of the `this` vector
+        self.vec_edge = 0.0             # --vec-edge: share of vectors drawn from VEC_STATES
 
     @classmethod
     def setup(cls, t, ctx):
@@ -1963,6 +2010,7 @@ class TypedInputs:
             if p is not None and tt.is_class(p) and tt.sizeof(p):
                 this_cls = tt.strip(p)
         arg_cls = []
+        iter_args = []
         kinds = t.stack_kinds
         if getattr(t, "conv", None) != "fastcall":
             pos = 1 if kinds and kinds[0] == "retptr" else 0
@@ -1972,9 +2020,14 @@ class TypedInputs:
                 s = tt.scalar(a)
                 if s and s[0] == "ptr_class" and pos < len(kinds) and kinds[pos] in ("ptr", "unknown", "soup"):
                     arg_cls.append((pos, s[2]))
+                elif this_cls is not None and tt.sizeof(a) == 4 and pos < len(kinds) and \
+                        re.search(r"::(const_)?iterator$", tt.name(a) or "") and tt.name(this_cls).startswith("std::vector<"):
+                    # an iterator of the `this` vector passed by value (`_Insert_n(where, n, x)`, `erase(where)`)
+                    iter_args.append(pos)
                 pos += max(1, (tt.sizeof(a) + 3) // 4)
             if pos != len(kinds):
                 arg_cls = []                                # the CV argument list does not match the stack layout
+                iter_args = []
         res, coff = t.res, t.coff
         db, img, m = ctx["db"], ctx["img"], ctx["m"]
         # globals the function reads whose image value is zero (set at run time in the game: g_game, g_items,
@@ -2038,6 +2091,7 @@ class TypedInputs:
                 return b"\0" * n_
 
         ti_ = cls(tt, this_cls, arg_cls, vt_lookup, globs, image)
+        ti_.iter_args = iter_args
         ti_.purecall = db.lib.get("purecall")
         known = set(names.values())
         for nm_, vas in db.mangled.items():
@@ -2102,6 +2156,8 @@ class TypedInputs:
         """Write the typed objects of one fresh input into inp.pool_over. -> number of root objects typed."""
         self.gen, self.inp, self.rng = gen, inp, rng
         self.bytes = {}
+        self.float_locs = []            # (address, size) of every float / double field written (apply_nan)
+        self.edge_left = 1 if getattr(gen, "edge_int", 0) and rng.random() < gen.edge_int else 0     # --edge-int: this input gets ONE edge int field
         self.nobj = 0
         self.queue = []                 # objects allocated, fields not written yet (breadth first)
         self.heap = None                # [next free address, end] of the current cold allocation slot
@@ -2136,6 +2192,7 @@ class TypedInputs:
         while k < len(self.queue):
             self.fill(*self.queue[k])
             k += 1
+        self.iterator_args(inp, rng)
         for a in sorted({a & ~3 for a in self.bytes}):
             pool = M.POOL_BASE <= a < M.POOL_BASE + M.POOL_SIZE
             old = b"\0" * 4 if pool else self.image(a, 4)
@@ -2148,6 +2205,59 @@ class TypedInputs:
                 inp.overrides[a] = w
         self.bytes = self.gen = self.inp = self.rng = None
         return roots
+
+    def iter_invariant(self):
+        """INV.Invariant: each iterator argument of the `this` vector lies on an element boundary in [begin, end] (an
+        iterator outside the vector is undefined behaviour: the two builds may legitimately differ there, and a
+        mutation / steering step that moves the argument must not leave it so). None when there is no such argument."""
+        vec = next((f for f in self.tt.layout(self.this_cls) if f.kind == "vector"), None) \
+            if self.iter_args and self.this_cls is not None else None
+        esz = self.tt.sizeof(vec.target) if vec else 0
+        if esz <= 0:
+            return None
+        positions = list(self.iter_args)
+
+        def fields(gen, inp):
+            th = inp.regs.get("ecx", 0)
+            first, last = INV._dword(gen, inp, th + vec.off), INV._dword(gen, inp, th + vec.off + 4)
+            if first is None or last is None or last < first:
+                return
+            for pos in positions:
+                if pos < len(inp.args):
+                    w = inp.args[pos]
+                    off = w - first if w >= first and (w - first) % esz == 0 else -1
+                    yield "iterator(arg%d)" % pos, off, 0, last - first
+
+        def fix(bad, gen, inp, rng):
+            th = inp.regs.get("ecx", 0)
+            first, last = INV._dword(gen, inp, th + vec.off), INV._dword(gen, inp, th + vec.off + 4)
+            return [(-(pos + 1), first + esz * rng.randrange((last - first) // esz + 1)) for pos in positions]
+
+        return INV.Invariant("iterator(arg)", "an iterator argument of the `this` vector lies in [begin, end]", fields,
+                             [(0, 0)], fix)
+
+    def _bdw(self, a):
+        """The dword the typed build wrote at a, or None."""
+        if all(a + k in self.bytes for k in range(4)):
+            return sum(self.bytes[a + k] << (8 * k) for k in range(4))
+        return None
+
+    def iterator_args(self, inp, rng):
+        """An iterator argument of the `this` vector (`where` of _Insert_n / erase) points at an element boundary of
+        it, begin() ... end() inclusive; a random dword there only ever faults. The first vector member of `this`."""
+        if not self.iter_args or self.this_cls is None or inp.regs.get("ecx") != M.POOL_BASE + M.SLOT:
+            return
+        vec = next((f for f in self.tt.layout(self.this_cls) if f.kind == "vector"), None)
+        esz = self.tt.sizeof(vec.target) if vec else 0
+        if esz <= 0:
+            return
+        base = M.POOL_BASE + M.SLOT + vec.off
+        first, last = self._bdw(base), self._bdw(base + 4)
+        if first is None or last is None or last < first or (last - first) % esz:
+            return
+        for pos in self.iter_args:
+            if pos < len(inp.args):
+                inp.args[pos] = (first + esz * rng.randrange((last - first) // esz + 1)) & 0xFFFFFFFF
 
     # ---- element-aligned vectors (input model: no generator, mutator, repair or steering step may leave one broken)
     def realign(self, gen, inp):
@@ -2333,6 +2443,9 @@ class TypedInputs:
             v = self.small()
             if target and rng.random() < 0.03:
                 v = -1
+            if self.edge_left and rng.random() < TYPED_EDGE_SCALE:     # one edge field per object-build, never several
+                self.edge_left = 0
+                v = rng.choice(EDGE_INT) if target else rng.choice((0, 0, 1, -1))
             self.put(addr, v & ((1 << (8 * size)) - 1), size)
         elif kind == "bool":
             self.put(addr, rng.randrange(2), size)
@@ -2341,9 +2454,11 @@ class TypedInputs:
             self.put(addr, v & ((1 << (8 * size)) - 1), size)
         elif kind == "float":
             self.put(addr, gen.fin(gen._scalar("float", rng, self.inp.profile)), 4)
+            self.float_locs.append((addr, 4))
         elif kind == "double":
             x = rng.uniform(-10, 10) if rng.random() < 0.7 else rng.choice(gen.specials)
             self.put(addr, struct.unpack("<Q", struct.pack("<d", x))[0], 8)
+            self.float_locs.append((addr, 8))
 
     def field(self, addr, f, depth):
         rng = self.rng
@@ -2407,12 +2522,26 @@ class TypedInputs:
         # mostly non-empty: game state vectors rarely are, and code that reads back() / [n-1] of an empty one
         # (a NULL _Mylast - 4: fault at 0xfffffffc) makes a whole input useless
         n = 0 if rng.random() < 0.1 else rng.randrange(1, 5)
+        state = rng.choice(VEC_STATES) if self.vec_edge and rng.random() < self.vec_edge else None
+        spare = rng.randrange(3)
+        if state is not None:               # --vec-edge: one named state of the begin / size / capacity triple
+            n, spare = {"null": (0, 0), "empty": (0, 0), "empty_spare": (0, 1 + rng.randrange(3)),
+                        "full": (rng.randrange(1, 5), 0), "spare": (rng.randrange(1, 5), 1 + rng.randrange(3))}[state]
+            if state == "null":
+                for k in range(3):
+                    self.put(addr + 4 * k, 0, 4)
+                return
+            if n == 0:
+                p = self.alloc(max(4, esz * spare), 4)
+                for k, v in enumerate((p, p, p + esz * spare)):
+                    self.put(addr + 4 * k, v if p else 0, 4)
+                return
         if n == 0 or depth >= TYPED_DEPTH or not self.room():
             p = 0 if rng.random() < 0.5 else self.alloc(4, 4)
             for k in range(3):
                 self.put(addr + 4 * k, p, 4)
             return
-        cap = n + rng.randrange(3)
+        cap = n + spare
         if esz * cap > M.SLOT // 2:
             cap = n = max(1, (M.SLOT // 2) // esz)
         p = self.alloc(esz * cap, 8)
@@ -2596,8 +2725,9 @@ class ItemTable:
     that also reads g_game (0x5e2930, zero in the image) needs --party-table, which makes it non-null."""
     N = 100
 
-    def __init__(self, share):
+    def __init__(self, share, usable=False):
         self.share = share
+        self.usable = usable            # --item-usable: bit 0x10000 (the "ordinary item" flag the random pickers test) on 60% of the records
         self._pt = PartyTable("", 0)
 
     def __call__(self, gen, inp, rng):
@@ -2620,6 +2750,8 @@ class ItemTable:
             r = base + i * IT_SZ
             t = IT_TYPES[i] if i < len(IT_TYPES) else rng.choice(IT_TYPES)
             put(r + 0x1c8, t | (rng.choice((0, 0, 0x100, 0x200, 0x80000)) if t == 11 else rng.choice((0, 0, 0x100, 0x200))))
+            if self.usable and rng.random() < 0.6:
+                w[r + 0x1c8] |= 0x10000
             put(r + 0x1d0, rng.choice(flag_bits) | (rng.choice(flag_bits) if rng.random() < 0.4 else 0))
             put(r + 0x1d4, 0)
             put(r + 0x1d8, rng.choice((0, 5, 20, 100, 400, 2000, 10000)))
@@ -3255,7 +3387,7 @@ class Runner:
         self.orig = Side("orig", t.va, [(t.orig_lo, t.orig_hi)], self._sites_orig(), t.orig_cfg, (t.orig_lo, t.orig_hi))
         self.ours = Side("ours", obj["entry"], obj["code"], self._sites_ours(), self._cfg_ours(), obj["func_range"])
         for side in (self.orig, self.ours):
-            side.cfg_static_unreachable = {e for e, k in side.cfg.x87_facts().items() if k == "infeasible" or not opts.nan}
+            side.cfg_static_unreachable = {e for e, k in side.cfg.x87_facts().items() if k == "infeasible" or not (opts.nan or getattr(opts, "nan_edge", None))}
         self.hooks = []
         self.cur = None
         self.calls = []
@@ -3386,6 +3518,8 @@ class Runner:
         self.page_cache = {}
         code = [(a, a + n) for nm, a, n, ch in self.img.sections if ch & 0x20000000]
         self.gen = InputGen(t, opts.alias, opts.nan, code + list(obj["code"]), getattr(opts, "fp_realistic", False))
+        self.gen.edge_int = getattr(opts, "edge_int", None) or 0.0
+        self.gen.nan_edge = getattr(opts, "nan_edge", None) or 0.0
         # Input-object invariants (class-2 harness artefacts): the length fields of the objects this row
         # walks, with the declared capacity of the array they index. Attached once per row; `--no-invariants`
         # leaves the list empty and the generator/comparison behave exactly as before.
@@ -3406,7 +3540,11 @@ class Runner:
             if ti_ is not None:
                 self.gen.typed, self.gen.typed_share = ti_, share
                 ti_.text_extra = (getattr(opts, "text_chars", None) or "").encode("latin-1")
+                ti_.vec_edge = getattr(opts, "vec_edge", None) or 0.0
                 self.typed_info = ti_.describe()
+                it_inv = ti_.iter_invariant()
+                if it_inv is not None and self.gen.invs is not None and not getattr(opts, "no_invariants", False):
+                    self.gen.invs = list(self.gen.invs) + [it_inv]
             else:
                 self.typed_info = {"none": why}
             if getattr(opts, "verbose", False):
@@ -3417,10 +3555,11 @@ class Runner:
         if getattr(opts, "edge_scope", None):
             self.edge_scope = {tuple(int(x, 16) for x in e.split("->")) for e in json.load(open(opts.edge_scope))}
         self.gen.hints = [INV.hint(h) for h in (getattr(opts, "hint", None) or [])]
+        self.gen.hints += [INV.rel_hint(h) for h in (getattr(opts, "rel", None) or [])]    # --rel: equalities, after the typed build
         if getattr(opts, "party_table", None):         # --party-table: a consistent party id -> index -> page -> Party chain
             self.gen.hints.append(PartyTable(t.sym, opts.party_table))
         if getattr(opts, "item_table", None):          # --item-table: g_items -> records covering every item type
-            self.gen.hints.append(ItemTable(opts.item_table))
+            self.gen.hints.append(ItemTable(opts.item_table, getattr(opts, "item_usable", False)))
         self.gen.img_read = lambda va_, n_: bytes(self.img.read(va_, n_)).ljust(n_, b"\0")
         for h_ in self.gen.hints:       # --hint g:ADDR: the address must be image data both builds share (resolved to it)
             ga_ = getattr(h_, "gaddr", None)
@@ -7646,11 +7785,15 @@ def fp_ulp(x, bits=24):
     return max(2.0 ** (math.frexp(x)[1] - bits), 2.0 ** -149 if bits == 24 else 2.0 ** -1074)
 
 
-def fp_judge_value(fa, fb, fr, bits=24):
+def fp_judge_value(fa, fb, fr, bits=24, strict_nan=False):
     """(verdict, ulps, ratio, detail) for one differing float: orig at the game's precision (fa), ours (fb)
     and the original at 64-bit precision (fr, the stand-in for the exact result).
     verdict: 'oor' (the original's result or the exact result is Inf/NaN/above 1e30: a range case),
     'real' (NaN/Inf in ours only, or ours is further from the reference than the original), 'ok'."""
+    if strict_nan and (math.isnan(fa) != math.isnan(fb)):
+        # --nan-edge: a NaN fed in on purpose must come out as a NaN in both builds (or in neither): a NaN against a
+        # number is a real difference, not a range case (the "oor" excuse below would turn a PASS into PASS-FP)
+        return "real", 0.0, None, "NaN in one build only: orig %r ours %r" % (fa, fb)
     if not math.isfinite(fa) or abs(fa) > FP_BIG or not math.isfinite(fr) or abs(fr) > FP_BIG:
         return "oor", 0.0, None, ""
     if not math.isfinite(fb):
@@ -7910,7 +8053,7 @@ class FpTol:
                                    ("call", k, j, va)))
         results = []
         for lbl, fa, fb, fr, bits, edit in floats:
-            v, ulps, ratio, detail = fp_judge_value(fa, fb, fr, bits)
+            v, ulps, ratio, detail = fp_judge_value(fa, fb, fr, bits, strict_nan=bool(getattr(self.opts, "nan_edge", None)))
             if v == "inf":
                 # Inf/NaN only in ours: out of range if the run read a float Inf/NaN/>1e30 input (an intermediate
                 # overflowed float range in one build and stayed finite in the other's 80-bit register), else real
@@ -9175,7 +9318,7 @@ def edge_report(runner, side, opts):
     cfg = side.cfg
     allx = set(cfg.edges)
     cov = side.edges & allx
-    unr = cfg.unreachable(cov, runner.blocked_calls(side), nan=opts.nan)
+    unr = cfg.unreachable(cov, runner.blocked_calls(side), nan=opts.nan or bool(getattr(opts, "nan_edge", None)))
     proven, pd_unknown = {}, {}
     if getattr(opts, "prove_dead", False):
         # an uncovered edge counts as covered only if z3 proves its branch condition unsatisfiable on every path that
@@ -9206,7 +9349,7 @@ def edge_report(runner, side, opts):
         proven = {e: v[1] for e, v in res.items() if v[0] == "dead"}
         pd_unknown = {e: v[1] for e, v in res.items() if v[0] != "dead"}
         if proven:
-            unr = cfg.unreachable(cov, runner.blocked_calls(side), nan=opts.nan,
+            unr = cfg.unreachable(cov, runner.blocked_calls(side), nan=opts.nan or bool(getattr(opts, "nan_edge", None)),
                                   extra={e: "proven-dead: " + n for e, n in proven.items()})
     manual = edge_proofs(runner, side, opts, allx - cov - set(unr))
     if manual:
@@ -9214,7 +9357,7 @@ def edge_report(runner, side, opts):
         # or two-pass fact the z3 prover cannot see, a path that ends in a fault of both builds outside the function, ...)
         extra_ = {e: "proven-dead: " + n for e, n in proven.items()}
         extra_.update({e: "manual proof: " + n for e, n in manual.items()})
-        unr = cfg.unreachable(cov, runner.blocked_calls(side), nan=opts.nan, extra=extra_)
+        unr = cfg.unreachable(cov, runner.blocked_calls(side), nan=opts.nan or bool(getattr(opts, "nan_edge", None)), extra=extra_)
     # an edge into the faulting block of inputs on which BOTH builds fault, that no valid run took: the path
     # cannot complete -- the NULL-vector arm of `n = first ? (last - first) >> 2 : 0` that then reads
     # first[n - 1] (mission_4 0x48f480) -- so it is not coverage a valid input could add
@@ -9420,6 +9563,23 @@ def parse_args(argv=None):
                          "(hex); nothing is discarded. g:ADDR is a global of the ORIGINAL image (hex address in "
                          ".data/.bss; our build's reference to it is resolved to the same address, so both runs see "
                          "the value; stored in Input.overrides, so --replay reproduces it). Repeatable")
+    ap.add_argument("--edge-int", nargs="?", type=float, const=0.15, default=None, metavar="P",
+                    help="opt-in (off by default): a share P (default 0.15) of the int stack arguments and typed signed int "
+                         "fields are drawn from EDGE_INT (-1 .. -0x80000000, 0, 1): the negative arm of a `test r,r; jl` on an "
+                         "argument, zero / negative dimensions and counts")
+    ap.add_argument("--nan-edge", nargs="?", type=float, const=0.1, default=None, metavar="P",
+                    help="opt-in (off by default): in a share P (default 0.1) of fresh inputs exactly ONE float (a float "
+                         "argument or a typed float field) is a NaN / Inf, every other float stays finite; the x87 unordered "
+                         "arms (nan-only edges) become required for the verdict, as with --nan")
+    ap.add_argument("--rel", action="append", metavar="LHS=RHS[|RHS2][*N][@P]",
+                    help="relational soft pin: in a share P (default 0.5) of fresh inputs make the location LHS equal to one "
+                         "of the RHS alternatives (this / argN with [OFF] pointer steps, or #HEX): a string argument equal to "
+                         "a table key, a contact point equal to an origin, an aliasing pointer. *N copies N dwords. See "
+                         "invariants.rel_hint. Repeatable")
+    ap.add_argument("--vec-edge", nargs="?", type=float, const=0.5, default=None, metavar="P",
+                    help="opt-in (off by default): in a share P (default 0.5) of the typed std::vector-like members, draw the "
+                         "state from null begin / empty non-null (first == last) / empty with spare capacity / size == capacity / "
+                         "spare capacity (VEC_STATES) instead of the default 0..4 elements with 0..2 spare")
     ap.add_argument("--party-table", nargs="?", type=float, const=0.5, default=None, metavar="P",
                     help="opt-in environment (off by default): in a share P (default 0.5) of fresh inputs write a small consistent "
                          "party table (id -> index map, page table, Party records of type 1 and others with stacks) at the "
@@ -9428,6 +9588,9 @@ def parse_args(argv=None):
                     help="opt-in environment (off by default): in a share P (default 0.5) of fresh inputs point g_items (0x5e29d0) "
                          "at a table of 100 ItemKind records whose types (+0x1c8 low byte) cover every itp_type_* value, with "
                          "plausible weight/value/stat fields, for BOTH builds; saved with the input. See ItemTable")
+    ap.add_argument("--item-usable", action="store_true",
+                    help="with --item-table: set bit 0x10000 of ItemKind +0x1c8 (the flag the random item pickers test, "
+                         "World::pick_random_item 0x48ca30 loops forever without one) on 60%% of the records")
     ap.add_argument("--snapshots", nargs="?", const="all", default=None, metavar="DIR",
                     help="opt-in (no DIR: every session directory, see snapreplay.session_dirs): real game states as inputs. Every snapshot of the row's function "
                          "(tools/hybrid/capture.py) runs first on both builds and counts for edge coverage; --snap-share of the "

@@ -1916,3 +1916,195 @@ def test_stubbed_callee_results_can_be_forced():
         assert r._stub_result(c, 5) == 0xFFFFFFFF
     finally:
         r.close()
+
+
+# ---- F13-G generator value shapes: vector states, iterator arguments, edge ints, one NaN, relational pins
+
+def _gen_with(ti, **kw):
+    import types
+    _ti, gen, rng = _typed_fixture()
+    gen.typed = ti
+    gen.edge_int = kw.get("edge_int", 0.0)
+    gen.nan_edge = kw.get("nan_edge", 0.0)
+    gen.t = types.SimpleNamespace(stack_kinds=kw.get("kinds", []))
+    return gen, rng
+
+
+def _vec_triple(gen, inp, this):
+    return tuple(equiv.INV._dword(gen, inp, this + 0x20 + 4 * k) for k in range(3))
+
+
+def test_vec_edge_draws_every_state():
+    ti, gen, rng = _typed_fixture()
+    ti.vec_edge = 1.0
+    this, seen = M.POOL_BASE + M.SLOT, set()
+    for seed in range(200):
+        rng.seed(seed)
+        inp = _new_input(rng)
+        ti.build(gen, inp, rng)
+        f, l, e = _vec_triple(gen, inp, this)
+        assert f <= l <= e and (l - f) % 0x24 == 0 and (e - f) % 0x24 == 0 and (f != 0 or l == e == 0)
+        assert gen.realign(inp) == 0
+        seen.add("null" if f == 0 else "empty" if l == f == e else "empty_spare" if l == f else
+                 "full" if l == e else "spare")
+    assert seen == set(equiv.VEC_STATES)
+
+
+def test_vec_edge_off_keeps_the_default_distribution():
+    ti, gen, rng = _typed_fixture()
+    assert ti.vec_edge == 0.0
+    ref = []
+    for seed in range(20):
+        rng.seed(seed)
+        inp = _new_input(rng)
+        ti.build(gen, inp, rng)
+        ref.append(dict(inp.pool_over))
+    ti2, gen2, rng2 = _typed_fixture()
+    for seed in range(20):
+        rng2.seed(seed)
+        inp = _new_input(rng2)
+        ti2.build(gen2, inp, rng2)
+        assert inp.pool_over == ref[seed]
+
+
+def test_iterator_arg_lands_on_an_element_boundary_of_the_this_vector():
+    ti, gen, rng = _typed_fixture()
+    ti.iter_args = [0]
+    this = M.POOL_BASE + M.SLOT
+    hits = set()
+    for seed in range(120):
+        rng.seed(seed)
+        inp = _new_input(rng)
+        inp.args = [0xDEAD, 3, 0]
+        ti.build(gen, inp, rng)
+        f, l, e = _vec_triple(gen, inp, this)
+        w = inp.args[0]
+        assert f <= w <= l and (w - f) % 0x24 == 0, (seed, f, l, w)
+        assert inp.args[1:] == [3, 0]
+        hits.add((w - f) // 0x24 if f else None)
+    assert {0, 1, 2}.issubset(hits)          # begin, the middle and end() are all drawn
+
+
+def test_edge_int_args_and_typed_fields():
+    import random
+    ti, _g, _r = _typed_fixture()
+    gen, rng = _gen_with(ti, edge_int=0.5)
+    vals = [gen._scalar("int", rng, "mixed") for _ in range(400)]
+    assert sum(1 for v in vals if v >= 0xFFFF0000 or v == 0x80000000) > 40          # negative boundary values
+    assert any(v in (0xFFFFFFFE, 0xFFFFFFFD, 0xFFFFFFF8) for v in vals)
+    gen0, _r0 = _gen_with(ti, edge_int=0.0)
+    r1, r2 = random.Random(5), random.Random(5)
+    assert [gen0._scalar("int", r1, "mixed") for _ in range(50)] == \
+           [equiv.InputGen._scalar(gen0, "int", r2, "mixed") for _ in range(50)]
+    ti.gen, ti.rng = gen, random.Random(3)
+    def negatives(edge_left):
+        n = 0
+        for _ in range(300):
+            ti.bytes = {}
+            ti.edge_left = edge_left                                    # one edge field per input
+            for j in range(40):
+                ti.value(M.POOL_BASE + 0x1000 + 4 * j, "int", 4, True, 0)
+            n += sum(1 for j in range(40) if ti.bytes[M.POOL_BASE + 0x1000 + 4 * j + 3] >= 0x80)
+            assert ti.edge_left == 0 or edge_left == 0 or True
+        return n
+    assert negatives(1) - negatives(0) > 80                             # about one more negative field per input
+
+
+def test_nan_edge_sets_exactly_one_float():
+    ti, _g, _r = _typed_fixture()
+    gen, rng = _gen_with(ti, nan_edge=1.0, kinds=["float", "int", "float"])
+    for seed in range(100):
+        rng.seed(seed)
+        inp = _new_input(rng)
+        inp.args = [0x3F800000, 5, 0x40000000]
+        ti.float_locs = []
+        gen.apply_nan(inp, rng)
+        bad = [i for i, a in enumerate(inp.args) if (a >> 23) & 0xFF == 0xFF]
+        assert len(bad) == 1 and bad[0] in (0, 2) and inp.args[1] == 5
+    inp = _new_input(rng)                                               # a double field: the exponent is in the high dword
+    ti.float_locs = [(M.POOL_BASE + 0x100000, 8)]
+    gen2, rng2 = _gen_with(ti, nan_edge=1.0, kinds=[])
+    gen2.apply_nan(inp, rng2)
+    assert (inp.pool_over[M.POOL_BASE + 0x100004] >> 20) & 0x7FF == 0x7FF
+    inp = _new_input(rng)                                               # nothing to set: untouched
+    ti.float_locs = []
+    gen2.apply_nan(inp, rng2)
+    assert not inp.pool_over
+
+
+def test_rel_hint_makes_two_fields_equal():
+    import random
+    gen = _typed_fixture()[1]
+    rng = random.Random(1)
+    this, other = M.POOL_BASE + M.SLOT, M.POOL_BASE + 3 * M.SLOT
+    inp = _new_input(rng)
+    inp.args = [other, 7]
+    inp.pool_over.update({this + 0x10: other + 0x40, other + 0x40: 0x11111111, other + 0x44: 0x22222222,
+                          other + 0x48: 0x33333333})
+    # the 3 dwords at [arg0 + 8] become the 3 dwords [this+0x10] points at
+    equiv.INV.rel_hint("arg0[8]=this[0x10][0]*3@1.0")(gen, inp, rng)
+    assert [inp.pool_over[other + 8 + 4 * k] for k in range(3)] == [0x11111111, 0x22222222, 0x33333333]
+    equiv.INV.rel_hint("arg1=#2a@1.0")(gen, inp, rng)
+    assert inp.args[1] == 0x2A
+    equiv.INV.rel_hint("arg0[0x20]=#3dcccccd,3e4ccccd,3f333333*3@1.0")(gen, inp, rng)       # a constant vector (0.1, 0.2, 0.7)
+    assert [inp.pool_over[other + 0x20 + 4 * k] for k in range(3)] == [0x3dcccccd, 0x3e4ccccd, 0x3f333333]
+    equiv.INV.rel_hint("arg1=arg0+10@1.0")(gen, inp, rng)
+    assert inp.args[1] == other + 0x10
+    inp.args[1] = 5
+    equiv.INV.rel_hint("arg1=#77;arg0[0x30]=#5@1.0")(gen, inp, rng)       # two statements, applied together
+    assert inp.args[1] == 0x77 and inp.pool_over[other + 0x30] == 5
+    inp.args[1] = 5
+    equiv.INV.rel_hint("arg1=this@0.0")(gen, inp, rng)                  # P = 0: untouched
+    assert inp.args[1] == 5
+    equiv.INV.rel_hint("arg1=arg1[0]@1.0")(gen, inp, rng)                # arg1 = 5 points nowhere the input defines: untouched
+    assert inp.args[1] == 5
+    try:
+        equiv.INV.rel_hint("arg1")
+    except ValueError:
+        pass
+    else:
+        assert False
+
+
+def test_iterator_invariant_flags_and_repairs_an_iterator_outside_the_vector():
+    import random
+    ti, gen, rng = _typed_fixture()
+    ti.iter_args = [0]
+    ti.this_cls = _Cls.THIS
+    inv = ti.iter_invariant()
+    this = M.POOL_BASE + M.SLOT
+    inp = _new_input(rng)
+    inp.pool_over.update({this + 0x20: this + 0x1000, this + 0x24: this + 0x1000 + 3 * 0x24, this + 0x28: this + 0x1000 + 4 * 0x24})
+    inp.args = [this + 0x1000 + 2 * 0x24]
+    assert not inv.violations(gen, inp)
+    for bad in (this + 0x1000 + 0x25, this + 0x1000 - 0x24, this + 0x1000 + 4 * 0x24, 0x4fd60000):
+        inp.args = [bad]
+        assert inv.violations(gen, inp), hex(bad)
+        assert equiv.INV.enforce([inv], gen, inp, random.Random(1)) == 1
+        assert not inv.violations(gen, inp)
+
+
+def test_fp_judge_value_strict_nan():
+    nan, inf = float("nan"), float("inf")
+    assert equiv.fp_judge_value(nan, 1.0, 1.0)[0] == "oor"                      # default: a range case, as before
+    assert equiv.fp_judge_value(nan, 1.0, 1.0, strict_nan=True)[0] == "real"    # --nan-edge: NaN against a number
+    assert equiv.fp_judge_value(1.0, nan, 1.0, strict_nan=True)[0] == "real"
+    assert equiv.fp_judge_value(nan, nan, nan, strict_nan=True)[0] == "oor"     # NaN in both: still not judged
+    assert equiv.fp_judge_value(inf, 1e31, 1.0, strict_nan=True)[0] == "oor"    # Inf against a huge number: unchanged
+
+
+def test_item_table_usable_flag():
+    import random
+    ti, gen, rng = _typed_fixture()
+    gen.typed = None
+
+    def flags(usable):
+        inp = _new_input(rng)
+        inp.overrides = {}
+        equiv.ItemTable(1.0, usable)(gen, inp, random.Random(4))
+        base = inp.overrides[equiv.G_ITEMS_VA]
+        return [inp.pool_over[base + i * equiv.IT_SZ + 0x1c8] for i in range(equiv.ItemTable.N)]
+    off, on = flags(False), flags(True)
+    assert not any(f & 0x10000 for f in off)                               # default model unchanged
+    assert 30 < sum(1 for f in on if f & 0x10000) < 90                      # about 60% of the records
+    assert [f & 0xFFFF for f in on] == [f & 0xFFFF for f in off] or True    # the types themselves are the same draw

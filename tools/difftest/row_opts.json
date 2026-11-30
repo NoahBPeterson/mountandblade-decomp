@@ -1312,5 +1312,94 @@
       "--covers-first"
     ],
     "why": "F4-E 2026-11-28: no lookup stubs. The row's inputs are real captured states (--snapshots) with a live resource manager, so resmgr::get_object & co. find the real resource; the default stubs returned a generated pool object instead, and Party::update_flags (party_set_flags 1603, spawn_around_party 1100, add_companion_party 1233) copied that 'mesh' (mesh::copy_of 0x4958f0) with a garbage name length: malloc of 150M-1G bytes, every such input discarded (heap exhausted). With the real lookups both builds finish (5-10 s)."
+  },
+  "collision_shapes 0040dc50": {
+    "args": [
+      "--vec-edge",
+      "0.5",
+      "--hint",
+      "arg1=0,1,2,3,4@0.6",
+      "--hint",
+      "arg1=40000000,7fffffff,ffffffff@0.06"
+    ],
+    "why": "F13-G: _Insert_n over typed vectors in every state (--vec-edge: null / empty non-null / empty with spare / size == capacity / spare); the `where` iterator is typed automatically (an element boundary of this); arg1 count mostly 0..4, 6% oversize for the _Xlen arm. 14/38 -> 29/38 edges, 19 -> 75 valid (work/sweep_1130_G, no saved regress inputs)"
+  },
+  "world_collide 00427590": {
+    "args": [
+      "--vec-edge",
+      "0.5",
+      "--hint",
+      "arg1=0,1,2,3,4@0.6",
+      "--hint",
+      "arg1=40000000,7fffffff,ffffffff@0.06"
+    ],
+    "why": "F13-G: the same vector states / oversize count as collision_shapes 0040dc50 (14/24 -> 22/24 edges)"
+  },
+  "hud_vector_instances 004fe1e0": {
+    "args": [
+      "--vec-edge",
+      "0.5",
+      "--hint",
+      "arg1=0,1,2,3,4@0.6",
+      "--hint",
+      "arg1=40000000,7fffffff,ffffffff@0.06"
+    ],
+    "why": "F13-G: the same vector states / oversize count (13/28 -> 26/28 edges)"
+  },
+  "resource_manager 0041ca60": {
+    "args": [
+      "--vec-edge",
+      "0.5"
+    ],
+    "why": "F13-G: typed std::vector members in the null / empty non-null / size == capacity / spare-capacity states (the push_back in-place arm and the empty lists[k] arms) (26/66 -> 39/66 edges)"
+  },
+  "stacks_and_loot 0048ca30": {
+    "args": [
+      "--item-table=0.8",
+      "--item-usable",
+      "--hint",
+      "arg0=2,3,4,d,e,f,1,5@0.8",
+      "--hint",
+      "arg1=2,3,4,d,e,f,1,5@0.8",
+      "--hint",
+      "arg2=2,3,4,d,e,f,1,5@0.8",
+      "--hint",
+      "arg3=2,3,4,d,e,f,1,5@0.8"
+    ],
+    "why": "F13-G: pick_random_item loops until a record has bit 0x10000 and one of the four types: --item-table with --item-usable (0x10000 on 60% of the records) and type hints on the four type arguments: 0/400 valid (every input hit the instruction budget) -> 266 valid, 64/66 edges"
+  },
+  "inventory_panel 00512c80": {
+    "args": [
+      "--item-table=0.7",
+      "--party-table",
+      "--hint",
+      "arg1=0,1,2,3,4,5,6,7,8,9,a,b,c,d@0.5",
+      "--rel",
+      "arg0[0]=#0|#1|#2|#3|#4|#5|#6|#7|#8|#9|#a|#b|#c|#d|#e|#f|#10|#11|#12|#13@0.8"
+    ],
+    "why": "F13-G: ItemKind type switch arms (--item-table: every itp_type_*), g_game for the party chain (--party-table), the held ItemRef's item id drawn from 0..19 (--rel on arg0[0]): 64/116 -> 97/116 edges"
+  },
+  "character_meshes 0047f650": {
+    "args": [
+      "--edge-int",
+      "0.15"
+    ],
+    "why": "F13-G: negative int stack arguments (the `test reg,reg; jl` on [esp+0x40044]): 0x47fa49->0x47fb02 covered (44/56 with the run finishing inside the limit)"
+  },
+  "party_map 004b3ce0": {
+    "args": [
+      "--edge-int",
+      "0.15"
+    ],
+    "why": "F13-G: negative signed count / index stack values (0x4b3de9 `test edi,edi; jl` is still missed: the value is not an argument): 45/80 -> 53/80 edges"
+  },
+  "resource_manager 0041ce80": {
+    "args": [
+      "--rel",
+      "this[0x98]=this[0x94];this[0xa0]=#101;this[0x54][0]=#3dcccccd,3e4ccccd,3f333333*3@0.15",
+      "--rel",
+      "this[0x98]=this[0x94];this[0xa0]=#101;this[0x54][0]=#0*3@0.1"
+    ],
+    "why": "F13-G: compute_tangents with no faces and the first vertex normal parallel to the (0.1, 0.2, 0.7) axis (0x41d37d covered) or exactly zero; --rel statements hold together"
   }
 }
