@@ -250,6 +250,19 @@ M&B-side tooling (not c2scope):
 - insn_align.py: no byte figure, KeyError on the 9 symbol-less rows, and it does not read symbols/extent_merge.txt, so a row whose body continues past its first Ghidra start (0x4eb8e0) reads as 645 bytes off although its instructions are identical.
 - 0x4910a0's triage line says "LANDED c2force-equivalent (def6a4bf)": that commit is 0x4915d0 (remove_party), which is in forced.txt; 0x4910a0 (recruit) is not landed and stays in the table.
 
+## Lane F17 (2026-11-30): the 13 untried category-a rows, 0x40dc50, 0x44eb00, 0x4b2c00 with the 11-30 directives
+
+No row reached FORCED-MATCH (c2force_derive aligned bdiff/rdiff, unforced -> best forced; hand sets in work/waves/F17/):
+0x5181c0 71/10 -> 10/6 (only the address fold left: orig `lea esi,[edx+eax]` then `[esi+0x30]`, ours folds into the SIB and
+adds later; no directive), 0x4b5c30 167/89 -> 65/36 (same fold at 6 sites, frame base 0xe8 vs 0xf0), 0x5284a0 52/6 -> 27/3
+(a RegSimpleAssign copy, not a Color web), 0x40dc50 110/10 -> 8/6 (loop preheader loads of `_Tmp` +8/+12: no hoist directive),
+0x44eb00 102/49 -> 60/28 (all SIB differences cleared by hand swaps 263/298/349/356; one scheduling region left), 0x4650f0
+63/16 -> 25/11, 0x52b5c0 105/18 -> 40/18 (one more 4-byte element and one more saved register in the original),
+0x4b2c00 94/31 -> 90/29 (`spill this#k` applied, every k worse), 0x4f66e0 236/114 (k0 web is spill/defer: `reg k0` no effect),
+0x47a460 202/69 -> 102/58, 0x512c80 209/124 -> 142/114, 0x46d060 222/49 -> 106/54 (tail-merge differs), 0x5302f0 154/79 ->
+122/72, 0x5213d0 572/355 -> 157/98 (float constants through a stack temp: source), 0x52f250 and 0x51f800 forced is worse.
+Sent to c2scope: address-fold form, k0 on spill/defer webs, preheader hoist, K ordinals in `symkeys.py sites`.
+
 ## Rows that left the set since 2026-11-29 (27 of the triage's 211)
 
 | rows | reason |
