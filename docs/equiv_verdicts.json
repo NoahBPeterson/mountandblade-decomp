@@ -1,6 +1,6 @@
 {
-"when": "2026-11-30T01:30:01-06:00",
-"commit": "317a200f",
+"when": "2026-11-30T01:45:22-06:00",
+"commit": "00610019",
 "sources": [
 "work/sweep_1105",
 "work/sweep_bm4",
@@ -104,13 +104,14 @@
 "work/sweep_1129_cheap",
 "work/sweep_1129_force",
 "work/sweep_1130_E_final",
-"work/sweep_1130_G_final"
+"work/sweep_1130_G_final",
+"work/sweep_1130_F14"
 ],
 "summary": {
 "pass": 121,
 "proven": 31,
 "proven_o": 0,
-"weak": 164,
+"weak": 165,
 "fail": 0,
 "inputs": 6,
 "harness": 0,
@@ -118,11 +119,11 @@
 "comdatdiff": 6,
 "funclet": 1,
 "notcode": 1,
-"not_run": 5,
+"not_run": 4,
 "pass_sz": 158752,
 "proven_sz": 23789,
 "proven_o_sz": 0,
-"weak_sz": 339719,
+"weak_sz": 340485,
 "fail_sz": 0,
 "inputs_sz": 6642,
 "harness_sz": 0,
@@ -130,7 +131,7 @@
 "comdatdiff_sz": 480,
 "funclet_sz": 176,
 "notcode_sz": 1,
-"not_run_sz": 2471
+"not_run_sz": 1777
 },
 "rows": {
 "00403c50": {
@@ -304,9 +305,9 @@
 "0041a6b0": {
 "module": "resource_manager",
 "file": "match/manifests/engine/resource/resource_manager.nonmatching.txt",
-"verdict": null,
-"category": "not_run",
-"size": 694
+"verdict": "WEAK",
+"category": "weak",
+"size": 766
 },
 "0041a861": {
 "module": "resource_manager",
