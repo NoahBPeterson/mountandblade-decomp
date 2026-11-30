@@ -1,0 +1,5 @@
+# c2force directives (../vs2005-cpp docs/c2/c2force.md), cl 13.10.3052: ?add_wind_effect@Mission@@QAEXMM@Z 0x4952f0.
+# A build forced with them is never a match (docs/matching.md "c2force-equivalent"); check: tools/matching/c2force_chk.py --filter 004952f0
+# v.x: the two middle lane products' operand order (swap sorts 60, 61: x87 OPMUL operands the other way round)
+swap ?add_wind_effect@Mission@@QAEXMM@Z 60
+swap ?add_wind_effect@Mission@@QAEXMM@Z 61
