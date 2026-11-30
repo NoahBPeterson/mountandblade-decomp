@@ -8,7 +8,7 @@ its own function start, so the previous row's extent (work/index/functions.csv -
 continues after the funclet.  symbols/extent_merge.txt fixes that, one line per funclet.
 
 How a funclet is decided (the EH data is authoritative):
-  1. every FuncInfo (magic 0x19930520) in the image is parsed: TryBlockMap -> HandlerType[] -> addressOfHandler.  Those are
+  1. every FuncInfo (magic 0x19930520, or 0x19930521 / 0x19930522 on VC8+) in the image is parsed: TryBlockMap -> HandlerType[] -> addressOfHandler.  Those are
      the catch funclets.
   2. a funclet ends with `mov eax, imm32 ; ret` (it returns the continuation address C to the unwinder).
   3. S is a hit when S is a function start in the index and C lies beyond the end of S's own funclet but before the next
@@ -28,7 +28,16 @@ import capstone
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 
-MAGIC_B = struct.pack("<I", 0x19930520)
+# FuncInfo magics: VC7.x 0x19930520, VC8+ 0x19930521 / 0x19930522 (the first five fields keep the same layout;
+# reported by the Spore session for a VC9 image)
+MAGICS = [struct.pack("<I", m) for m in (0x19930520, 0x19930521, 0x19930522)]
+
+
+def _finds(data, needle):
+    off = data.find(needle)
+    while off >= 0:
+        yield off
+        off = data.find(needle, off + 1)
 
 
 class Img:
@@ -79,13 +88,8 @@ def catch_handlers(img):
         if nm == ".text":
             continue
         data = img.read(a, n)
-        off = -1
-        while True:
-            off = data.find(MAGIC_B, off + 1)
-            if off < 0 or off > len(data) - 40:
-                break
-            if off % 4:
-                continue
+        offs = sorted(o for mb in MAGICS for o in _finds(data, mb) if o % 4 == 0 and o <= len(data) - 40)
+        for off in offs:
             _, max_state, _unw, n_try, p_try = struct.unpack_from("<5I", data, off)
             if not 0 < n_try <= 64 or max_state > 4096 or img.sec(p_try) is None:
                 continue
