@@ -71,10 +71,24 @@ _SIZES = {}
 
 
 def func_size(va):
+    """The function's size, extended over the Ghidra starts symbols/extent_merge.txt merges into it (catch funclets and
+    interior continuations inside the body: 0x41a6b0's listing otherwise stopped at its first funclet)."""
     if not _SIZES:
         for r in csv.DictReader(open(os.path.join(ROOT, "work", "index", "functions.csv"))):
             _SIZES[int(r["address"], 16)] = int(r["size_bytes"])
-    return _SIZES[va]
+    merged = set()
+    try:
+        for line in open(os.path.join(ROOT, "symbols", "extent_merge.txt")):
+            p = line.split("#", 1)[0].split()
+            if p:
+                merged.add(int(p[0], 16))
+    except OSError:
+        pass
+    nxt = min((a for a in _SIZES if a > va and a not in merged), default=None)
+    if not merged & set(a for a in _SIZES if va < a < (nxt or va)):
+        return _SIZES[va]                         # not a merged row: Ghidra's size, as before
+    data = RA.Original().read(va, nxt - va)       # merged row: up to the next real start (chk.py's bounds), less padding
+    return len(data.rstrip(b"\xcc")) if isinstance(data, bytes) else len(bytes(data).rstrip(b"\xcc"))
 
 
 def orig_listing(va, path):
@@ -84,10 +98,11 @@ def orig_listing(va, path):
         os.makedirs(os.path.dirname(path), exist_ok=True)
         data = RA.Original().read(va, func_size(va))
         md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
-        with open(path + ".part", "w") as f:
+        part = "%s.%d.part" % (path, os.getpid())      # per process: parallel derives of one row raced on one .part
+        with open(part, "w") as f:
             for i in md.disasm(data, va):
                 f.write("%08x %s %s\n" % (i.address, i.mnemonic, i.op_str))
-        os.replace(path + ".part", path)
+        os.replace(part, path)
     return path
 
 
