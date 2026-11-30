@@ -17,3 +17,4 @@
 ../src/game/script/operation_execute.cpp  ?add_sprite@GameData@@QAEHUVec2@@H@Z  0049ebd0  /O2 /MT /Gy /TP
 ../src/game/app/winmain_and_menu_screens.cpp  ?set_rect@gui_manager@@QAEXPBM0@Z  004dc350  /O2 /MT /Gy /TP
 ../src/game/party/party_map.cpp  ?update_nav_anim@Event@@QAEXM@Z  004b71e0  /O2 /MT /Gy /TP
+../src/game/agent/agent_logic.cpp  ?aim_point_and_dir@Agent@@QAEXPAUvector4@rgl@@0@Z  0043f560  /O2 /MT /Gy /TP

@@ -1,0 +1,4 @@
+# c2force directives (../vs2005-cpp docs/c2/c2force.md), cl 13.10.3052: ?aim_point_and_dir@Agent@@QAEXPAUvector4@rgl@@0@Z 0x43f560.
+# A build forced with them is never a match (docs/matching.md "c2force-equivalent"); check: tools/matching/c2force_chk.py --filter 0043f560
+# aim_point_and_dir: tail stores and pops issued after the x87 products, in the original's order
+order ?aim_point_and_dir@Agent@@QAEXPAUvector4@rgl@@0@Z 3 1 < 2 < 3 < 4 < 5 < 6 < 7 < 11 < 10 < 13 < 8 < 12 < 14 < 17 < 9 < 15 < 16 < 19 < 18 < 20
