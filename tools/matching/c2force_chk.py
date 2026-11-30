@@ -35,7 +35,26 @@ from winnative import winpath           # noqa: E402
 BUILD = "13.10.3052"
 DIR = os.path.join(ROOT, "match", "c2force")
 ROWS = os.path.join(DIR, "forced.txt")
-VS = os.environ.get("C2SCOPE") or os.path.normpath(os.path.join(ROOT, "..", "vs2005-cpp"))
+def _vs_dir():
+    """$C2SCOPE, else vs2005-cpp next to this checkout, else next to the main checkout (a git worktree under a
+    scratchpad has no ../vs2005-cpp: lane F17's FileNotFoundError)."""
+    if os.environ.get("C2SCOPE"):
+        return os.environ["C2SCOPE"]
+    d = os.path.normpath(os.path.join(ROOT, "..", "vs2005-cpp"))
+    if not os.path.isdir(d):
+        try:
+            common = subprocess.run(["git", "rev-parse", "--path-format=absolute", "--git-common-dir"], cwd=ROOT,
+                                    capture_output=True, text=True).stdout.strip()
+            if common:
+                d2 = os.path.normpath(os.path.join(os.path.dirname(common), "..", "vs2005-cpp"))
+                if os.path.isdir(d2):
+                    return d2
+        except OSError:
+            pass
+    return d
+
+
+VS = _vs_dir()
 KEEP = os.path.join(ROOT, "work", "c2force_chk")
 TC = os.path.join(ROOT, "work", "toolchain")
 
