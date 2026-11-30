@@ -261,6 +261,11 @@ adds later; no directive), 0x4b5c30 167/89 -> 65/36 (same fold at 6 sites, frame
 0x47a460 202/69 -> 102/58, 0x512c80 209/124 -> 142/114, 0x46d060 222/49 -> 106/54 (tail-merge differs), 0x5302f0 154/79 ->
 122/72, 0x5213d0 572/355 -> 157/98 (float constants through a stack temp: source), 0x52f250 and 0x51f800 forced is worse.
 Sent to c2scope: address-fold form, k0 on spill/defer webs, preheader hoist, K ordinals in `symkeys.py sites`.
+c2scope's F17 answers (release 21d540f): address fold = a source shape (SubsumePseudos), fixed 0x5181c0 (byte-exact) and takes
+0x4b5c30 to 4/4 forced with `units[u].type_flags` at both type tests (frame base 0xf0 vs 0xe8 left); 0x5284a0 `reg t1211#1 esi`
+-> 4/1, the rest a control edge (g_mission load before vs after the je), not forceable; 0x40dc50 not forceable (`_Tmp` +8/+12
+have no register web in ours: the third branch's `_Mylast = ucopy_in(...)` call kills them; lead: calleesum / il --diff around
+Globregs); 0x4f66e0's k0 premise was stale (zero already in ebx); new `unspill FUNC VAR[#k]` (in the default derive).
 
 ## Rows that left the set since 2026-11-29 (27 of the triage's 211)
 
