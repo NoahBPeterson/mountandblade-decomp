@@ -292,29 +292,41 @@ class Steer:
         cfg = side.cfg
         jins = cfg.insns.get(src)
         cins = cfg.cmp_before.get(src) if jins is not None and jins.id != X.X86_INS_JMP else None
-        if cins is None or cins.mnemonic not in ("test", "cmp") or not cins.operands or \
-                cins.operands[0].type != X.X86_OP_REG or _md_reg_name(cins.operands[0].reg) not in ("al", "eax"):
+        if cins is None or cins.mnemonic not in ("test", "cmp") or not cins.operands:
             return []
-        vals = [0, 1]
-        if cins.mnemonic == "cmp" and len(cins.operands) == 2 and cins.operands[1].type == X.X86_OP_IMM:
-            k = cins.operands[1].imm & 0xFFFFFFFF
-            vals += [k, (k - 1) & 0xFFFFFFFF, (k + 1) & 0xFFFFFFFF]
-        a, tgt = cins.address, None
-        for _ in range(3):
-            a = cfg.prev.get(a)
-            ins = cfg.insns.get(a) if a is not None else None
-            if ins is None:
-                break
-            if ins.id == X.X86_INS_CALL:
-                if ins.operands[0].type == X.X86_OP_IMM:
-                    tgt = ins.operands[0].imm & 0xFFFFFFFF
-                break
-        if tgt is None or tgt not in cands:
-            return []
+        tgt = getattr(self.gen, "force_site", {}).get(cins.address)
+        if tgt is not None and tgt in cands:
+            # the compare consumes a candidate's result through a register copy / a few instructions (force_consumers):
+            # the values worth forcing for that callee (a pool object's address resolves to a fixed pool slot here)
+            vals = [((M.POOL_BASE + M.SLOT * 8) if v == "pool" else v) for v in getattr(self.gen, "force_vals", {}).get(tgt, [0, 1])]
+            if cins.mnemonic == "cmp" and len(cins.operands) == 2 and cins.operands[1].type == X.X86_OP_IMM:
+                k = cins.operands[1].imm & 0xFFFFFFFF
+                vals += [k, (k - 1) & 0xFFFFFFFF, (k + 1) & 0xFFFFFFFF]
+        else:
+            if cins.operands[0].type != X.X86_OP_REG or _md_reg_name(cins.operands[0].reg) not in ("al", "eax"):
+                return []
+            vals = [0, 1]
+            if cins.mnemonic == "cmp" and len(cins.operands) == 2 and cins.operands[1].type == X.X86_OP_IMM:
+                k = cins.operands[1].imm & 0xFFFFFFFF
+                vals += [k, (k - 1) & 0xFFFFFFFF, (k + 1) & 0xFFFFFFFF]
+            a, tgt = cins.address, None
+            for _ in range(3):
+                a = cfg.prev.get(a)
+                ins = cfg.insns.get(a) if a is not None else None
+                if ins is None:
+                    break
+                if ins.id == X.X86_INS_CALL:
+                    if ins.operands[0].type == X.X86_OP_IMM:
+                        tgt = ins.operands[0].imm & 0xFFFFFFFF
+                    break
+            if tgt is None or tgt not in cands:
+                return []
         out = []
         for v in dict.fromkeys(vals):
             if inp0.forced.get(tgt) == v:
                 continue
+            if len(out) >= 5:           # (the old `cmp eax, k` list: 0, 1, k, k-1, k+1; more would crowd redqueen's candidates out of the queue)
+                break
             c = inp0.copy()
             c.forced[tgt] = v
             out.append(c)

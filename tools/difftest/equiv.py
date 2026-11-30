@@ -1339,6 +1339,7 @@ class Input:
         n.extra = dict(getattr(self, "extra", {}))
         n.forced = dict(getattr(self, "forced", {}))
         n.fake_ret = dict(getattr(self, "fake_ret", {}))
+        n.fake_mode = getattr(self, "fake_mode", 0)
         n.typed = getattr(self, "typed", 0)
         if getattr(self, "snap", None) is not None:     # a snapshot input (SnapInputs): the state it starts from + its edit targets
             n.snap, n.snap_cands = dict(self.snap), getattr(self, "snap_cands", None)
@@ -1346,10 +1347,170 @@ class Input:
 
 
 NSLOTS = M.POOL_SIZE // M.SLOT
+FORCE_POOL = "pool"            # a forced-result value that stands for a pool object's address (drawn per input)
+FAIL_HRESULT = 0x80004005      # E_FAIL: the failure a COM / D3D / DirectInput method reports
+FORCE_WINDOW = 24              # instructions force_consumers follows a callee's result through
+_FULL32 = {}
+for _n, _al in (("eax", "ax al ah"), ("ecx", "cx cl ch"), ("edx", "dx dl dh"), ("ebx", "bx bl bh"),
+                ("esi", "si"), ("edi", "di"), ("ebp", "bp")):
+    _FULL32[_n] = _n
+    for _a in _al.split():
+        _FULL32[_a] = _n
+_SIGNED_JCC = {CX.X86_INS_JL, CX.X86_INS_JGE, CX.X86_INS_JLE, CX.X86_INS_JG, CX.X86_INS_JS, CX.X86_INS_JNS}
+_CLOBBERED_BY_CALL = {"eax", "ecx", "edx"}
+
+
+def _r32(r):
+    return _FULL32.get(_md.reg_name(r))
+
+
+def force_consumers(order, insns, k, window=FORCE_WINDOW):
+    """How the code after the call at order[k] uses its result: a list of (kind, imm, signed, address) consumers, found by
+    following eax through register copies (`mov esi, eax`, kept across later calls in a callee-saved register) and
+    straight-line code for up to `window` instructions (a conditional branch is stepped over, an unconditional jump to
+    a join in the function is followed, a return or a jump out ends the walk). kind:
+      bool   `test al, al`: a predicate
+      zero   `test eax, eax` (a NULL / zero / negative test, by the branch that follows: signed says which)
+      cmp    `cmp r, imm` (imm); cmpvar: `cmp r, r2/[mem]` or the reverse; mask: `test r, imm`
+      deref  the result is a pointer some instruction reads or writes through
+    `signed` is True when the first branch after the compare is a signed one (jl / jge / js ...)."""
+    import bisect
+    out, alias, seen = [], {"eax"}, set()
+    pos, steps = k + 1, 0
+    while pos < len(order) and steps < window:
+        ins = insns[order[pos]]
+        steps += 1
+        pos += 1
+        if not alias or ins.address in seen:
+            break
+        seen.add(ins.address)
+        if ins.id == CX.X86_INS_RET:
+            break
+        if ins.id == CX.X86_INS_JMP:           # an unconditional jump to a join in this function: keep following
+            if ins.operands and ins.operands[0].type == CX.X86_OP_IMM:
+                q = bisect.bisect_left(order, ins.operands[0].imm & 0xFFFFFFFF)
+                if q < len(order) and order[q] == ins.operands[0].imm & 0xFFFFFFFF:
+                    pos = q
+                    continue
+            break
+        try:
+            rd, wr = ins.regs_access()
+        except Exception:
+            break
+        rd = {_r32(r) for r in rd} - {None}
+        wr = {_r32(r) for r in wr} - {None}
+        ops = ins.operands
+        if ins.id == CX.X86_INS_CALL:
+            alias -= _CLOBBERED_BY_CALL
+            continue
+
+        def signed_after():
+            for q in range(pos, min(len(order), pos + 3)):
+                j = insns[order[q]]
+                if j.group(capstone.CS_GRP_JUMP):
+                    return j.id in _SIGNED_JCC
+            return False
+        hit = rd & alias
+        if hit and ins.id in (CX.X86_INS_TEST, CX.X86_INS_CMP) and len(ops) == 2:
+            a, b = ops
+            ra = a.type == CX.X86_OP_REG and _r32(a.reg) in alias
+            rb = b.type == CX.X86_OP_REG and _r32(b.reg) in alias
+            if ins.id == CX.X86_INS_TEST and ra and rb and a.reg == b.reg:
+                out.append(("bool" if a.size == 1 else "zero", 0, signed_after(), ins.address))
+            elif ins.id == CX.X86_INS_TEST and ra and b.type == CX.X86_OP_IMM:
+                out.append(("mask", b.imm & 0xFFFFFFFF, False, ins.address))
+            elif ins.id == CX.X86_INS_CMP and ra and b.type == CX.X86_OP_IMM:
+                out.append(("cmp", b.imm & 0xFFFFFFFF, signed_after(), ins.address))
+            elif ra or rb:
+                out.append(("cmpvar", 0, signed_after(), ins.address))
+        elif hit and ins.id == CX.X86_INS_MOV and len(ops) == 2 and ops[0].type == CX.X86_OP_REG and \
+                ops[1].type == CX.X86_OP_REG and ops[0].size == 4 and ops[1].size == 4 and _r32(ops[1].reg) in alias:
+            alias.add(_r32(ops[0].reg))
+            continue
+        if ins.id != CX.X86_INS_LEA and any(o.type == CX.X86_OP_MEM and (
+                (o.mem.base and _r32(o.mem.base) in alias) or (o.mem.index and _r32(o.mem.index) in alias))
+                for o in ops):
+            out.append(("deref", 0, False, ins.address))
+        alias -= wr
+    return out
+
+
+def force_values(consumers):
+    """The results worth forcing for a callee whose result is used as `consumers` (force_consumers): 0 and 1 always
+    (a predicate; the two sides of a NULL test), then what each use needs to take its other branch: a pool object's address
+    (a pointer tested or read through), -1 / a failure HRESULT (a signed test), the compared constant and its neighbours."""
+    vals = [0, 1]
+    for kind, imm, signed, _a in consumers:
+        if kind == "zero":
+            vals += [FORCE_POOL]
+        elif kind == "cmp":
+            vals += [imm, (imm - 1) & 0xFFFFFFFF, (imm + 1) & 0xFFFFFFFF]
+        elif kind == "cmpvar":
+            pass                # compared with a variable: nothing to say about its value, 0 / 1 only
+        elif kind == "mask":
+            vals += [imm]
+        elif kind == "deref":
+            vals += [FORCE_POOL]
+        if signed:
+            vals += [0xFFFFFFFF, FAIL_HRESULT, 0xFFFFFFFE]
+    return list(dict.fromkeys(vals))
+
+
+def pick_fake_mode(key, share, lo=0):
+    """The Input.fake_mode a fresh input / an edit draws, as a pure function of `key` (the input's own content): a share
+    `share` of keys get a mode in lo..7, the rest None. It takes nothing from the generator's random stream, so a row
+    without fake calls generates exactly the inputs it did before the mode existed (rigid_body 0x4260a0's PASS rests
+    on one lucky stream: one extra rng draw anywhere in fresh() loses its last edge)."""
+    h = zlib.crc32(repr(key).encode())
+    if (h & 0xFF) >= int(share * 256):
+        return None
+    return lo + (h >> 8) % (8 - lo)
+
+
+def fake_mode_result(eax, h, is_bool, mode, consts=()):
+    """The result a fake call (an import, a vtable method) returns under Input.fake_mode `mode` (0 keeps `eax`, the default
+    answer). Without a mode a tested predicate always says false and a HRESULT / pointer method always looks like success
+    or soup, so the branch behind the other answer never runs. Chosen by the call's own hash `h`, so both builds see the
+    same answer: bit 0 a tested predicate (is_bool) says TRUE; bit 1 any other result is a failure (E_FAIL / -1 / FALSE:
+    the COM and Win32 conventions, plus the constants the original compares an indirect call's result with: DIERR_INPUTLOST
+    and the like); bit 2 (alone) a pointer-returning call returns NULL."""
+    if not mode:
+        return eax
+    if is_bool:
+        return 1 if mode & 1 else 0
+    if mode & 2:
+        pool = (FAIL_HRESULT, 0xFFFFFFFF, 0) + tuple(consts)
+        return pool[(h >> 4) % len(pool)]
+    if mode & 4:
+        return 0
+    return eax
+
+
+def draw_force_value(vals, rng, cur=None):
+    """A concrete forced result for one callee: half the draws stay on 0 / 1, the rest take the other values the callee's
+    uses call for (force_values); FORCE_POOL becomes the address of a pool object (an argument / `this` slot or a cold one).
+    `cur` is the value being replaced (never drawn again)."""
+    vals = list(vals) if vals else [0, 1]
+    if vals == [0, 1]:
+        if cur is None:
+            return rng.choice((0, 1))
+        return 1 - (cur & 1)
+    pick = [v for v in vals[:2] if v != cur] if rng.random() < 0.5 else [v for v in vals[2:] if v != cur]
+    pick = pick or [v for v in vals if v != cur] or vals
+    v = rng.choice(pick)
+    if v == FORCE_POOL:
+        slot = rng.randrange(HOT_SLOTS) if rng.random() < 0.5 else HOT_SLOTS + rng.randrange(4)
+        v = M.POOL_BASE + M.SLOT * slot
+        if v == cur:
+            v += 0x10
+    return v
 DEAD_ECX = "dead-ecx"  # Input fake-call record: ecx was the call's vtable base, not an argument (Runner._call_via_ecx)
 FORCE_SNAP = 0.08      # share of snapshot edits that force / flip / release a callee result
 HARD_GRACE = 3.0       # seconds a run may continue past --time-limit before the wall clock cuts it (Runner.hard_deadline)
 FORCE_MUTATE = 0.15    # share of a mutant's edits that set/flip/release a forced callee result
+FAKE_MODE_SNAP = 0.03    # share of snapshot edits that re-draw the fake-call mode
+FAKE_MODE_MUTATE = 0.05  # share of a mutant's edits that re-draw the fake-call mode
+FAKE_MODE_SHARE = 0.15  # share of fresh inputs whose fake calls (imports, vtable methods) take a failure / true result
 FORCE_SHARE = 0.25     # share of fresh inputs that force one branch-feeding callee's result (Runner._on_forced)
 FAULT_EDGE_RUNS = 50   # faulting inputs per row whose edges are recorded (each also runs our build once)
 # Resource lookups that call mb_error (0x42cc80: message box, exit(-1)) when the name is not registered. A test
@@ -1615,12 +1776,14 @@ class InputGen:
         inp.extra = {}
         inp.forced = {}
         inp.fake_ret = {}
+        inp.fake_mode = pick_fake_mode(("fresh", inp.seed), FAKE_MODE_SHARE, 1) or 0
         inp.typed = 0
         if self.typed is not None and rng.random() < self.typed_share:
             inp.typed = self.typed.build(self, inp, rng)    # typed `this` / argument objects into pool_over
         cands = getattr(self, "force_cands", ())
         if cands and rng.random() < FORCE_SHARE:
-            inp.forced[rng.choice(cands)] = rng.choice((0, 1))
+            tgt = rng.choice(cands)
+            inp.forced[tgt] = draw_force_value(getattr(self, "force_vals", {}).get(tgt), rng)
         for h in getattr(self, "hints", ()):            # --hint: soft pins, fresh inputs only
             h(self, inp, rng)
         if self.invs:
@@ -1634,12 +1797,13 @@ class InputGen:
         cands = list(self.force_cands)
         tgt = rng.choice(cands)
         cur = inp.forced.get(tgt)
+        vals = getattr(self, "force_vals", {}).get(tgt)
         if cur is None:
-            inp.forced[tgt] = rng.choice((0, 1))
+            inp.forced[tgt] = draw_force_value(vals, rng)
         elif rng.random() < 0.2:
             del inp.forced[tgt]
         else:
-            inp.forced[tgt] = 1 - (cur & 1)
+            inp.forced[tgt] = draw_force_value(vals, rng, cur)
 
     def mutate(self, parent, rng, corpus):
         """Coverage-guided fuzzing step: 1-4 small edits of a corpus input."""
@@ -1687,6 +1851,10 @@ class InputGen:
                 k = self.t.reg_kinds.get(r)
                 if k:
                     inp.regs[r] = self.scalar(k, rng, inp.profile, {"ecx": 1, "edx": 7, "eax": 6}.get(r, 1))
+        fm = pick_fake_mode(("mutant", inp.seed, inp.args, sorted(inp.forced.items()), inp.fake_mode, len(inp.pool_over)),
+                            FAKE_MODE_MUTATE)
+        if fm is not None:
+            inp.fake_mode = fm
         if self.invs:
             # a mutation can drop the length field back out of range (or swap the object pointer): put the
             # governed fields back in range so the mutant stays a usable input rather than being discarded.
@@ -2545,6 +2713,7 @@ class SnapInputs:
         self._img_pages = None
         self._vt_cache = {}
         self.force_cands = []           # Runner sets it: callees whose result an edit may force (Input.forced)
+        self.force_vals = {}            # {callee: values worth forcing} (force_values)
         self.use_related = not os.environ.get("DIFFTEST_NO_RELATED")      # state-consistent values (off: A/B tests)
 
     @classmethod
@@ -2807,6 +2976,10 @@ class SnapInputs:
         inp.origin = "mutant"
         for _ in range(rng.randint(1, 3)):
             self._edit(inp, rng)
+        fm = pick_fake_mode(("snap", inp.args, sorted(inp.forced.items()), inp.fake_mode, sorted(inp.pool_over.items())[:8]),
+                            FAKE_MODE_SNAP)
+        if fm is not None:
+            inp.fake_mode = fm                      # how fake calls (imports, vtable methods) answer (fake_mode_result)
         return inp
 
     def _edit(self, inp, rng):
@@ -2832,12 +3005,13 @@ class SnapInputs:
         elif r < 0.2 + FORCE_SNAP and self.force_cands:              # a branch-feeding callee's result (both builds see it)
             tgt = rng.choice(self.force_cands)
             cur = inp.forced.get(tgt)
+            vals = self.force_vals.get(tgt)
             if cur is None:
-                inp.forced[tgt] = rng.choice((0, 1))
+                inp.forced[tgt] = draw_force_value(vals, rng)
             elif rng.random() < 0.2:
                 del inp.forced[tgt]
             else:
-                inp.forced[tgt] = 1 - (cur & 1)
+                inp.forced[tgt] = draw_force_value(vals, rng, cur)
         elif cands:
             a4, size, kind = rng.choice(cands)
             cur = self.value(inp, a4)
@@ -3146,9 +3320,13 @@ class Runner:
         self.cur_forced = {}
         self.cur_snap = False
         self.fresh_stub_slots = set()
+        self.cur_fake_mode = 0      # Input.fake_mode: how fake calls answer (fake_call)
         self.cur_fake_ret = {}      # Input.fake_ret {target: eax}: the result a fake call to target returns
         self.fake_seq, self.last_fake = 0, None
         self.forced_cands = []
+        self.force_vals = {}        # {callee: [values worth forcing]} (force_values)
+        self.fake_consts = ()       # constants the original compares an indirect call's result with (fake_mode_result)
+        self.force_site = {}        # {address of the compare / test that consumes a callee's result: callee} (original side)
         if getattr(opts, "force_results", True):
             # only callees our object calls too, at the same image address: a forced result the other build cannot
             # see (ours inlined the callee, or runs its own copy of it) is a difference the harness made
@@ -3168,21 +3346,40 @@ class Runner:
             # the two builds' residues differed). Their result is already a function of the operand.
             x87_abi = {v for k, v in RS_db_lib_full().items() if k.lstrip("_").startswith(("ftol", "CI"))}
             order = sorted(t.orig_insns)
+            cons = {}
             for k_, a_ in enumerate(order[:-2]):
                 ins = t.orig_insns[a_]
                 if ins.id != CX.X86_INS_CALL or ins.operands[0].type != CX.X86_OP_IMM:
                     continue
                 tgt = ins.operands[0].imm & 0xFFFFFFFF
-                nxt = t.orig_insns.get(a_ + ins.size)
-                if nxt is None or not self.img.in_text(tgt) or tgt in self.transparent or tgt in self.stubbed \
-                        or tgt in x87_abi:
+                # (a --stub-callees stub answers from the input too: _stub_result reads Input.forced)
+                if not self.img.in_text(tgt) or tgt in self.transparent \
+                        or (tgt in self.stubbed and not (self.stub_callees and tgt in self.stub_kind)) \
+                        or tgt in x87_abi or (ours_calls is not None and tgt not in ours_calls) \
+                        or self.returns_this(tgt):
                     continue
-                tests_result = nxt.id == CX.X86_INS_TEST and nxt.op_str in ("al, al", "eax, eax") or \
-                    nxt.id == CX.X86_INS_CMP and nxt.op_str.startswith(("eax, ", "al, "))
-                if tests_result and tgt not in self.forced_cands and (ours_calls is None or tgt in ours_calls):
+                # a result a later test / compare / dereference reads: next instruction (`call f; test al, al`) or
+                # through a register copy and a few more instructions (`call f; mov esi, eax; ...; test esi, esi`)
+                cs = force_consumers(order, t.orig_insns, k_)
+                if not cs:
+                    continue
+                if tgt not in self.forced_cands:
                     self.forced_cands.append(tgt)
+                cons.setdefault(tgt, []).extend(cs)
+            fc = set()
+            for k_, a_ in enumerate(order[:-2]):
+                ins = t.orig_insns[a_]
+                if ins.id == CX.X86_INS_CALL and ins.operands[0].type != CX.X86_OP_IMM:
+                    fc |= {c_[1] for c_ in force_consumers(order, t.orig_insns, k_) if c_[0] == "cmp"}
+            self.fake_consts = tuple(sorted(fc))[:8]
+            for tgt, cs in cons.items():
+                self.force_vals[tgt] = force_values(cs)
+                for c_ in cs:
+                    if c_[0] != "deref":
+                        self.force_site.setdefault(c_[3], tgt)
             for tgt in self.forced_cands:
-                self.hooks.append(m.uc.hook_add(UC_HOOK_CODE, self._on_forced, begin=tgt, end=tgt))
+                if tgt not in self.stubbed:
+                    self.hooks.append(m.uc.hook_add(UC_HOOK_CODE, self._on_forced, begin=tgt, end=tgt))
         self.blocks = set()
         self.run_blocks = set()
         self.fault_edges, self.fault_runs = {"orig": set(), "ours": set()}, []
@@ -3196,6 +3393,8 @@ class Runner:
         self.vptrs = {} if getattr(opts, "no_static_vptrs", False) else static_vptrs(ctx)
         self.gen.no_realign = getattr(opts, "no_realign", False)
         self.gen.force_cands = list(self.forced_cands)
+        self.gen.force_vals = dict(self.force_vals)
+        self.gen.force_site = dict(self.force_site)
         # typed `this` / pointer-to-class argument objects (TypedInputs) for a share of the fresh inputs
         self.typed_info = None
         share = getattr(opts, "typed_share", TYPED_SHARE)
@@ -3240,6 +3439,7 @@ class Runner:
             else:
                 self.gen.snap, self.gen.snap_share = self.snapin, getattr(opts, "snap_share", SNAP_SHARE)
                 self.snapin.force_cands = list(self.forced_cands)
+                self.snapin.force_vals = dict(self.force_vals)
         self.cov_on = False
         self.cov_side = None
         self.prev_end = None
@@ -3651,6 +3851,8 @@ class Runner:
         ov = self.cur_fake_ret.get(sva) if self.stub_callees else None
         if ov is not None:
             return ov & 0xFFFFFFFF
+        if self.stub_callees and sva in self.cur_forced:        # the input forces this callee's result (Input.forced)
+            return self.cur_forced[sva] & 0xFFFFFFFF
         if self.stub_kind.get(sva) == "int":
             return (0, 1, h % 9)[h % 3]
         return M.POOL_BASE + M.SLOT * (HOT_SLOTS + (h >> 8) % (NSLOTS - HOT_SLOTS))
@@ -4004,6 +4206,51 @@ class Runner:
         return r
 
     # --- callee facts for call-trace normalisation
+    def returns_this(self, va):
+        """The image function at `va` hands back its own `this` (ecx at entry): a constructor, or any method ending
+        `return this` (`mov eax, ecx`, or `mov eax, esi` after `mov esi, ecx`). Its result is not free: the original uses it
+        (`mov [esi+4], eax` after the constructor call) where ours may keep the pointer in a register, so a forced value
+        there splits the builds on a state no run can produce (CD3DEnumeration::Enumerate 0x404140: the list constructor
+        0x407a70 forced to 0). Such a callee is never a forced-result candidate."""
+        cache = self.__dict__.setdefault("_this_cache", {})
+        if va in cache:
+            return cache[va]
+        out = False
+        try:
+            if self.img.in_text(va):
+                lo, hi = self.img.func_extent(va)
+                if lo == va:
+                    code = self.img.read(lo, hi - lo)
+                    insns, _ = R.recursive_descent(lambda a, k: code[a - lo:a - lo + k], lo, hi, va, lambda a: None)
+                    order = sorted(insns)
+                    this = {"ecx"}
+                    for a in order:
+                        ins = insns[a]
+                        if ins.id == CX.X86_INS_MOV and len(ins.operands) == 2 and all(
+                                o.type == CX.X86_OP_REG and o.size == 4 for o in ins.operands) \
+                                and _r32(ins.operands[1].reg) in this:
+                            this.add(_r32(ins.operands[0].reg))
+                    eax_this = False
+                    for a in order:             # address order: eax holds `this` when its last write copied it
+                        ins = insns[a]
+                        if ins.id == CX.X86_INS_RET:
+                            if eax_this:
+                                out = True
+                                break
+                            continue
+                        try:
+                            wr = {_r32(r) for r in ins.regs_access()[1]}
+                        except Exception:
+                            continue
+                        if "eax" in wr:
+                            eax_this = ins.id == CX.X86_INS_MOV and len(ins.operands) == 2 and \
+                                ins.operands[1].type == CX.X86_OP_REG and ins.operands[1].size == 4 and \
+                                _r32(ins.operands[1].reg) in this
+        except Exception:               # noqa: BLE001 - unreadable callee: no claim
+            out = False
+        cache[va] = out
+        return out
+
     def callee_arity(self, va):
         """Dwords the callee pops (ret N), or None for cdecl/unknown."""
         if va in self.arity_cache:
@@ -4690,6 +4937,11 @@ class Runner:
             # sending it into work the method was supposed to do (cam_view 0x4eaa05: the model-record
             # check gates the clipboard copy, whose GlobalAlloc is not modelled)
             eax = 0
+        # (a compared constant is answered for a target's first two calls only: `while (call() == DIERR_INPUTLOST)` retry
+        # loops end on the third, the same call arguments hashing to the same answer forever otherwise)
+        nth = sum(1 for f_ in self.fakes if f_[0] == target) if self.cur_fake_mode else 0
+        eax = fake_mode_result(eax, h, self._bool_result(ret) if self.cur_fake_mode else False, self.cur_fake_mode,
+                               self.fake_consts if nth < 2 else ())
         if d3d is not None:         # a modelled D3D lock call: the documented result (D3D_OK)
             eax = d3d
         ov = self.cur_fake_ret.get(target)
@@ -4730,10 +4982,31 @@ class Runner:
         except Exception:
             return
         n = self.callee_arity(address) or 0
-        uc.reg_write(UC_X86_REG_EAX, self.cur_forced[address] & 0xFFFFFFFF)
+        val = self.cur_forced[address] & 0xFFFFFFFF
+        if M.POOL_BASE <= val < M.POOL_BASE + M.POOL_SIZE and self._passes_stack_object(esp, ret):
+            return                  # (see _passes_stack_object: the callee runs)
+        uc.reg_write(UC_X86_REG_EAX, val)
         uc.reg_write(UC_X86_REG_EDX, 0)
         uc.reg_write(UC_X86_REG_ESP, esp + 4 + 4 * n)
         uc.reg_write(UC_X86_REG_EIP, ret)
+
+    def _passes_stack_object(self, esp, ret):
+        """The call ending at `ret` hands the callee the address of a stack object (a lea'd local: its `this`, or an argument
+        slot). Such a callee returns that pointer or fills the object (a vector returned through a hidden pointer, a
+        constructor returning `this`), so eax is not free: a pool object's address forced there would split the code that
+        reads the result through eax from the code that reads the stack object, and the two builds can differ in which they
+        use. The callee then runs as it would unforced."""
+        lo, hi = M.STACK_TOP - M.STACK_SIZE, M.STACK_TOP + 0x1000
+        try:
+            if lo <= self.m.uc.reg_read(UC_X86_REG_ECX) < hi:
+                return True
+            ar = self.site_arity(ret)
+            for k in range(ar[0] if ar else 0):
+                if lo <= self.m.u32(esp + 4 + 4 * k) < hi:
+                    return True
+        except Exception:               # noqa: BLE001 - unreadable argument: do not force
+            return True
+        return False
 
     DEAD_STACK_SCRUB = 0x2000
 
@@ -6085,6 +6358,7 @@ class Runner:
         self.cur_snap = getattr(inp, "snap", None) is not None
         self.fresh_stub_slots = set()
         self.cur_fake_ret = getattr(inp, "fake_ret", None) or {}
+        self.cur_fake_mode = getattr(inp, "fake_mode", 0)
         # memory: pool, dyn heap, stack, misc
         cache = self.page_cache
         if cache.get("inp") is not inp:
