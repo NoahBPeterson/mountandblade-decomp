@@ -7063,13 +7063,11 @@ void Agent::start_ragdoll()
                 wacc[i].x = vx + wacc[i].x;
                 wacc[i].y = vy + wacc[i].y;
                 wacc[i].z = vz + wacc[i].z;
-                // the next ancestor that has capsules. The original steps to items[-1] when the chain ends and tests whatever
-                // bytes precede the array (the allocator's header: non-empty there, so it falls out with j = -1); at 64 bits those
-                // bytes are zero and the loop never ended, so the chain's end (parent < 0) ends it here.
+                // the next ancestor that has capsules. The original's loop, exactly: when the chain ends it steps to items[-1]
+                // and tests whatever bytes precede the array (the allocator's header: non-empty there, so it falls out with
+                // j = -1). Restored 2026-11-29 at the user's request (ef666c7c had ended the walk at parent < 0).
                 do {
                     j = jr->parent;
-                    if (j < 0)
-                        break;
                     jr = &items[j];
                 } while (jr->bodies.size() == 0);
             } while (j >= 0);
