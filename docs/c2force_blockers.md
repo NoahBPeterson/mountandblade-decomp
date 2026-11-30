@@ -233,6 +233,16 @@ Counts are rows whose evidence cell cites the residue (a row can be in two lists
 | 6 | a frame-element add / remove (one extra 4-byte temp or element the original has and ours lacks, or the reverse): `slot`, `sswap`, `corder`, `cwidth` only move elements the frame already has | 14 | 0x4ebfd0 0x427590 0x4785e0 0x4532f0 0x4f2d70 0x439460 0x49f3d0 0x4d4140 0x487c40 0x51abd0 0x529ec0 0x531800 0x4465e0 0x484590 (category c rows citing a +4 / +8 element) |
 | 7 | pre-allocation operand order: SIB base/index order of an address (`[eax+esi+4]` vs `[esi+eax+4]`); does `swap` (opsites) cover SIB? (inferred: the guide lists it as unforceable and c2force.md does not mention SIB) | 3 | 0x44be50 0x44eb00 0x5257f0 |
 
+c2scope's answer (2026-11-30): 1, 2, 3, 6 and the six F16 papercuts are in progress. 4 (counted pad) and 5 (keep a dead store)
+will NOT become directives: a pad or store the compiler did not choose would make a forced build look equivalent while hiding
+a real source difference. Use source levers instead:
+- dead stores: vs2005-cpp docs/c2/opt.md s6 lists what keeps a store alive (an address-taken local before a later call, a
+  destructible local still in scope, a store through a pointer before a block boundary or possible read, volatile);
+  `c2trace.py regs` / `il --diff` name the pass that removed it. Tool coming: T37 `realize.py keep:STORE`.
+- npad (0x40dc50): docs/c2/layout.md 6a. The code before the label is identical, so `npad 1` means our label is flagged as a
+  loop head and the original's is not: a different loop shape (or std header) in the source (c2scope's reading, not traced).
+  Tool coming: T36 `c2trace.py loopheads` (why a label is or is not a loop head, plus a spelling search).
+
 M&B-side tooling (not c2scope):
 
 - docs/c2force_guide.md s5 and the near-miss selection still say x87 order, colour order, spills are not forceable. Re-derive on the current c2scope for the `a` rows tagged `newly available` (0x4caa40 corder, 0x4b3ce0 / 0x465ee0 / 0x468fc0 sswap, 0x41a6b0 / 0x418e90 / 0x4b4470 / 0x51d3a0 spill, 0x5257f0 corder) and the 17 `d` rows (x87 order; c2force.md's M&B x87 table has 0x433e40 and 0x4e85d0 reaching 0, 0x43bdb0 reaching 2, and the rest stuck at not-ready memory edges or non-x87 causes).
