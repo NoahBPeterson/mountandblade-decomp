@@ -24,7 +24,7 @@ sys.path.insert(0, HERE)
 import c2force_chk as K   # noqa: E402
 
 
-def run(src, sym, va, keep, dfile=None, derive=None, write=None):
+def run(src, sym, va, keep, dfile=None, derive=None, write=None, minimize=False):
     cmd = ["uv", "run", "tools/c2force.py", "--c2", K.BUILD, src, "--func", sym, "--asm-vs",
            K.orig_listing(va, os.path.join(ROOT, "work", "c2force_derive", "orig", "%08x.s" % va)), "--keep", keep]
     if dfile:
@@ -33,6 +33,8 @@ def run(src, sym, va, keep, dfile=None, derive=None, write=None):
         cmd += ["--derive", derive]
     if write:
         cmd += ["--write-directives", write]
+    if minimize and write:
+        cmd += ["--minimize"]          # c2force minimizes when the forced code is the original's (given lines too)
     # c2force's lines as they come (it flushes per line): with -v echoed live, so a 3..25 minute round shows progress
     p = subprocess.Popen(cmd + ["--"] + K.cl_args(K.module_flags(src)), cwd=K.VS, env=K.env(), stdout=subprocess.PIPE,
                          stderr=subprocess.STDOUT, text=True)
@@ -43,6 +45,9 @@ def run(src, sym, va, keep, dfile=None, derive=None, write=None):
             sys.stdout.write("  | " + ln)
     p.wait(timeout=3600)
     out = "".join(lines)
+    if p.returncode not in (0, 3):     # 3: a test-only pad; 2: a failed compile (c2force prints `# ERROR ...`)
+        err = [x for x in lines if x.startswith("# ERROR") or "error C" in x or "error D" in x]
+        sys.exit("c2force_derive: c2force failed (exit %d):\n%s" % (p.returncode, "".join(err[-4:]) or out[-2000:]))
     obj = K.find_obj(os.path.join(keep, "forced"))
     st = K.compare(obj, sym, va, src)[0] if obj else None
     return out, st
@@ -140,9 +145,11 @@ def main():
     cur = os.path.join(keep, "r1.c2force")
     if a.directives:
         open(cur, "w").write("\n".join(directive_lines(a.directives)) + "\n")
-        out, st = run(src, sym, va, os.path.join(keep, "k1"), dfile=cur)
+        given = cur.replace(".c2force", ".in.c2force")
+        open(given, "w").write(open(cur).read())
+        out, st = run(src, sym, va, os.path.join(keep, "k1"), dfile=given, write=cur, minimize=bool(a.land))
     else:
-        out, st = run(src, sym, va, os.path.join(keep, "k1"), write=cur)
+        out, st = run(src, sym, va, os.path.join(keep, "k1"), write=cur, minimize=bool(a.land))
     print("round 1: %s  (%s)" % (show(st, out), ", ".join(re.findall(r"^# ((?:\d+ [\w ]+(?:, )?)+)$", out, re.M)) or
                                  "nothing derived"))
     print("\n".join(warnings(out)) or "", end="\n" if warnings(out) else "")
@@ -195,6 +202,8 @@ def marker_symbol(src, va):
     _secs, syms = parse_coff(obj)
     names = chk.marker_syms(src, va, list(syms))
     if not names:
+        names = sidecar_syms(src, va, list(syms))
+    if not names:
         sys.exit("c2force_derive: no // @ 0x%x marker symbol in %s: pass --func" % (va, src))
     if isinstance(names, str):
         return names
@@ -202,6 +211,27 @@ def marker_symbol(src, va):
         sys.exit("c2force_derive: %d symbols fit the // @ 0x%x marker in %s; pass --func with the full decorated name:\n  %s"
                  % (len(names), va, src, "\n  ".join(names)))
     return names[0]
+
+
+def sidecar_syms(src, va, names):
+    """Object symbols named by the module's match/manifests rows for va (`004caa40  154  PolyMesh::combine ...` in
+    the nonmatching sidecar; a manifest row's second field is the decorated name itself)."""
+    import chk, sidecars as SC
+    from slice import demangle_qual
+    for path in (SC.manifest_for(src), SC.nonmatching_for(src)):
+        if not os.path.exists(path):
+            continue
+        for line in open(path, encoding="utf-8", errors="replace"):
+            f = line.split("#", 1)[0].split()
+            if len(f) >= 2 and f[0].lower().lstrip("0x").lstrip("0") == ("%x" % va):
+                if f[1] in names:
+                    return [f[1]]
+                q = next((x for x in f[1:4] if "::" in x or x.startswith("?")), None)
+                if q:
+                    q = q.split("(")[0].rstrip(":,;")      # nonmatching notes read `Name: complete; ...`
+                    return [n for n in names if demangle_qual(n) == q] or \
+                        [n for n in names if (demangle_qual(n) or "").endswith("::" + q.split("::")[-1])]
+    return []
 
 
 def land(src, sym, va, lines, why):
