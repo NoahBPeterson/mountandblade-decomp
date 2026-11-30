@@ -1312,5 +1312,50 @@
       "--covers-first"
     ],
     "why": "F4-E 2026-11-28: no lookup stubs. The row's inputs are real captured states (--snapshots) with a live resource manager, so resmgr::get_object & co. find the real resource; the default stubs returned a generated pool object instead, and Party::update_flags (party_set_flags 1603, spawn_around_party 1100, add_companion_party 1233) copied that 'mesh' (mesh::copy_of 0x4958f0) with a garbage name length: malloc of 150M-1G bytes, every such input discarded (heap exhausted). With the real lookups both builds finish (5-10 s)."
+  },
+  "agent_logic 00457b40": {
+    "args": [
+      "--agent-world",
+      "--agent-fakes",
+      "--mutate",
+      "0",
+      "--repairs",
+      "0",
+      "--no-regress"
+    ],
+    "why": "Agent::process_blow: the typed `this` is soup for the mission / agent table / game characters / items / animations it reads (29 valid inputs, 249 of 494 edges missed); --agent-world builds the consistent world (envmodels.AgentWorld, promoted from work/match/scratch_s00457b40_world.py) with the five Blow scenarios and --agent-fakes fakes the heavy callees. --mutate 0 --repairs 0 as the scratch driver: mutants / repairs of a world input break its consistency. --no-regress: replaying the 405 saved soup inputs first cut the fresh world inputs' coverage (262 vs 428 edges in the same input count; unresolved, see F13 E report)."
+  },
+  "agent_logic 0045d820": {
+    "args": [
+      "--agent-world",
+      "--agent-fakes",
+      "--mutate",
+      "0",
+      "--repairs",
+      "0",
+      "--no-regress"
+    ],
+    "why": "Agent::move_step: same world as process_blow (the animation table via this+0x12c, floor_at / query_box / collect_boxed faked); 85 -> 115 of 274 edges and 200 -> 366 valid inputs."
+  },
+  "input_device 004876e0": {
+    "args": [
+      "--fake-obj",
+      "dinput:this+8",
+      "--hint",
+      "this+830=0,1,2,3@0.9"
+    ],
+    "why": "Slot::read_state: every edge sits behind the DirectInput device's vtable calls (Acquire INPUTLOST retry, GetDeviceState deltas): --fake-obj gives this+8 an IDirectInputDevice8 with fake methods (envmodels.FakeObjects); the hint keeps the [this+0x830] table index in range. 7 -> 16 of 16 edges, PASS."
+  },
+  "screen_misc 004ebfd0": {
+    "args": [
+      "--fake-obj",
+      "dinput:g:a170d0",
+      "--fake-obj",
+      "widget:vec:this+4",
+      "--fake-obj",
+      "widget:this+10",
+      "--no-regress"
+    ],
+    "why": "gui_manager::process: everything below 0x4ec142 hangs off the DirectInput device global 0xa170d0 (Acquire / GetDeviceData) and the widget vector at this+4 / focus widget this+0x10 (vtable calls): --fake-obj gives them fake-method objects (envmodels.FakeObjects: the device fills its out buffers). 49 -> 86 of 94 edges. --no-regress: with a model on the saved soup inputs only dilute the run."
   }
 }

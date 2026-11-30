@@ -119,6 +119,7 @@ AGENT_FAKES = {
     0x437510: 'void', 0x44f240: 'void', 0x44f6a0: 'ptr0', 0x442460: 'void', 0x40e870: 'hidden',
     0x4329d0: 'hidden', 0x432790: 'hidden', 0x43f260: 'ptr', 0x467f80: 'x87', 0x4525a0: 'void',
     0x442ca0: 'ptr', 0x433740: 'void', 0x43b100: 'voice', 0x43b130: 'voice',
+    0x439be0: 'floor',     # rgl::world::floor_at(pos, &z, &face): a ground height and a face (or none)
     0x42aa50: 'count0',    # rgl::world::query_box(bmin, bmax, mask, out, count): no shapes found (*count = 0)
     0x442180: 'outvec',    # rgl::world::collect_boxed(bmin, bmax, out): an empty result vector (the world's cell grid is not modelled)
 }
@@ -429,6 +430,11 @@ class AgentWorld:
         elif pol == 'outvec':
             if len(args) >= 3 and args[2]:
                 m.write(m.u32(esp + 12) + 4, b"\0" * 12)            # out->_Myfirst / _Mylast / _Myend = 0
+        elif pol == 'floor':
+            if len(args) >= 3:
+                z = (-1.0, 0.0, 0.5, 3.0, 100.0, -50.0)[(h >> 4) % 6]
+                m.write(m.u32(esp + 8), struct.pack('<f', z))
+                m.write(m.u32(esp + 12), struct.pack('<I', 0 if (h >> 9) % 3 == 0 else slot(40 + (h >> 11) % 4)))
         elif pol == 'count0':
             if len(args) >= 5:
                 m.write(m.u32(esp + 20), b"\0\0\0\0")
