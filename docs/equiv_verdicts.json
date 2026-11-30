@@ -1,6 +1,6 @@
 {
-"when": "2026-11-29T21:08:56-06:00",
-"commit": "153bcb4b",
+"when": "2026-11-29T22:35:24-06:00",
+"commit": "939463c3",
 "sources": [
 "work/sweep_1105",
 "work/sweep_bm4",
@@ -101,7 +101,8 @@
 "work/equiv_results/2026-11-28/pd/pass",
 "work/equiv_results/2026-11-28/f4g_up",
 "work/equiv_results/2026-11-29/f4e_final",
-"work/sweep_1129_cheap"
+"work/sweep_1129_cheap",
+"work/sweep_1129_force"
 ],
 "summary": {
 "pass": 120,
