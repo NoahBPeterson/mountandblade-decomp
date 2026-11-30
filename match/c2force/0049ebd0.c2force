@@ -1,0 +1,5 @@
+# c2force directives (../vs2005-cpp docs/c2/c2force.md), cl 13.10.3052: ?add_sprite@GameData@@QAEHUVec2@@H@Z 0x49ebd0.
+# A build forced with them is never a match (docs/matching.md "c2force-equivalent"); check: tools/matching/c2force_chk.py --filter 0049ebd0
+# add_sprite: fld/fsin of the rotation issued between the G load and the imul/lea; one x87 add operand swap
+swap ?add_sprite@GameData@@QAEHUVec2@@H@Z 192
+order ?add_sprite@GameData@@QAEHUVec2@@H@Z 1 31 < 9 < 10 < 11 < 4 < 12 < 6
