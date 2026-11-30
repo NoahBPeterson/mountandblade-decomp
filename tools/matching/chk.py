@@ -189,19 +189,28 @@ def main():
     starts = {}
     for si, off in syms.values():
         starts.setdefault(si, set()).add(off)
-    funcs = []
-    for name, (si, off) in syms.items():
-        if name.startswith(SKIP) or not (0 <= si < len(secs)) or secs[si] is None:
-            continue
-        sec = secs[si]
-        nxt = sorted(o for o in starts[si] if o > off)
-        mine = sec["data"][off:nxt[0] if nxt else len(sec["data"])]
-        if nxt:
-            mine = mine.rstrip(b"\xcc")
-        if not mine:
-            continue
-        rmask = {v + k - off for v, _s, t in sec["relocs"] for k in range(REL_SIZES.get(t, 4)) if off <= v + k < off + len(mine)}
-        funcs.append((name, mine, rmask, sec["relocs"], off))
+    # our catch(...) funclets are `$L<n>` function-typed labels inside the COMDAT body; for a row whose original extent
+    # is merged over its funclets (symbols/extent_merge.txt) they must not end our extent either
+    starts_m = {si: {o for o in offs if o not in {off for nm, (s2, off) in syms.items()
+                                                   if s2 == si and nm.startswith("$L")}} for si, offs in starts.items()}
+
+    def build_funcs(starts):
+        out = []
+        for name, (si, off) in syms.items():
+            if name.startswith(SKIP) or not (0 <= si < len(secs)) or secs[si] is None:
+                continue
+            sec = secs[si]
+            nxt = sorted(o for o in starts[si] if o > off)
+            mine = sec["data"][off:nxt[0] if nxt else len(sec["data"])]
+            if nxt:
+                mine = mine.rstrip(b"\xcc")
+            if not mine:
+                continue
+            rmask = {v + k - off for v, _s, t in sec["relocs"] for k in range(REL_SIZES.get(t, 4)) if off <= v + k < off + len(mine)}
+            out.append((name, mine, rmask, sec["relocs"], off))
+        return out
+    funcs = build_funcs(starts)
+    funcs_m = build_funcs(starts_m)
 
     orig = Original()
     fstarts, _ = load_funcs()
@@ -211,6 +220,7 @@ def main():
         _p = _l.split("#", 1)[0].split()
         if _p:
             _em.add(int(_p[0], 16))
+    fstarts_raw = fstarts
     fstarts = [a for a in fstarts if a not in _em]
     best, sym_best, how_of = {}, {}, {}
     names = [f[0] for f in funcs]
@@ -225,6 +235,8 @@ def main():
             sys.exit("chk: --symbol %08x=%s: no such symbol in the object (%d function symbols)" % (va, v, len(names)))
     for va in vas:
         n0 = len(bounds(va, fstarts))
+        merged = n0 != len(bounds(va, fstarts_raw))
+        funcs_va = funcs_m if merged else funcs
         if va in given:
             bound, how = {given[va]}, "given"
         elif manifest.get(va) in names:
@@ -233,7 +245,7 @@ def main():
             bound = set(marker_syms(src, va, names))
             how = "marker" if bound else "~size"
         size_best = None
-        for name, mine, rmask, relocs, off in funcs:
+        for name, mine, rmask, relocs, off in funcs_va:
             n = len(mine)
             near = abs(n - n0) <= max(8, n0 // 8)
             if name not in bound and not near:
