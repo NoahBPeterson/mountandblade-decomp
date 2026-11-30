@@ -2463,8 +2463,10 @@ class PartyTable:
     with the input, so --replay reproduces them. `this` a game object or a manager: the table is put at its PartyMgr and g_game
     is made to point at the same object; otherwise g_game gets two fresh contiguous cold slots of its own."""
 
-    def __init__(self, sym, share):
+    def __init__(self, sym, share, ids=(), troops=False):
         self.share = share
+        self.ids = tuple(ids)           # --party-table-ids: `this` offsets that receive a valid party id
+        self.troops = troops            # --party-troops: a troop table at game + 0x13a00 for the stacks' troop indices
         m = re.match(r"\?[^@]+@([^@]+)@@", sym or "")
         self.cls = m.group(1) if m else ""
 
@@ -2565,6 +2567,24 @@ class PartyTable:
                     for k in range(nf):
                         put(fa + 4 * k, rng.randrange(i + 1, nids))     # followers have higher ids: no attach cycle (party_value recurses)
             put(rec + 0x8c8, rng.randrange(nids) if rng.random() < 0.3 else 0xFFFFFFFF)
+        if self.troops and game is not None:
+            # --party-troops: g_game->troops (the pointer at +0x13a00 to 0x508-byte records, as in the Agent world's character table): the
+            # stacks' troop indices (0..5) find a record whose flags qword (+0x30) has bit 4 (0x10) in half of them, so the party-code
+            # branches on that bit are both reachable (PartyScreen 0x5059c0, GameData 0x532de0)
+            tab = self._free_run(inp, rng, 1, typed)
+            if tab is not None:
+                put(game + 0x13a00, tab)
+                for ti in range(8):
+                    c = tab + ti * 0x508
+                    put(c + 0x30, rng.choice((0x0, 0x10, 0x10, 0x1, 0x11, 0x80)))
+                    put(c + 0x34, 0)
+        if self.ids and nids:
+            # --party-table-ids: the party ids `this` carries (GameData 0x532de0 looks up [this+0x78] / [this+0x7c] through 0x48ad00):
+            # valid ids of the table most of the time, an unmapped one (nids..nparties) or -1 now and then
+            if this_in_pool:
+                for off in self.ids:
+                    r_ = rng.random()
+                    put(ecx + off, rng.randrange(nids) if r_ < 0.8 else rng.choice((nids, 0xFFFFFFFF)))
         for a, v in w.items():
             if M.POOL_BASE <= a < M.POOL_BASE + M.POOL_SIZE:
                 inp.pool_over[a] = v
@@ -3418,9 +3438,22 @@ class Runner:
             self.edge_scope = {tuple(int(x, 16) for x in e.split("->")) for e in json.load(open(opts.edge_scope))}
         self.gen.hints = [INV.hint(h) for h in (getattr(opts, "hint", None) or [])]
         if getattr(opts, "party_table", None):         # --party-table: a consistent party id -> index -> page -> Party chain
-            self.gen.hints.append(PartyTable(t.sym, opts.party_table))
+            self.gen.hints.append(PartyTable(t.sym, opts.party_table,
+                                             [int(x, 16) for x in (getattr(opts, "party_table_ids", "") or "").split(",") if x],
+                                             getattr(opts, "party_troops", False)))
         if getattr(opts, "item_table", None):          # --item-table: g_items -> records covering every item type
             self.gen.hints.append(ItemTable(opts.item_table))
+        if getattr(opts, "agent_world", None):         # --agent-world: a consistent Mission / Agent / GameData world (envmodels.AgentWorld)
+            import envmodels
+            aw_ = envmodels.AgentWorld(opts.agent_world, getattr(opts, "agent_fakes", False), t.sym)
+            self.gen.hints.append(aw_)
+            aw_.install(self)
+            opts.rand_seeded = True                    # the modelled rand() sequence follows the input's seed
+        if getattr(opts, "fake_obj", None):            # --fake-obj KIND:LOC,...: objects with a vtable of fake methods (envmodels.FakeObjects)
+            import envmodels
+            fo_ = envmodels.FakeObjects(opts.fake_obj, getattr(opts, "fake_obj_share", 0.85))
+            self.gen.hints.append(fo_)
+            fo_.install(self)
         self.gen.img_read = lambda va_, n_: bytes(self.img.read(va_, n_)).ljust(n_, b"\0")
         for h_ in self.gen.hints:       # --hint g:ADDR: the address must be image data both builds share (resolved to it)
             ga_ = getattr(h_, "gaddr", None)
@@ -8359,7 +8392,12 @@ def _test_function(sid, va, opts, log=print):
             opts.transparent_std = sorted(set(opts.transparent_std) | set(dt))
     regress = regress_inputs(sid, va, opts)
     n_regress = len(regress)
-    regress += cover_inputs(sid, va, opts)          # then the saved coverage inputs (see cover_dir)
+    # an opt-in environment model (--agent-world / --fake-obj) only shapes FRESH inputs, and mutants / steered inputs descend from the
+    # corpus: the saved coverage inputs (soup that was new coverage once) would seed it with pointer soup and no model, so with a
+    # model on only the regression inputs (every one that ever made the row mismatch) are replayed
+    env_models = bool(getattr(opts, "agent_world", None) or getattr(opts, "fake_obj", None))
+    if not env_models:
+        regress += cover_inputs(sid, va, opts)      # then the saved coverage inputs (see cover_dir)
     if getattr(opts, "shard", None):
         # --shard K/N: this process runs saved input j only when j % N == K, so the N shards together replay every
         # saved input exactly once (none skipped, none counted twice); fresh inputs come from this shard's own
@@ -8446,9 +8484,12 @@ def _test_function(sid, va, opts, log=print):
             runner.close()
         out.update(verdict="UNSUPPORTED", reason="--direct-edges: per-edge replay, not a verdict", seconds=round(time.time() - t0, 1))
         return out
-    hard = opts.inputs + (opts.extra_inputs if steer else 0)
+    hard = opts.inputs + (opts.extra_inputs if steer else 0) + (len(regress) if env_models else 0)
     plateau = getattr(opts, "plateau", 0)
     last_new = 0            # input index of the last one that reached a new block or edge
+    # with an environment model on, the regression inputs replayed first (hundreds on an old row) must not use up the plateau
+    # window or the --inputs budget
+    replay_n = len(regress) if env_models else 0
     i = -1
     reg_k = 0               # next saved input (snapshot seeds, regression inputs, coverage inputs) to replay
     try:
@@ -8456,11 +8497,11 @@ def _test_function(sid, va, opts, log=print):
             i += 1
             if i >= hard:
                 break
-            if plateau and i >= plateau and i - last_new >= plateau and valid >= opts.min_valid:
+            if plateau and i >= replay_n + plateau and i - max(last_new, replay_n) >= plateau and valid >= opts.min_valid:
                 # coverage has stopped growing: more inputs would re-run the same paths (--plateau 0 runs them all)
                 out["plateau"] = "no new coverage in the %d inputs after input %d" % (i - last_new, last_new)
                 break
-            if i >= opts.inputs and not (steer and corpus and edges_missing(runner) and steer.has_work()):
+            if i >= replay_n + opts.inputs and not (steer and corpus and edges_missing(runner) and steer.has_work()):
                 break               # past --inputs only while steering still has uncovered branches to try
             if getattr(opts, "stop_full_coverage", False) and valid >= FULL_COVERAGE_MIN_VALID and not mism and not edges_missing(runner):
                 # every edge of both builds has run and compared: stop here instead of running --min-valid inputs.
@@ -8820,7 +8861,9 @@ def _test_function(sid, va, opts, log=print):
             runner.orig.edges |= a["edges"]
             if sb[0] in FINISHED:
                 runner.ours.edges |= b["edges"]
-            if new:
+            if env_models and i < replay_n:
+                pass            # a replayed regression input counts for coverage but is no seed: it is soup, the model's inputs are not
+            elif new:
                 corpus.append(inp)
                 last_new = i
                 if getattr(inp, "typed", 0):
@@ -8835,7 +8878,7 @@ def _test_function(sid, va, opts, log=print):
                 # inputs are only the fresh ones, mostly invalid (obj_tbl 0x4991d0: typed valid 131 or 1 by rng luck)
                 corpus.append(inp)
                 typed_seeds += 1
-            if steer:
+            if steer and not (env_models and i < replay_n):
                 steer.note_valid(inp, {"orig": a["edges"], "ours": b["edges"] if sb[0] in FINISHED else set()})
             cmp_.last_kind = None
             if sb[0] != st:
@@ -9424,10 +9467,30 @@ def parse_args(argv=None):
                     help="opt-in environment (off by default): in a share P (default 0.5) of fresh inputs write a small consistent "
                          "party table (id -> index map, page table, Party records of type 1 and others with stacks) at the "
                          "PartyMgr of `this` / g_game for BOTH builds; saved with the input. See PartyTable")
+    ap.add_argument("--party-table-ids", default="", metavar="OFF,...",
+                    help="--party-table: write a valid party id of the table (80%%; else an unmapped one or -1) into `this`+OFF (hex offsets, "
+                         "e.g. 78,7c for GameData::update_party_sprites 0x532de0)")
+    ap.add_argument("--party-troops", action="store_true",
+                    help="--party-table: also point g_game->troops (+0x13a00) at 8 troop records whose flags qword (+0x30) has bit 0x10 set in "
+                         "half of them (the stacks' troop indices are 0..5)")
     ap.add_argument("--item-table", nargs="?", type=float, const=0.5, default=None, metavar="P",
                     help="opt-in environment (off by default): in a share P (default 0.5) of fresh inputs point g_items (0x5e29d0) "
                          "at a table of 100 ItemKind records whose types (+0x1c8 low byte) cover every itp_type_* value, with "
                          "plausible weight/value/stat fields, for BOTH builds; saved with the input. See ItemTable")
+    ap.add_argument("--agent-world", nargs="?", type=float, const=1.0, default=None, metavar="P",
+                    help="opt-in environment (off by default): in a share P (default 1) of fresh inputs build a consistent Agent world "
+                         "(mission with 16 agents and mount/rider links, game characters, ItemKind records, animation table, "
+                         "emit definitions) for BOTH builds, `this` one of the agents; saved with the input. See envmodels.AgentWorld")
+    ap.add_argument("--agent-fakes", action="store_true",
+                    help="--agent-world: also replace the Agent family's heavy image callees (animation / skeleton / sound / sprintf, "
+                         "envmodels.AGENT_FAKES) by deterministic fake calls, identical for both builds")
+    ap.add_argument("--fake-obj", action="append", metavar="KIND:LOC[,LOC...]",
+                    help="opt-in environment (off by default): put an object with a vtable of fake methods at each LOC (this+HEX, "
+                         "g:HEX, vec:this+HEX, gvt:HEX = the vptr of a global object) for BOTH builds: KIND dinput (IDirectInputDevice8: Acquire / GetDeviceState / "
+                         "GetDeviceData fill their out buffers) or widget (a UI widget: predicates answer true for a per-input "
+                         "share of the calls). Repeatable. See envmodels.FakeObjects")
+    ap.add_argument("--fake-obj-share", type=float, default=0.85, metavar="P",
+                    help="--fake-obj: share of fresh inputs that carry the objects (the rest keep the soup / NULL pointers)")
     ap.add_argument("--snapshots", nargs="?", const="all", default=None, metavar="DIR",
                     help="opt-in (no DIR: every session directory, see snapreplay.session_dirs): real game states as inputs. Every snapshot of the row's function "
                          "(tools/hybrid/capture.py) runs first on both builds and counts for edge coverage; --snap-share of the "
