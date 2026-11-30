@@ -13,3 +13,4 @@
 ../src/game/app/winmain_and_menu_screens.cpp  _WinMain@16  004d9450  /O2 /MT /Gy /TP
 ../src/game/campaign/game_data_party_quest.cpp  ?remove_party@GameData@@QAEXH@Z  004915d0  /O2 /MT /Gy /TP
 ../src/game/data/item_kind.cpp  ?get_carry_pos@ItemKind@@QAEXPAUmatrix@rgl@@PAH1@Z  00433e40  /O2 /MT /Gy /TP
+../src/game/ui/screens/progress_bar_and_load_screens.cpp  ?init_map@Terrain@@QAEXPAUTerrainDesc@@@Z  004e85d0  /O2 /MT /Gy /TP

@@ -1,0 +1,5 @@
+# c2force directives (../vs2005-cpp docs/c2/c2force.md), cl 13.10.3052: ?init_map@Terrain@@QAEXPAUTerrainDesc@@@Z 0x4e85d0.
+# A build forced with them is never a match (docs/matching.md "c2force-equivalent"); check: tools/matching/c2force_chk.py --filter 004e85d0
+# init_map: f8c store / inc ecx issue order
+order ?init_map@Terrain@@QAEXPAUTerrainDesc@@@Z 2 1 < 5 < 2 < 3 < 6 < 7
+order ?init_map@Terrain@@QAEXPAUTerrainDesc@@@Z 4 20 < 10 < 16 < 17
