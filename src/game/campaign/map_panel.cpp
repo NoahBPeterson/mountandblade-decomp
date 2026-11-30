@@ -508,7 +508,7 @@ void CampaignScreen::set_label(int id)
         g_gui.add_label(&g_game->labels[i], 0.015f, (int)(((g_game->cur_label != i) - 1 & 0xffff0001) - 1));
 
     if (show) {
-        vector4 pt;
+        vector2 pt;
         f30->project(&pt, &pos);
         g_gui.set_pos(&pt.x);
     }
@@ -516,7 +516,7 @@ void CampaignScreen::set_label(int id)
 
 // ---- 0x51a690 -------------------------------------------------------------------------------------------
 // @ 0x51a690
-vector4* MapWidget::project(vector4* out, const vector4* in)
+vec2* MapWidget::project(vec2* out, const vector4* in)
 {
     vector2 xy;
     vector4 p = scene3d.fr.m.transform_point_to_local(*in);
@@ -532,7 +532,7 @@ vector4* MapWidget::project(vector4* out, const vector4* in)
     xy.y = ((xy.y - scene3d.fr.bottom) * rect_max.y) / (scene3d.fr.top - scene3d.fr.bottom);
     xy.x += position.x;
     xy.y += position.y;
-    *(vector2*)out = xy;
+    *out = xy;
     return out;
 }
 
@@ -893,8 +893,8 @@ void CampaignScreen::update(int type, int id)
 
         // ---- move the panel to the selection's screen position --------------------------------------
         {
-            rgl::vector4 out;
-            rgl::vector4* o = f30->project(&out, &pos);
+            vector2 out;
+            vec2* o = f30->project(&out, &pos);
             g_gui.set_view((const float*)&vector2(o->x, o->y));      // 0x4c5190: a by-reference temporary, stored after the argument's lea (0x51bdda)
         }
     }

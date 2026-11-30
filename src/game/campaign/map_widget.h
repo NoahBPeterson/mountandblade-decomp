@@ -9,6 +9,7 @@
 #define MB_GAME_MAP_WIDGET_H
 #include "game/ui/widgets/ui_widget.h"
 #include "engine/core/layout32.h"
+#include "engine/math/vec.h"              // vec2 (project's 8-byte out)
 #include "engine/scene/frustum.h"
 #include "engine/scene/scene_rec.h"           // rgl::scene (0x1d8 bytes)
 
@@ -22,7 +23,7 @@ struct MapWidget : MissionUi {
     ~MapWidget() {}
     virtual void animate(int unused) {}         // +0x08 0x408030 (`ret 4`; MissionUi's is the track animator 0x487c40)
     virtual void render(rgl::scene* sc, float* count, float* c, float* d);   // +0x28 0x4ed6f0 (src/game/campaign/map_widget_render.cpp; MissionUi::render is the per-child loop 0x488720)
-    rgl::vector4* project(rgl::vector4* out, const rgl::vector4* in);   // 0x51a690 (ret 8, returns out; src/game/campaign/map_panel.cpp: world point -> screen)
+    vec2* project(vec2* out, const rgl::vector4* in);   // 0x51a690 (ret 8, returns out, an 8-byte x,y pair; src/game/campaign/map_panel.cpp: world point -> screen)
     void screen_to_world(rgl::vector4* near_pt, rgl::vector4* far_pt);  // 0x4bd2f0 (src/game/config/config.cpp: the mouse ray through the view)
 };
 MB_LAYOUT32_ASSERT(map_widget_size_check, sizeof(MapWidget) == 0x358);
