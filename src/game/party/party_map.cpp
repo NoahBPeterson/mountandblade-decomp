@@ -2441,9 +2441,10 @@ void Event::update_nav_anim(float)
                 at->start = g_ticks[at->clock];
             }
         }
-        if (f44 < 0.05f && sound != -1) {
-            if (anim.elapsed() < 10.0f)
-                FSOUND_StopSound(sound);
+        if (f44 < 0.05f) {
+            int snd = sound;
+            if (snd != -1 && anim.elapsed() < 10.0f)
+                FSOUND_StopSound(snd);
         }
         {
             __int64 elapsed = g_ticks[born.clock] - born.start;

@@ -1,0 +1,18 @@
+# c2force directives (../vs2005-cpp docs/c2/c2force.md), cl 13.10.3052: ?update_nav_anim@Event@@QAEXM@Z 0x4b71e0.
+# A build forced with them is never a match (docs/matching.md "c2force-equivalent"); check: tools/matching/c2force_chk.py --filter 004b71e0
+# update_nav_anim: scratch rotation of the clock reads, the colour web, issue orders
+scratch ?update_nav_anim@Event@@QAEXM@Z t373 eax
+scratch ?update_nav_anim@Event@@QAEXM@Z t372 ecx
+scratch ?update_nav_anim@Event@@QAEXM@Z t371 edx
+scratch ?update_nav_anim@Event@@QAEXM@Z t363 eax
+scratch ?update_nav_anim@Event@@QAEXM@Z t362 ecx
+scratch ?update_nav_anim@Event@@QAEXM@Z t361 edx
+scratch ?update_nav_anim@Event@@QAEXM@Z t350 eax
+scratch ?update_nav_anim@Event@@QAEXM@Z t349 ecx
+scratch ?update_nav_anim@Event@@QAEXM@Z t348 edx
+scratch ?update_nav_anim@Event@@QAEXM@Z t334 eax
+scratch ?update_nav_anim@Event@@QAEXM@Z t342 ecx
+scratch ?update_nav_anim@Event@@QAEXM@Z t384 eax
+scratch ?update_nav_anim@Event@@QAEXM@Z t385 ecx
+scratch ?update_nav_anim@Event@@QAEXM@Z t386 edx
+order ?update_nav_anim@Event@@QAEXM@Z 12 2 < 3 < 4 < 5
