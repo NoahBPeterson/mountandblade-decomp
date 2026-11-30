@@ -7,3 +7,4 @@
 ../src/game/campaign/game_tick.cpp  ?next@EventPool@@QAEXPAH@Z  00517960  /O2 /MT /Gy /TP
 ../src/game/campaign/game_tick.cpp  ?update_weather@GameData@@QAEXXZ  00517e70  /O2 /MT /Gy /TP
 ../src/game/campaign/game_tick.cpp  ?update_markers@GameData@@QAEXXZ  00517140  /O2 /MT /Gy /TP
+../src/game/campaign/game_tick.cpp  ?weekly_report@GameData@@QAEX_N@Z  005181c0  /O2 /MT /Gy /TP

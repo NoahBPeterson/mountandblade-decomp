@@ -632,7 +632,7 @@ void GameData::weekly_report(bool)
         for (int j = 0; j < nsel; j++) {
             body.push_back(' ');
             Troop* tr = &troops[ids[j]];
-            if ((tr->flags30 & 0x10) != 0) {
+            if ((troops[ids[j]].flags30 & 0x10) != 0) {   // the first use as an expression: the original builds tr with lea (SubsumePseudos would otherwise fold the add into it)
                 tstring* name = g_strtable.find(&tr->key);
                 if (name == 0)
                     name = (tstring*)tr;
