@@ -24,13 +24,16 @@ sys.path.insert(0, HERE)
 import c2force_chk as K   # noqa: E402
 
 
+FLOW_ARGS = []        # --flow-cap N / --flow-time SEC, passed to c2force
+
+
 def run(src, sym, va, keep, dfile=None, derive=None, write=None, minimize=False):
     cmd = ["uv", "run", "tools/c2force.py", "--c2", K.BUILD, src, "--func", sym, "--asm-vs",
            K.orig_listing(va, os.path.join(ROOT, "work", "c2force_derive", "orig", "%08x.s" % va)), "--keep", keep]
     if dfile:
         cmd += ["--directives", dfile]
     if derive:
-        cmd += ["--derive", derive]
+        cmd += ["--derive", derive] + FLOW_ARGS
     if write:
         cmd += ["--write-directives", write]
     if minimize and write:
@@ -125,12 +128,18 @@ def main():
     ap.add_argument("--directives")
     ap.add_argument("--derive", metavar="KINDS", help="round 1's kinds (c2force --derive), e.g. "
                     "swap,reg,slot,colour,scratch,flow,order,fpreg,spill; later rounds then derive scratch,flow,order")
+    ap.add_argument("--flow-cap", type=int, help="the flow derive's trial compile cap (c2force --flow-cap)")
+    ap.add_argument("--flow-time", type=int, help="the flow derive stops starting trials after SEC (c2force --flow-time)")
     ap.add_argument("--land", metavar="WHY")
     ap.add_argument("--keep")
     ap.add_argument("-v", action="store_true")
     a = ap.parse_args()
     global VERBOSE
     VERBOSE = a.v
+    if a.flow_cap:
+        FLOW_ARGS.extend(["--flow-cap", str(a.flow_cap)])
+    if a.flow_time:
+        FLOW_ARGS.extend(["--flow-time", str(a.flow_time)])
     sys.stdout.reconfigure(line_buffering=True)     # progress into a file or pipe as it happens
     src = os.path.abspath(a.src)
     va = int(a.va, 16)
