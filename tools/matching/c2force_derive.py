@@ -33,12 +33,22 @@ def run(src, sym, va, keep, dfile=None, derive=None, write=None):
         cmd += ["--derive", derive]
     if write:
         cmd += ["--write-directives", write]
-    p = subprocess.run(cmd + ["--"] + K.cl_args(K.module_flags(src)), cwd=K.VS, env=K.env(), capture_output=True,
-                       text=True, timeout=3600)
-    out = p.stdout + p.stderr
+    # c2force's lines as they come (it flushes per line): with -v echoed live, so a 3..25 minute round shows progress
+    p = subprocess.Popen(cmd + ["--"] + K.cl_args(K.module_flags(src)), cwd=K.VS, env=K.env(), stdout=subprocess.PIPE,
+                         stderr=subprocess.STDOUT, text=True)
+    lines = []
+    for ln in p.stdout:
+        lines.append(ln)
+        if VERBOSE:
+            sys.stdout.write("  | " + ln)
+    p.wait(timeout=3600)
+    out = "".join(lines)
     obj = K.find_obj(os.path.join(keep, "forced"))
     st = K.compare(obj, sym, va, src)[0] if obj else None
     return out, st
+
+
+VERBOSE = False
 
 
 def positional(st):
@@ -112,6 +122,9 @@ def main():
     ap.add_argument("--keep")
     ap.add_argument("-v", action="store_true")
     a = ap.parse_args()
+    global VERBOSE
+    VERBOSE = a.v
+    sys.stdout.reconfigure(line_buffering=True)     # progress into a file or pipe as it happens
     src = os.path.abspath(a.src)
     va = int(a.va, 16)
     sym = a.func or marker_symbol(src, va)
