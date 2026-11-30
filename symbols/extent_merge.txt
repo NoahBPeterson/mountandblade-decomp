@@ -56,3 +56,4 @@
 # NOT merged on purpose: 0x44608f / 0x44614e (catch funclets inside vector<PhysRec>::_Insert_n 0x445ea0, 0x445ea0..0x4461e0):
 # they are tracked as their own rows in match/manifests/game/agent/agent_logic.nonmatching.txt and merging them makes the
 # 0x445ea0 manifest row (byte-exact over its 495-byte head) score 29 bytes off over the whole body (aligned 23, 843 vs 832)
+004eb8ed  # interior continuation of GameApp::Render 0x4eb8e0 (13-byte prologue falls into the 645-byte body; ours emits the whole 658 bytes at 0x4eb8e0)

@@ -1,6 +1,6 @@
 {
 "when": "2026-11-30T02:07:51-06:00",
-"commit": "e41a637f",
+"commit": "01e4ac4f",
 "sources": [
 "work/sweep_1105",
 "work/sweep_bm4",
@@ -114,7 +114,7 @@
 "proven_o": 0,
 "weak": 166,
 "fail": 0,
-"inputs": 5,
+"inputs": 4,
 "harness": 0,
 "comdat": 18,
 "comdatdiff": 6,
@@ -126,7 +126,7 @@
 "proven_o_sz": 0,
 "weak_sz": 341505,
 "fail_sz": 0,
-"inputs_sz": 6226,
+"inputs_sz": 6213,
 "harness_sz": 0,
 "comdat_sz": 1462,
 "comdatdiff_sz": 480,
@@ -2024,14 +2024,6 @@
 "size": 1467,
 "tested": "WEAK",
 "proof": "region L1"
-},
-"004eb8e0": {
-"module": "face_generator_refresh",
-"file": "match/manifests/game/ui/screens/face_generator/face_generator_refresh.nonmatching.txt",
-"verdict": "UNSUPPORTED",
-"category": "inputs",
-"size": 13,
-"reason": "only 0/400 inputs valid (discards: fake-arity=307, fault(read)=86, fault(write-prot)=2)"
 },
 "004eb8ed": {
 "module": "face_generator_refresh",

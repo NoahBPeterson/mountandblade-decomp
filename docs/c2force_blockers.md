@@ -1,6 +1,6 @@
 # c2force blockers: every function that is neither byte-exact nor shown equivalent (2026-11-30)
 
-One table of the 184 rows of status.py's "complete source, equivalence not shown" tier (tools/status.py: in a `*.nonmatching.txt`, verdict not PASS / PROVEN / BYTE-EXACT-COMDAT, not in `match/c2force/forced.txt`), each with the one reason it is not yet an exact match through c2force, re-measured on the current tree. It refreshes docs/triage_nonequivalent.md (2026-11-29, 211 rows) and builds on docs/c2force_guide.md.
+One table of the 183 rows (184 when measured; 0x4eb8e0 matched since) of status.py's "complete source, equivalence not shown" tier (tools/status.py: in a `*.nonmatching.txt`, verdict not PASS / PROVEN / BYTE-EXACT-COMDAT, not in `match/c2force/forced.txt`), each with the one reason it is not yet an exact match through c2force, re-measured on the current tree. It refreshes docs/triage_nonequivalent.md (2026-11-29, 211 rows) and builds on docs/c2force_guide.md.
 
 - Tree: main at `fd0dc74f`, no uncommitted changes under src/. Verdicts: docs/equiv_verdicts.json (2026-11-30, e41a637f) after F14-V / F14-X merged the `_Insert_n` catch funclets into their owners' extents (symbols/extent_merge.txt).
 - Measured: per source file one `tools/matching/chk.py <src> <vas...>` compile (local wine, 3 at once, no compile server) for the **aligned figure** (bytes of changed or one-sided instructions after difflib alignment, relocations masked: the figure the `.nonmatching.txt` column records) and the **bytes** column (the original extent now); then per row `tools/matching/insn_align.py <src> <va> <mangled symbol> --show` (symbol taken from chk.py's marker/manifest binding, so the `_Insert_n` instances are the right ones) for the changed / only-orig / only-ours instruction counts. "ex-slots" is the changed count once stack-slot numbers are ignored (insn_align's second figure). `(rec N)` after an aligned figure: the figure recorded in the row's `.nonmatching.txt` line differs from the fresh one by more than 15%.
@@ -26,8 +26,8 @@ c2scope landed on 2026-11-29 (the day of the guide and of the F8 derive runs; th
 | h pad / alignment | 1 | 1 |
 | i source change still needed (code shape) | 9 | 1 |
 | j fragment, parent not done | 8 | 0 |
-| k other | 2 | 0 |
-| total | 184 | |
+| k other | 1 | 0 |
+| total | 183 | |
 
 ## Table (sorted by category, then fresh aligned figure)
 
@@ -217,7 +217,6 @@ Columns: VA | name | module (src file) | verdict | bytes (original extent) | ali
 | 0x48c849 | Party::add_members interior | stacks_and_loot | COMDAT-DIFFERS | 348 | n/a | n/a (symbol-less) | j | symbol-less second Ghidra start inside Party::add_members (0x48c840, byte-exact); the 296 is a misaligned interior compare | record as covered: add to symbols/not_functions.txt |
 | 0x49b37d | catch(...) funclet in 0x49b1c0 | script_support | COMDAT-DIFFERS | 306 | n/a | n/a (symbol-less) | j | symbol-less catch(...) funclet inside 0x49b1c0; COMDAT-DIFFERS 571 bytes are the parent's inline-helper difference | follows 0x49b1c0 (or not_functions.txt) |
 | 0x4fe393 | catch(...) funclet of vector<NotePage>::_Insert_n | hud_vector_instances | COMDAT-DIFFERS | 275 | n/a | n/a (symbol-less) | j | symbol-less catch(...) funclet of 0x4fe1e0 (COMDAT-DIFFERS 485 bytes = parent's inline difference) | follows 0x4fe1e0 |
-| 0x4eb8e0 | GameApp::Render (prologue VA) | face_generator_refresh | UNSUPPORTED | 13 | 645 | 0/0/0 (0 ex-slots) | k | fresh insn_align: 179 insns vs 179, identical 179, changed 0 (instruction-identical body); chk.py's 645 is only the 13-byte prologue extent vs our whole body (0x4eb8ed is a separate Ghidra start inside it) | add 004eb8ed to symbols/extent_merge.txt, re-run chk.py: expected MATCH (measured identical at instruction level; byte compare pending) |
 | 0x51776f | int3 pad | game_tick | NOT-CODE | 0 | n/a | n/a (symbol-less) | k | not a function: the last of five 0xcc padding bytes (0x51776b..0x51776f) after sun_color before the 16-aligned sky_color | byte match by construction (neighbours match); delete from the nonmatching lists (as 0x517e6d, 0x51893f) |
 
 ## Feature requests that would unblock the most rows
@@ -249,6 +248,7 @@ M&B-side tooling (not c2scope):
 | 0x4d9450 0x4915d0 0x4e85d0 (3) | c2force-forced (match/c2force/forced.txt: WinMain, GameData::remove_party, Terrain::init_map) |
 | 0x4daa10 0x4876e0 0x4b4800 0x49d650 0x4f0820 0x4e75a0 0x4ea0c0 (7) | equivalence verdict PASS now (equiv_verdicts.json) |
 | 0x507400 (1) | byte match: cc900482 (CharSheet::init_screen, equal arms around `skills = new text_box`) |
+| 0x4eb8e0 (1) | byte match after this table was measured: 0x4eb8ed added to symbols/extent_merge.txt, so the 658-byte body is compared whole (chk 658 bytes, 0 diff; was category k, 645 = size penalty only) |
 
 Note on rows still in the table whose status text changed: 0x4cf100 and 0x4b7e50 changed verdict (UNSUPPORTED -> WEAK, PASS-FP -> WEAK-FP); 0x427590 UNSUPPORTED -> WEAK (170 valid inputs, 0 mismatches), 0x4fe1e0 WEAK; the six funclet rows 0x41a861 / 0x41a916 / 0x44608f / 0x44614e / 0x49b37d / 0x4fe393 (symbol-less) are COMDAT-DIFFERS or unverdicted because their parent is not exact.
 
