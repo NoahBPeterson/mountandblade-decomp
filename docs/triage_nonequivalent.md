@@ -826,7 +826,7 @@ note ("1825 vs 1868 = 43 bytes ..."). It is noted at the end and excluded from t
   0x20 vs 0x10) = slot placement by colour order, not forceable (c2force derive best 41 bytes, 11 slot directives
   refused for overlap/noslot, per F6-R); (b) one SIB base/index swap `[ecx+edx]` vs `[edx+ecx]` (orig[447]):
   SIB order, not forceable. Sort key: the i colour (20 uses / 4 = 5000) must sort below sel/a (3250).
-- nearest: byte match (2 hunk kinds, both colour-order); blocked: c2 packer order, no source lever found in 6 tries
+- nearest (F11 2026-11-29: original is unsorted, T<=128, with a 2-byte colour between eo and sel that ours lacks; widening po/pk short|int, twice short, ek/eo/twice int all worse; not reached): byte match (2 hunk kinds, both colour-order); blocked: c2 packer order, no source lever found in 6 tries
   (F6-R). Equivalence is the other route: next step: add edge->face link construction to the PolyMesh typed input.
 
 #### 0x52cf60 MissionBlocker::update_mesh_edit (WEAK, 2749 bytes, figure 825)
