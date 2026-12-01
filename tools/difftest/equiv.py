@@ -9751,10 +9751,36 @@ def main(argv=None):
             ctx["m"] = machine_hooks(M.Machine(ctx["img"]))
         results.append(r)
         print_result(r)
+    ledger_log(results, opts)
     if opts.json:
         os.makedirs(os.path.dirname(os.path.abspath(opts.json)), exist_ok=True)
         json.dump(results, open(opts.json, "w"), indent=1)
     return 0 if all(r["verdict"] == "PASS" for r in results) else 1
+
+
+def ledger_log(results, opts):
+    """log each result in docs/tool_ledger.json (tools/matching/ledger.py): verdict plus the flags used; best effort"""
+    try:
+        sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "matching"))
+        import ledger as L
+        typed = [f for f in ("hint", "party_table", "item_table", "agent_world", "fake_obj", "vec_edge", "edge_int", "rel")
+                 if getattr(opts, f, None) not in (None, [], False)]
+        for r in results:
+            if not r.get("va") or not r.get("verdict"):
+                continue
+            flags = (["prove-dead"] if getattr(opts, "prove_dead", False) else []) + \
+                (["shard %d/%d" % tuple(opts.shard)] if getattr(opts, "shard", None) else []) + \
+                ["row_opts " + ",".join(typed)] * bool(typed)
+            note = "flags: " + ", ".join(flags) if flags else None
+            L.add(r["va"], "equiv", r["verdict"], None, note)
+            if getattr(opts, "prove_dead", False):
+                L.add(r["va"], "prove_dead", r["verdict"])
+            if getattr(opts, "shard", None):
+                L.add(r["va"], "shard", r["verdict"])
+            if typed:
+                L.add(r["va"], "typed_inputs", r["verdict"], None, ",".join(typed))
+    except Exception:
+        pass
 
 
 def print_result(r):

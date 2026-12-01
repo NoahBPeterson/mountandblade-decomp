@@ -26,6 +26,16 @@ import task as T   # noqa: E402
 PY = sys.executable
 
 
+def ledger(va, outcome, figure=None, note=None):
+    """log the run in docs/tool_ledger.json (tools/matching/ledger.py); best effort, never breaks the tool"""
+    try:
+        sys.path.insert(0, os.path.join(ROOT, "tools", "matching"))
+        import ledger as L
+        L.add(va, "check", outcome, figure, note)
+    except Exception:
+        pass
+
+
 def run(args):
     return subprocess.run([PY] + args, cwd=ROOT, capture_output=True, text=True, errors="replace")
 
@@ -114,6 +124,7 @@ def main():
         rowl = [l for l in out.splitlines() if re.match(r"\S+\s+\S+\s+%08x\s" % va, l)]
         mf = SC.manifest_for(src)
         print("MATCH  0x%08x  %s" % (va, line.split()[-2] if len(line.split()) > 2 else ""))
+        ledger(va, "MATCH", 0)
         if not rowl:
             print("  (chk.py printed no manifest row: the manifest may already name it)")
             return 0
@@ -141,6 +152,7 @@ def main():
         return 1
     verdict = "closer" if new < old else "further" if new > old else "same"
     print("NO MATCH  0x%08x  aligned %d (recorded %d): %s" % (va, new, old, verdict))
+    ledger(va, verdict, new, "recorded %d" % old)
     if verdict == "closer" and not a.dry_run:
         set_row(nm, va, lambda l: re.sub(r"^(\S+)([ \t]+)\d+", lambda mm: "%s%s%d" % (mm.group(1), mm.group(2), new), l, 1))
         print("recorded the new figure in %s" % os.path.relpath(nm, ROOT))

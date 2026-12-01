@@ -199,6 +199,12 @@ def main():
         print("pruned set: %s" % st)
         if st != "MATCH":
             final = directive_lines(best[1])
+    try:      # log the run in docs/tool_ledger.json (tools/matching/ledger.py); best effort
+        import ledger as L
+        L.add(va, "c2force_derive", "MATCH" if best[3] == "MATCH" else "best " + show(best[3], best[2]),
+              note="%d directive(s); %d round(s)" % (len(final), n))
+    except Exception:
+        pass
     if a.land:
         if best[3] != "MATCH":
             sys.exit("not landed: the forced object is not the original's bytes (%s)" % best[3])
