@@ -1426,16 +1426,15 @@ void Agent::set_goal_near(const vector4* center, const float* radius)
     }
     int cur = ai.goal_face;
     int face;
-    if (cur >= 0 && m->nav.inside(&ai.goal_face, &p.x)) {
+    if (cur >= 0 && m->nav.inside(&ai.goal_face, &p.x)) { {
         face = cur;
-    } else {
+    } set_goal_point(p, face); } else { {
         int mode = 2;
         if (cur >= 0 && (face = m->scene->locate_near(&p, &ai.goal_face, &mode)) != -1) {
         } else {
             face = m->scene->nearest_face(&p.x);
         }
-    }
-    set_goal_point(p, face);
+    } set_goal_point(p, face); }
 }
 
 // @ 0x43df60
