@@ -1598,27 +1598,27 @@ int GameData::attach_party_center(const Vec2& pt, int a, int b)
     unsigned id = events.alloc();               // 0x493700
     events.atu(id)->type = 1;
     events.atu(id)->pos = pt;
-    events.atu(id)->type = 1;
-    events.atu(id)->party_a = a;
-    events.atu(id)->party_b = b;
-    events.atu(id)->height = 0;
+    unsigned& rw_a = id; events.atu(rw_a)->type = 1;
+    events.atu(rw_a)->party_a = a;
+    events.atu(rw_a)->party_b = b;
+    events.atu(rw_a)->height = 0;
     int n, n1, n2, n3;
     if (a >= 0) {
         n = 0; n1 = 0; n2 = 0; n3 = 0;
         count_units(a, &n, &n1, &n2, &n3);       // 0x490ce0
-        events.atu(id)->height += n;
+        events.atu(rw_a)->height += n;
     }
     if (b >= 0) {
         n = 0; n1 = 0; n2 = 0; n3 = 0;
         count_units(b, &n, &n1, &n2, &n3);       // 0x490ce0
-        events.atu(id)->height += n;
+        events.atu(rw_a)->height += n;
     }
     parties.get_w(a)->action = 7;
     parties.get_w(b)->action = 7;
-    parties.get_w(a)->battle = id;
-    parties.get_w(b)->battle = id;
-    spawn_battle_icon(id);                                     // 0x49bbb0
-    return id;
+    parties.get_w(a)->battle = rw_a;
+    parties.get_w(b)->battle = rw_a;
+    spawn_battle_icon(rw_a);                                     // 0x49bbb0
+    return rw_a;
 }
 
 // a direction turned by an angle: cos and sin are read from the by-value parameter, y is stored first

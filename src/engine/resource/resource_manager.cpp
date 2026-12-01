@@ -554,12 +554,13 @@ std::vector<mesh*> resmgr::find_meshes(const rgl::string* prefix)
     int to = prefix->len;
     int from;
     for (std::vector<mesh*>::iterator it = meshes.begin(); it != meshes.end(); ++it) {
+        rgl::string& nm = (*it)->name;
         from = 0;
-        if (!(*it)->name.range_equals(from, to, *prefix))
+        if (!nm.range_equals(from, to, *prefix))
             continue;
         if (to != (*it)->name.len) {
             const char* p = (*it)->name.buf + to;
-            if (*p == '.') {
+            if (*((*it)->name.buf + to) == '.') {
                 if (to + 4 < (*it)->name.len) {
                     if (p[1] == 'l' || p[1] == 'L') {
                         if (p[2] == 'o' || p[2] == 'O') {
