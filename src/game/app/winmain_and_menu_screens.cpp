@@ -435,7 +435,8 @@ void C4c2fb0::init_screen()
     }
 
     if (g_module_settings.num_hints != 0) {
-        srand(timeGetTime());
+        DWORD seed = timeGetTime();      // a named seed: the original keeps the call result in its own value (converge mb4)
+        srand(seed);
         int idx;
         if (g_module_settings.num_hints <= 1)
             idx = 0;
