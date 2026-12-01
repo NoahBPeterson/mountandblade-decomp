@@ -1,0 +1,16 @@
+{
+ "row": "agent_logic 0044eb00",
+ "note": "F22 2026-12-01: the one missed edge of mesh::append_skinned that no valid input can take, with the argument, written by reading the original's code (tools/difftest/edge_proofs.py). The ours side repeats the argument for our code (same source shape; edge aligned by instruction: orig 44ed19 -> 44ee6e, ours 30000319 -> 3000046e). The other edge missed without --vec-edge (44edcf -> 44edd1, the build_skin call of the bone >= 0 branch) is covered by a --vec-edge input and needs no proof.",
+ "orig": {
+  "sha1": "e405e3f9269dd205deb2a0a81a421c7a7a6c57ed",
+  "edges": {
+   "0044ed19->0044ee6e": "dead (vector invariant across calls): 0x44ed19 is the per-iteration `begin == 0` test of the skin vector sk (`mov eax,[esp+0x20]` = other->get60_rec(), 48-byte skin_vert elements: the 0x2aaaaaab / sar 3 size in 0x44ed24..0x44ed3b, the rep movsd of 12 dwords at 0x44ed50 and push_back 0x440aa0 into this->skin_verts at 0x44ed5e). The loop is entered only after 0x44ec8e..0x44ecb3 loaded the same vector's begin, jumped to 0x44ed79 on begin == 0 (0x44ec93) and on size == 0 (0x44ecb3), so begin != 0 at entry. Between that test and every later pass through 0x44ed19 the vector object can change only through the two calls in the loop path, both writing this->skin_verts (which is sk itself when other == this or other->get60_rec() resolves to this): (1) 0x411d20 build_skin, called at 0x44ed03 only when skin_verts.size() < vertices.size(): its only vector call on skin_verts is 0x411ea0 -> 0x4117a0 = vector::resize(vertices.size(), tmp) (0x4117a0: n > size -> 0x4108b0 insert at end, n < size -> erase tail 0x40fcf0); with n > size >= 0 it inserts at least one element and so leaves begin non-null (the 2 MB frame and the tw/tb tables are locals); (2) 0x440aa0 push_back: appends one element, reallocating to a non-null block when full. Neither shrinks to zero or frees the vector without refilling, so begin stays != 0 and the edge to 0x44ee6e on begin == 0 is never taken. A vector with begin == 0 but end != 0 would already have failed the entry test, and begin == 0 with size > 0 is not a valid std::vector state. (Written from the disassembly of 0x44ec8a..0x44ed77, 0x411d20, 0x4117a0.)"
+  }
+ },
+ "ours": {
+  "sha1": "889917fffdd37b713f8fc1eb50e123859ef11f27",
+  "edges": {
+   "30000319->3000046e": "the same argument as the original's 0044ed19->0044ee6e (aligned by instruction: original `je 0x44ee6e`, ours `je 0x3000046e`): the sk loop head reloads sk's begin each pass after an entry test that excluded begin == 0 and size == 0; the only calls in the loop (build_skin via vector::resize growth, push_back) leave this->skin_verts' begin non-null."
+  }
+ }
+}

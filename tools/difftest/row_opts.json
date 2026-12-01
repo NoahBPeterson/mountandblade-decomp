@@ -1299,9 +1299,13 @@
   "agent_logic 0044eb00": {
     "args": [
       "--stack-mb",
-      "4"
+      "4",
+      "--vec-edge",
+      "0.25",
+      "--edge-proofs",
+      "tools/difftest/edge_proofs/agent_logic_0044eb00.json"
     ],
-    "why": "F4-F: a missed edge calls mesh::build_skin 0x411d20, which reserves 2 MB of stack through __chkstk (0x20003c): with the default 2 MB emulated stack the run faults at the probe (0x536405), so the covering input is invalid; --stack-mb 4 gives it room"
+    "why": "F4-F: a missed edge calls mesh::build_skin 0x411d20, which reserves 2 MB of stack through __chkstk (0x20003c): with the default 2 MB emulated stack the run faults at the probe (0x536405), so the covering input is invalid; --stack-mb 4 gives it room; F22 2026-12-01: --vec-edge 0.25 draws null/empty/spare-capacity vectors, which reaches the build_skin call of the bone >= 0 branch (44edcf->44edd1); --edge-proofs: the one remaining edge (44ed19->44ee6e) is dead, see the proof file"
   },
   "operation_execute 0049fa10": {
     "args": [

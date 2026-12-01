@@ -1,6 +1,6 @@
 {
-"when": "2026-12-01T07:25:00-06:00",
-"commit": "2f06fcff",
+"when": "2026-12-01T17:43:40-06:00",
+"commit": "720642a1",
 "sources": [
 "work/sweep_1105",
 "work/sweep_bm4",
@@ -108,13 +108,14 @@
 "work/sweep_1130_F14",
 "work/sweep_1130_F14X",
 "work/sweep_1130_F19",
-"work/sweep_1201_F21"
+"work/sweep_1201_F21",
+"work/sweep_1201_F22"
 ],
 "summary": {
 "pass": 122,
-"proven": 30,
+"proven": 28,
 "proven_o": 0,
-"weak": 165,
+"weak": 164,
 "fail": 0,
 "inputs": 4,
 "harness": 0,
@@ -123,10 +124,10 @@
 "funclet": 1,
 "notcode": 1,
 "not_run": 4,
-"pass_sz": 159277,
-"proven_sz": 23264,
+"pass_sz": 159837,
+"proven_sz": 21546,
 "proven_o_sz": 0,
-"weak_sz": 340294,
+"weak_sz": 338827,
 "fail_sz": 0,
 "inputs_sz": 6213,
 "harness_sz": 0,
@@ -353,15 +354,6 @@
 "verdict": "WEAK",
 "category": "weak",
 "size": 2156
-},
-"0041d6f0": {
-"module": "resource_manager",
-"file": "match/manifests/engine/resource/resource_manager.nonmatching.txt",
-"verdict": "PROVEN",
-"category": "proven",
-"size": 1060,
-"tested": null,
-"proof": "region L1"
 },
 "004201b0": {
 "module": "entity_render",
@@ -720,15 +712,6 @@
 "tested": "PASS",
 "proof": "rename L1"
 },
-"0043f6d0": {
-"module": "agent_logic",
-"file": "match/manifests/game/agent/agent_logic.nonmatching.txt",
-"verdict": "PROVEN",
-"category": "proven",
-"size": 658,
-"tested": "PASS",
-"proof": "rename L1"
-},
 "0043f970": {
 "module": "agent_logic",
 "file": "match/manifests/game/agent/agent_logic.nonmatching.txt",
@@ -890,8 +873,8 @@
 "0044eb00": {
 "module": "agent_logic",
 "file": "match/manifests/game/agent/agent_logic.nonmatching.txt",
-"verdict": "WEAK",
-"category": "weak",
+"verdict": "PASS",
+"category": "pass",
 "size": 1467
 },
 "0044f3c0": {
@@ -1914,13 +1897,6 @@
 "verdict": "BYTE-EXACT-COMDAT",
 "category": "comdat",
 "size": 34
-},
-"004daa10": {
-"module": "winmain_and_menu_screens",
-"file": "match/manifests/game/app/winmain_and_menu_screens.nonmatching.txt",
-"verdict": "PASS",
-"category": "pass",
-"size": 907
 },
 "004db660": {
 "module": "mission_window",
