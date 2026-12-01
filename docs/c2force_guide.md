@@ -129,6 +129,9 @@ the `forced/` log has the regs hooks only and parses as garbage.
 | a row near_miss.json lists is already byte-exact in the manifest (stale nonmatching row) | c2force_derive prints "stock cl matches"; check the manifest first (`rg --no-ignore`) |
 | `chk.py` MATCH but run_all DIFF | the reloc-target gate: c2force_chk applies it to the forced object too (0x4d63b0 fails it) |
 | refused lines left in a file make c2force_chk fail ("not all applied") | `--land` drops them; a matching set must be all-applied |
+| `c2trace.py merges --from <kept c2force c2trace.log>` fails (KeyError 80 / "traced with c2force's hooks") | the kept log has c2force's hooks, not merges'; trace merges directly under the forced set: `C2FORCE=FILE.c2force uv run tools/c2trace.py merges SRC --func F [--pairs] [--keep DIR] -- FLAGS` (in ../vs2005-cpp) |
+| `hold` lines dropped by `--minimize` | fine: 0x51a420 needed `hold 9 2<4` / `3<4` to reach MATCH once, then minimize removed them; try `hold` on refused order pairs by hand |
+| a lane runs one compile at a time | run rows in parallel (3 derives at once, own --keep each); a full derive is 30-40 compiles (~20 s each locally) |
 
 ## 5. What c2force cannot force on 13.10 (where the remaining M&B near-misses are)
 
