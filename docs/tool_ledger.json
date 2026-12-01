@@ -30,7 +30,8 @@
   {"tool": "shard", "date": "2026-11-21", "outcome": "WEAK", "figure": null, "source": "work/equiv_results/2026-11-21b/sw/d3denumeration_00403f90.json"},
   {"tool": "equiv", "date": "2026-11-28", "outcome": "PASS", "figure": null, "source": "work/equiv_results/2026-11-28/f4c_up/d3denumeration_00403f90.json", "note": "inputs 414 valid 335; flags: shard merged"},
   {"tool": "shard", "date": "2026-11-28", "outcome": "PASS", "figure": null, "source": "work/equiv_results/2026-11-28/f4c_up/d3denumeration_00403f90.json"},
-  {"tool": "diffclass", "date": "2026-11-30", "outcome": "copies", "figure": 182, "source": "vs2005-cpp work/lbench/mb/ne2all", "note": "{\"missing\": 0, \"extra\": 1, \"ops\": [\"mov\"]}"}
+  {"tool": "diffclass", "date": "2026-11-30", "outcome": "copies", "figure": 182, "source": "vs2005-cpp work/lbench/mb/ne2all", "note": "{\"missing\": 0, \"extra\": 1, \"ops\": [\"mov\"]}"},
+  {"tool": "converge", "date": "2026-12-01", "outcome": "NONE", "figure": 12, "source": "vs2005-cpp work/converge/mb/mb3", "note": "baseline bdiff 12, 8 variants, 311s"}
  ]},
 "00404140": {"module": "d3denumeration", "name": "CD3DEnumeration::Enumerate", "figure": 616, "verdict": "WEAK", "tier": "notshown", "forced": false, "file": "match/manifests/platform/dxframework/d3denumeration.nonmatching.txt",
  "applied": [
@@ -123,7 +124,8 @@
   {"tool": "equiv", "date": "2026-11-09", "outcome": "PASS", "figure": null, "source": "work/equiv_vs128/shapes_00409ac0.json", "note": "inputs 232 valid 232"},
   {"tool": "equiv", "date": "2026-11-12", "outcome": "PASS", "figure": null, "source": "work/sweep_1112/shapes_00409ac0.json", "note": "inputs 232 valid 232"},
   {"tool": "equiv", "date": "2026-11-12", "outcome": "PASS", "figure": null, "source": "work/sweep_1112/tally.json"},
-  {"tool": "diffclass", "date": "2026-11-30", "outcome": "frame", "figure": 2, "source": "vs2005-cpp work/lbench/mb/ne2all", "note": "{\"stack\": 2}"}
+  {"tool": "diffclass", "date": "2026-11-30", "outcome": "frame", "figure": 2, "source": "vs2005-cpp work/lbench/mb/ne2all", "note": "{\"stack\": 2}"},
+  {"tool": "converge", "date": "2026-12-01", "outcome": "NONE", "figure": 5, "source": "vs2005-cpp work/converge/mb/mb3", "note": "baseline bdiff 2, 155 variants, 557s"}
  ]},
 "0040a000": {"module": "collision_shapes", "name": "polygon_sphere_contact (sphere vs convex polygon of <=4 vertices)", "figure": 1413, "verdict": "PASS", "tier": "equiv", "forced": false, "file": "match/manifests/engine/physics/collision_shapes.nonmatching.txt",
  "applied": [
@@ -162,7 +164,8 @@
   {"tool": "equiv", "date": "2026-11-27", "outcome": "mentioned", "figure": null, "source": "note [D2]", "note": "equiv"},
   {"tool": "equiv", "date": "2026-11-27", "outcome": "mentioned", "figure": null, "source": "commit 7dcea462", "note": "equiv"},
   {"tool": "equiv", "date": "2026-11-27", "outcome": "mentioned", "figure": null, "source": "work/waves/D2/report.md", "note": "equiv.py"},
-  {"tool": "diffclass", "date": "2026-11-30", "outcome": "schedule", "figure": 154, "source": "vs2005-cpp work/lbench/mb/ne2all"}
+  {"tool": "diffclass", "date": "2026-11-30", "outcome": "schedule", "figure": 154, "source": "vs2005-cpp work/lbench/mb/ne2all"},
+  {"tool": "converge", "date": "2026-12-01", "outcome": "NONE", "figure": 38, "source": "vs2005-cpp work/converge/mb/mb3", "note": "baseline bdiff 26, 107 variants, 257s"}
  ]},
 "0040b0f0": {"module": "collision_shapes", "name": "polygon_capsule_contact (convex polygon of <=4 vertices vs capsule)", "figure": 1894, "verdict": "PASS", "tier": "equiv", "forced": false, "file": "match/manifests/engine/physics/collision_shapes.nonmatching.txt",
  "applied": [
@@ -274,7 +277,8 @@
   {"tool": "c2force_derive", "date": "2026-11-30", "outcome": "best 8/6", "figure": 8, "source": "docs/c2force_blockers.md F17", "note": "bdiff/rdiff 110/10 -> 8/6"},
   {"tool": "check", "date": "2026-11-30", "outcome": "mentioned", "figure": null, "source": "work/waves/F14/V_report.md", "note": "chk.py"},
   {"tool": "insn_align", "date": "2026-11-30", "outcome": "mentioned", "figure": null, "source": "work/waves/F14/V_report.md", "note": "insn_align"},
-  {"tool": "diffclass", "date": "2026-11-30", "outcome": "regalloc", "figure": 29, "source": "vs2005-cpp work/lbench/mb/ne2all", "note": "{\"reg\": 29}"}
+  {"tool": "diffclass", "date": "2026-11-30", "outcome": "regalloc", "figure": 29, "source": "vs2005-cpp work/lbench/mb/ne2all", "note": "{\"reg\": 29}"},
+  {"tool": "converge", "date": "2026-12-01", "outcome": "NONE", "figure": 6, "source": "vs2005-cpp work/converge/mb/mb3", "note": "baseline bdiff 58, 361 variants, 725s"}
  ]},
 "0040ddf5": {"module": "collision_shapes", "name": "interior", "figure": 621, "verdict": "COMDAT-DIFFERS(100 bytes, first at +0x3e)", "tier": "notshown", "forced": false, "file": "match/manifests/engine/physics/collision_shapes.nonmatching.txt",
  "applied": [
@@ -655,7 +659,8 @@
   {"tool": "equiv", "date": "2026-11-17", "outcome": "PASS", "figure": null, "source": "work/sweep_1117/tally.json"},
   {"tool": "equiv", "date": "2026-11-28", "outcome": "PASS", "figure": null, "source": "work/equiv_results/2026-11-28/f4c_up/resource_manager_0041b960.json", "note": "inputs 260 valid 203; flags: shard merged"},
   {"tool": "shard", "date": "2026-11-28", "outcome": "PASS", "figure": null, "source": "work/equiv_results/2026-11-28/f4c_up/resource_manager_0041b960.json"},
-  {"tool": "diffclass", "date": "2026-11-30", "outcome": "schedule", "figure": 17, "source": "vs2005-cpp work/lbench/mb/ne2all"}
+  {"tool": "diffclass", "date": "2026-11-30", "outcome": "schedule", "figure": 17, "source": "vs2005-cpp work/lbench/mb/ne2all"},
+  {"tool": "converge", "date": "2026-12-01", "outcome": "NONE", "figure": 4, "source": "vs2005-cpp work/converge/mb/mb3", "note": "baseline bdiff 12, 23 variants, 482s"}
  ]},
 "0041c916": {"module": "resource_manager", "name": "catch(...) funclet of 0x41c760 (vector<bone_influence>::_Insert_n", "figure": 0, "verdict": "BYTE-EXACT-COMDAT", "tier": "equiv", "forced": false, "file": "match/manifests/engine/resource/resource_manager.nonmatching.txt",
  "applied": [
@@ -1018,7 +1023,8 @@
   {"tool": "shard", "date": "2026-11-30", "outcome": "WEAK", "figure": null, "source": "work/sweep_1130_F14X/world_collide_00427590.json"},
   {"tool": "shard", "date": "2026-11-30", "outcome": "mentioned", "figure": null, "source": "work/waves/F14/X_report.md", "note": "shard"},
   {"tool": "typed_inputs", "date": "2026-11-30", "outcome": "mentioned", "figure": null, "source": "work/waves/F14/X_report.md", "note": "row_opts"},
-  {"tool": "diffclass", "date": "2026-11-30", "outcome": "frame", "figure": 309, "source": "vs2005-cpp work/lbench/mb/ne2all", "note": "{\"stack\": 3}"}
+  {"tool": "diffclass", "date": "2026-11-30", "outcome": "frame", "figure": 309, "source": "vs2005-cpp work/lbench/mb/ne2all", "note": "{\"stack\": 3}"},
+  {"tool": "converge", "date": "2026-12-01", "outcome": "SKIP", "figure": null, "source": "vs2005-cpp work/converge/mb/mb3", "note": "baseline bdiff None, 0 variants, 0s"}
  ]},
 "00427730": {"module": "world_collide", "name": "catch(...) funclet + cold branches of 0x427590 (std::vector<Contact>::_Insert_n)", "figure": 0, "verdict": "BYTE-EXACT-COMDAT", "tier": "equiv", "forced": false, "file": "match/manifests/engine/physics/world_collide.nonmatching.txt",
  "applied": [
@@ -1158,7 +1164,8 @@
   {"tool": "equiv", "date": "2026-11-12", "outcome": "PASS", "figure": null, "source": "work/sweep_1112/tally.json"},
   {"tool": "equiv", "date": "2026-11-17", "outcome": "PASS", "figure": null, "source": "work/sweep_1117/strat_entity_0042aaf0.json", "note": "inputs 217 valid 200"},
   {"tool": "equiv", "date": "2026-11-17", "outcome": "PASS", "figure": null, "source": "work/sweep_1117/tally.json"},
-  {"tool": "diffclass", "date": "2026-11-30", "outcome": "schedule", "figure": 36, "source": "vs2005-cpp work/lbench/mb/ne2all"}
+  {"tool": "diffclass", "date": "2026-11-30", "outcome": "schedule", "figure": 36, "source": "vs2005-cpp work/lbench/mb/ne2all"},
+  {"tool": "converge", "date": "2026-12-01", "outcome": "NONE", "figure": 46, "source": "vs2005-cpp work/converge/mb/mb3", "note": "baseline bdiff 44, 298 variants, 384s"}
  ]},
 "0042b080": {"module": "strategic_entity", "name": "strategic_entity::create_shadow_mesh", "figure": 993, "verdict": "WEAK", "tier": "notshown", "forced": false, "file": "match/manifests/engine/scene/strategic_entity.nonmatching.txt",
  "applied": [
@@ -1253,7 +1260,8 @@
   {"tool": "equiv", "date": "2026-11-10", "outcome": "PASS", "figure": null, "source": "work/equiv_nm2/tally.json"},
   {"tool": "equiv", "date": "2026-11-12", "outcome": "PASS", "figure": null, "source": "work/sweep_1112/game_util_00432c40.json", "note": "inputs 200 valid 200"},
   {"tool": "equiv", "date": "2026-11-12", "outcome": "PASS", "figure": null, "source": "work/sweep_1112/tally.json"},
-  {"tool": "diffclass", "date": "2026-11-30", "outcome": "schedule", "figure": 184, "source": "vs2005-cpp work/lbench/mb/ne2all"}
+  {"tool": "diffclass", "date": "2026-11-30", "outcome": "schedule", "figure": 184, "source": "vs2005-cpp work/lbench/mb/ne2all"},
+  {"tool": "converge", "date": "2026-12-01", "outcome": "NONE", "figure": 27, "source": "vs2005-cpp work/converge/mb/mb3", "note": "baseline bdiff 28, 501 variants, 783s"}
  ]},
 "00433510": {"module": "agent_item_pick", "name": "HeightField::sample", "figure": 181, "verdict": "PASS", "tier": "equiv", "forced": false, "file": "match/manifests/game/agent/agent_item_pick.nonmatching.txt",
  "applied": [
@@ -1413,7 +1421,8 @@
   {"tool": "rasim", "date": "2026-11-26", "outcome": "mentioned", "figure": null, "source": "note [R1-A]", "note": "rasim"},
   {"tool": "rasim", "date": "2026-11-26", "outcome": "mentioned", "figure": null, "source": "work/waves/R1/A_report.md", "note": "rasim"},
   {"tool": "regmap", "date": "2026-11-26", "outcome": "mentioned", "figure": null, "source": "note [R1-A]", "note": "regmap"},
-  {"tool": "diffclass", "date": "2026-11-30", "outcome": "copies", "figure": 97, "source": "vs2005-cpp work/lbench/mb/ne2all", "note": "{\"missing\": 0, \"extra\": 1, \"ops\": [\"mov\"]}"}
+  {"tool": "diffclass", "date": "2026-11-30", "outcome": "copies", "figure": 97, "source": "vs2005-cpp work/lbench/mb/ne2all", "note": "{\"missing\": 0, \"extra\": 1, \"ops\": [\"mov\"]}"},
+  {"tool": "converge", "date": "2026-12-01", "outcome": "NONE", "figure": 6, "source": "vs2005-cpp work/converge/mb/mb3", "note": "baseline bdiff 15, 288 variants, 1519s"}
  ]},
 "00438360": {"module": "agent_stats", "name": "Agent::attack_speed (draw/reload speed factor from the weapon class and skills; also hit_chance's input)", "figure": 106, "verdict": "PASS", "tier": "equiv", "forced": false, "file": "match/manifests/game/agent/agent_stats.nonmatching.txt",
  "applied": [
@@ -1729,7 +1738,8 @@
   {"tool": "regmap", "date": "2026-11-26", "outcome": "mentioned", "figure": null, "source": "note [N1]", "note": "regmap"},
   {"tool": "regmap", "date": "2026-11-26", "outcome": "mentioned", "figure": null, "source": "note [R1-A]", "note": "regmap"},
   {"tool": "tsweep", "date": "2026-11-26", "outcome": "mentioned", "figure": null, "source": "note [N1]", "note": "tsweep"},
-  {"tool": "diffclass", "date": "2026-11-30", "outcome": "copies", "figure": 28, "source": "vs2005-cpp work/lbench/mb/ne2all", "note": "{\"missing\": 0, \"extra\": 1, \"ops\": [\"mov\"]}"}
+  {"tool": "diffclass", "date": "2026-11-30", "outcome": "copies", "figure": 28, "source": "vs2005-cpp work/lbench/mb/ne2all", "note": "{\"missing\": 0, \"extra\": 1, \"ops\": [\"mov\"]}"},
+  {"tool": "converge", "date": "2026-12-01", "outcome": "NONE", "figure": 14, "source": "vs2005-cpp work/converge/mb/mb3", "note": "baseline bdiff 13, 14 variants, 338s"}
  ]},
 "0043cb30": {"module": "agent_logic", "name": "Agent::update_nav_face,", "figure": 72, "verdict": "WEAK", "tier": "notshown", "forced": false, "file": "match/manifests/game/agent/agent_logic.nonmatching.txt",
  "applied": [
@@ -1925,7 +1935,8 @@
   {"tool": "equiv", "date": "2026-11-28", "outcome": "PASS", "figure": null, "source": "work/equiv_results/2026-11-28/pd/pass/agent_logic_0043dd70.json", "note": "inputs 232 valid 200; flags: prove-dead"},
   {"tool": "prove_dead", "date": "2026-11-28", "outcome": "mentioned", "figure": null, "source": "commit ec9fa3ce", "note": "prove-dead"},
   {"tool": "prove_dead", "date": "2026-11-28", "outcome": "PASS", "figure": null, "source": "work/equiv_results/2026-11-28/pd/pass/agent_logic_0043dd70.json", "note": "edges.*.proven_dead"},
-  {"tool": "diffclass", "date": "2026-11-30", "outcome": "copies", "figure": 86, "source": "vs2005-cpp work/lbench/mb/ne2all", "note": "{\"missing\": 2, \"extra\": 1, \"ops\": [\"mov\", \"push\"]}"}
+  {"tool": "diffclass", "date": "2026-11-30", "outcome": "copies", "figure": 86, "source": "vs2005-cpp work/lbench/mb/ne2all", "note": "{\"missing\": 2, \"extra\": 1, \"ops\": [\"mov\", \"push\"]}"},
+  {"tool": "converge", "date": "2026-12-01", "outcome": "NONE", "figure": 7, "source": "vs2005-cpp work/converge/mb/mb3", "note": "baseline bdiff 16, 67 variants, 1214s"}
  ]},
 "0043df60": {"module": "agent_logic", "name": "Agent::advance_path, complete", "figure": 100, "verdict": "PASS", "tier": "equiv", "forced": false, "file": "match/manifests/game/agent/agent_logic.nonmatching.txt",
  "applied": [
@@ -2029,7 +2040,8 @@
   {"tool": "schedwant", "date": "2026-11-29", "outcome": "mentioned", "figure": null, "source": "work/waves/F9/X_report.md", "note": "c2sched"},
   {"tool": "scratch", "date": "2026-11-29", "outcome": "ran", "figure": null, "source": "work/c2force_derive/0043f560/**/scratch", "note": "derive kind output dir"},
   {"tool": "slots", "date": "2026-11-29", "outcome": "ran", "figure": null, "source": "work/c2force_derive/0043f560/**/slots", "note": "derive kind output dir"},
-  {"tool": "diffclass", "date": "2026-11-30", "outcome": "schedule", "figure": 55, "source": "vs2005-cpp work/lbench/mb/ne2all"}
+  {"tool": "diffclass", "date": "2026-11-30", "outcome": "schedule", "figure": 55, "source": "vs2005-cpp work/lbench/mb/ne2all"},
+  {"tool": "converge", "date": "2026-12-01", "outcome": "NONE", "figure": 26, "source": "vs2005-cpp work/converge/mb/mb3", "note": "baseline bdiff 24, 93 variants, 347s"}
  ]},
 "0043f6d0": {"module": "agent_logic", "name": "Agent::capsule_hit", "figure": 8, "verdict": "PROVEN", "tier": "equiv", "forced": false, "file": "match/manifests/game/agent/agent_logic.nonmatching.txt",
  "applied": [
@@ -2059,7 +2071,8 @@
   {"tool": "symkeys", "date": "2026-11-25", "outcome": "mentioned", "figure": null, "source": "commit e6441dda", "note": "symkeys"},
   {"tool": "symkeys", "date": "2026-11-26", "outcome": "mentioned", "figure": null, "source": "note [N1]", "note": "symkeys"},
   {"tool": "tsweep", "date": "2026-11-26", "outcome": "mentioned", "figure": null, "source": "note [N1]", "note": "tsweep"},
-  {"tool": "diffclass", "date": "2026-11-30", "outcome": "regalloc", "figure": 1, "source": "vs2005-cpp work/lbench/mb/ne2all", "note": "{\"reg\": 1}"}
+  {"tool": "diffclass", "date": "2026-11-30", "outcome": "regalloc", "figure": 1, "source": "vs2005-cpp work/lbench/mb/ne2all", "note": "{\"reg\": 1}"},
+  {"tool": "converge", "date": "2026-12-01", "outcome": "NONE", "figure": 0, "source": "vs2005-cpp work/converge/mb/mb3", "note": "baseline bdiff 2, 273 variants, 1320s"}
  ]},
 "0043f970": {"module": "agent_logic", "name": "Agent::pick_attack_dir", "figure": 183, "verdict": "PASS", "tier": "equiv", "forced": false, "file": "match/manifests/game/agent/agent_logic.nonmatching.txt",
  "applied": [
@@ -2312,7 +2325,8 @@
   {"tool": "regmap", "date": "2026-11-26", "outcome": "mentioned", "figure": null, "source": "note [N1]", "note": "regmap"},
   {"tool": "regmap", "date": "2026-11-26", "outcome": "mentioned", "figure": null, "source": "note [R1-A]", "note": "regmap"},
   {"tool": "tsweep", "date": "2026-11-26", "outcome": "mentioned", "figure": null, "source": "note [N1]", "note": "tsweep"},
-  {"tool": "diffclass", "date": "2026-11-30", "outcome": "copies", "figure": 140, "source": "vs2005-cpp work/lbench/mb/ne2all", "note": "{\"missing\": 0, \"extra\": 1, \"ops\": [\"mov\"]}"}
+  {"tool": "diffclass", "date": "2026-11-30", "outcome": "copies", "figure": 140, "source": "vs2005-cpp work/lbench/mb/ne2all", "note": "{\"missing\": 0, \"extra\": 1, \"ops\": [\"mov\"]}"},
+  {"tool": "converge", "date": "2026-12-01", "outcome": "NONE", "figure": 13, "source": "vs2005-cpp work/converge/mb/mb3", "note": "baseline bdiff 5, 96 variants, 823s"}
  ]},
 "00443140": {"module": "agent_logic", "name": "", "figure": 84, "verdict": "PASS", "tier": "equiv", "forced": false, "file": "match/manifests/game/agent/agent_logic.nonmatching.txt",
  "applied": [
@@ -3477,7 +3491,8 @@
   {"tool": "equiv", "date": "2026-11-17", "outcome": "PASS", "figure": null, "source": "work/sweep_1117/tally.json"},
   {"tool": "equiv", "date": "2026-11-19", "outcome": "PASS", "figure": null, "source": "work/sweep_1119b/game_state_00463a80.json", "note": "inputs 200 valid 200"},
   {"tool": "equiv", "date": "2026-11-19", "outcome": "PASS", "figure": null, "source": "work/sweep_1119b/tally.json"},
-  {"tool": "diffclass", "date": "2026-11-30", "outcome": "copies", "figure": 203, "source": "vs2005-cpp work/lbench/mb/ne2all", "note": "{\"missing\": 7, \"extra\": 2, \"ops\": [\"fld\", \"fstp\", \"mov\", \"pop\", \"push\"]}"}
+  {"tool": "diffclass", "date": "2026-11-30", "outcome": "copies", "figure": 203, "source": "vs2005-cpp work/lbench/mb/ne2all", "note": "{\"missing\": 7, \"extra\": 2, \"ops\": [\"fld\", \"fstp\", \"mov\", \"pop\", \"push\"]}"},
+  {"tool": "converge", "date": "2026-12-01", "outcome": "NONE", "figure": 55, "source": "vs2005-cpp work/converge/mb/mb3", "note": "baseline bdiff 58, 2 variants, 59s"}
  ]},
 "00463cc0": {"module": "scene_paths_and_wind_noise", "name": "ShadowMap::fit_bounds (complete)", "figure": 30, "verdict": "PASS", "tier": "equiv", "forced": false, "file": "match/manifests/game/terrain/scene_paths_and_wind_noise.nonmatching.txt",
  "applied": [
@@ -3499,7 +3514,8 @@
   {"tool": "realize", "date": "2026-11-26", "outcome": "mentioned", "figure": null, "source": "note [R1]", "note": "realize.py"},
   {"tool": "symkeys", "date": "2026-11-27", "outcome": "mentioned", "figure": null, "source": "note [S1]", "note": "symkeys"},
   {"tool": "symkeys", "date": "2026-11-27", "outcome": "mentioned", "figure": null, "source": "commit 6084761b", "note": "symkeys"},
-  {"tool": "diffclass", "date": "2026-11-30", "outcome": "schedule", "figure": 25, "source": "vs2005-cpp work/lbench/mb/ne2all"}
+  {"tool": "diffclass", "date": "2026-11-30", "outcome": "schedule", "figure": 25, "source": "vs2005-cpp work/lbench/mb/ne2all"},
+  {"tool": "converge", "date": "2026-12-01", "outcome": "NONE", "figure": 35, "source": "vs2005-cpp work/converge/mb/mb3", "note": "baseline bdiff 27, 6 variants, 26s"}
  ]},
 "00464f10": {"module": "terrain_cells", "name": "Terrain::init_layers", "figure": 62, "verdict": "WEAK", "tier": "notshown", "forced": false, "file": "match/manifests/game/terrain/terrain_cells.nonmatching.txt",
  "applied": [
@@ -3822,7 +3838,8 @@
   {"tool": "equiv", "date": "2026-11-17", "outcome": "PASS", "figure": null, "source": "work/sweep_1117/tally.json"},
   {"tool": "equiv", "date": "2026-11-17", "outcome": "PASS", "figure": null, "source": "work/sweep_1117/terrain_render_0046b940.json", "note": "inputs 200 valid 200"},
   {"tool": "realize", "date": "2026-11-26", "outcome": "mentioned", "figure": null, "source": "note [R1]", "note": "realize.py"},
-  {"tool": "diffclass", "date": "2026-11-30", "outcome": "schedule", "figure": 27, "source": "vs2005-cpp work/lbench/mb/ne2all"}
+  {"tool": "diffclass", "date": "2026-11-30", "outcome": "schedule", "figure": 27, "source": "vs2005-cpp work/lbench/mb/ne2all"},
+  {"tool": "converge", "date": "2026-12-01", "outcome": "NONE", "figure": 11, "source": "vs2005-cpp work/converge/mb/mb3", "note": "baseline bdiff 9, 5 variants, 44s"}
  ]},
 "0046bc70": {"module": "terrain_render", "name": "complete", "figure": 26, "verdict": "WEAK", "tier": "equiv", "forced": true, "file": "match/manifests/game/terrain/terrain_render.nonmatching.txt",
  "applied": [
@@ -4295,7 +4312,8 @@
   {"tool": "check", "date": "2026-11-30", "outcome": "measured", "figure": 201, "source": "docs/c2force_blockers.md table", "note": "chk.py aligned figure (now)"},
   {"tool": "insn_align", "date": "2026-11-30", "outcome": "measured", "figure": null, "source": "docs/c2force_blockers.md table", "note": "changed/only-orig/only-ours 35/7/7 (2 ex-slots)"},
   {"tool": "slots", "date": "2026-11-30", "outcome": "mentioned", "figure": null, "source": "docs/c2force_blockers.md table", "note": "c2scope slots"},
-  {"tool": "diffclass", "date": "2026-11-30", "outcome": "frame", "figure": 42, "source": "vs2005-cpp work/lbench/mb/ne2all", "note": "{\"stack\": 42}"}
+  {"tool": "diffclass", "date": "2026-11-30", "outcome": "frame", "figure": 42, "source": "vs2005-cpp work/lbench/mb/ne2all", "note": "{\"stack\": 42}"},
+  {"tool": "converge", "date": "2026-12-01", "outcome": "NONE", "figure": 45, "source": "vs2005-cpp work/converge/mb/mb3", "note": "baseline bdiff 42, 49 variants, 550s"}
  ]},
 "004792d0": {"module": "scene_container_grid", "name": "Mission::setup_ambient", "figure": 534, "verdict": "PASS", "tier": "equiv", "forced": false, "file": "match/manifests/game/mission/scene_container_grid.nonmatching.txt",
  "applied": [
@@ -4454,7 +4472,8 @@
   {"tool": "typed_inputs", "date": "2026-11-29", "outcome": "mentioned", "figure": null, "source": "docs/triage_nonequivalent.md #### 0x47a0c0", "note": "row_opts"},
   {"tool": "check", "date": "2026-11-30", "outcome": "measured", "figure": 186, "source": "docs/c2force_blockers.md table", "note": "chk.py aligned figure (now)"},
   {"tool": "insn_align", "date": "2026-11-30", "outcome": "measured", "figure": null, "source": "docs/c2force_blockers.md table", "note": "changed/only-orig/only-ours 41/0/4 (16 ex-slots)"},
-  {"tool": "diffclass", "date": "2026-11-30", "outcome": "copies", "figure": 546, "source": "vs2005-cpp work/lbench/mb/ne2all", "note": "{\"missing\": 2, \"extra\": 2, \"ops\": [\"fld\", \"fstp\", \"mov\"]}"}
+  {"tool": "diffclass", "date": "2026-11-30", "outcome": "copies", "figure": 546, "source": "vs2005-cpp work/lbench/mb/ne2all", "note": "{\"missing\": 2, \"extra\": 2, \"ops\": [\"fld\", \"fstp\", \"mov\"]}"},
+  {"tool": "converge", "date": "2026-12-01", "outcome": "NONE", "figure": 71, "source": "vs2005-cpp work/converge/mb/mb3", "note": "baseline bdiff 70, 469 variants, 1491s"}
  ]},
 "0047a460": {"module": "scene_container_grid", "name": "Terrain::make_grid", "figure": 384, "verdict": "WEAK", "tier": "notshown", "forced": false, "file": "match/manifests/game/mission/scene_container_grid.nonmatching.txt",
  "applied": [
@@ -4533,7 +4552,8 @@
   {"tool": "check", "date": "2026-11-30", "outcome": "measured", "figure": 205, "source": "docs/c2force_blockers.md table", "note": "chk.py aligned figure (now)"},
   {"tool": "forced_results", "date": "2026-11-30", "outcome": "mentioned", "figure": null, "source": "docs/c2force_blockers.md table", "note": "forced callee"},
   {"tool": "insn_align", "date": "2026-11-30", "outcome": "measured", "figure": null, "source": "docs/c2force_blockers.md table", "note": "changed/only-orig/only-ours 46/4/11 (27 ex-slots)"},
-  {"tool": "diffclass", "date": "2026-11-30", "outcome": "copies", "figure": 182, "source": "vs2005-cpp work/lbench/mb/ne2all", "note": "{\"missing\": 2, \"extra\": 2, \"ops\": [\"lea\", \"mov\"]}"}
+  {"tool": "diffclass", "date": "2026-11-30", "outcome": "copies", "figure": 182, "source": "vs2005-cpp work/lbench/mb/ne2all", "note": "{\"missing\": 2, \"extra\": 2, \"ops\": [\"lea\", \"mov\"]}"},
+  {"tool": "converge", "date": "2026-12-01", "outcome": "NONE", "figure": 82, "source": "vs2005-cpp work/converge/mb/mb3", "note": "baseline bdiff 82, 29 variants, 305s"}
  ]},
 "0047aa40": {"module": "mesh_vertex_ops", "name": "complete (1250 bytes original); equiv WEAK", "figure": 656, "verdict": "PASS", "tier": "equiv", "forced": false, "file": "match/manifests/game/mission/mesh_vertex_ops.nonmatching.txt",
  "applied": [
@@ -5294,7 +5314,8 @@
   {"tool": "equiv", "date": "2026-11-12", "outcome": "PASS", "figure": null, "source": "work/sweep_1112/tally.json"},
   {"tool": "equiv", "date": "2026-11-17", "outcome": "PASS", "figure": null, "source": "work/sweep_1117/slot_00487930.json", "note": "inputs 229 valid 229"},
   {"tool": "equiv", "date": "2026-11-17", "outcome": "PASS", "figure": null, "source": "work/sweep_1117/tally.json"},
-  {"tool": "diffclass", "date": "2026-11-30", "outcome": "regalloc", "figure": 1, "source": "vs2005-cpp work/lbench/mb/ne2all", "note": "{\"reg\": 1}"}
+  {"tool": "diffclass", "date": "2026-11-30", "outcome": "regalloc", "figure": 1, "source": "vs2005-cpp work/lbench/mb/ne2all", "note": "{\"reg\": 1}"},
+  {"tool": "converge", "date": "2026-12-01", "outcome": "NONE", "figure": 3, "source": "vs2005-cpp work/converge/mb/mb3", "note": "baseline bdiff 1, 17 variants, 254s"}
  ]},
 "00487b00": {"module": "input_device", "name": "complete (252 bytes original); equiv UNSUPPORTED", "figure": 42, "verdict": "PASS", "tier": "equiv", "forced": false, "file": "match/manifests/game/input/input_device.nonmatching.txt",
  "applied": [
@@ -5388,7 +5409,8 @@
   {"tool": "equiv", "date": "2026-11-21", "outcome": "WEAK", "figure": null, "source": "work/equiv_results/2026-11-21b/sw/mission_ui_00489090.json", "note": "inputs 59 valid 57; flags: shard merged"},
   {"tool": "shard", "date": "2026-11-21", "outcome": "WEAK", "figure": null, "source": "work/equiv_results/2026-11-21b/sw/mission_ui_00489090.json"},
   {"tool": "equiv", "date": "2026-11-27", "outcome": "PASS", "figure": null, "source": "work/equiv_results/2026-11-27/c1/widget_base_00489090.json", "note": "inputs 205 valid 200"},
-  {"tool": "diffclass", "date": "2026-11-30", "outcome": "schedule", "figure": 46, "source": "vs2005-cpp work/lbench/mb/ne2all"}
+  {"tool": "diffclass", "date": "2026-11-30", "outcome": "schedule", "figure": 46, "source": "vs2005-cpp work/lbench/mb/ne2all"},
+  {"tool": "converge", "date": "2026-12-01", "outcome": "NONE", "figure": 92, "source": "vs2005-cpp work/converge/mb/mb3", "note": "baseline bdiff 90, 47 variants, 112s"}
  ]},
 "0048a420": {"module": "widget_base", "name": "", "figure": 278, "verdict": "PASS-FP", "tier": "notshown", "forced": false, "file": "match/manifests/game/ui/widgets/widget_base.nonmatching.txt",
  "applied": [
@@ -5591,7 +5613,8 @@
   {"tool": "equiv", "date": "2026-11-19", "outcome": "PASS", "figure": null, "source": "work/sweep_1118/tally.json"},
   {"tool": "equiv", "date": "2026-11-19", "outcome": "PASS", "figure": null, "source": "work/sweep_1119b/mission_4_0048f180.json", "note": "inputs 200 valid 200"},
   {"tool": "equiv", "date": "2026-11-19", "outcome": "PASS", "figure": null, "source": "work/sweep_1119b/tally.json"},
-  {"tool": "diffclass", "date": "2026-11-30", "outcome": "copies", "figure": 547, "source": "vs2005-cpp work/lbench/mb/ne2all", "note": "{\"missing\": 6, \"extra\": 0, \"ops\": [\"lea\", \"mov\"]}"}
+  {"tool": "diffclass", "date": "2026-11-30", "outcome": "copies", "figure": 547, "source": "vs2005-cpp work/lbench/mb/ne2all", "note": "{\"missing\": 6, \"extra\": 0, \"ops\": [\"lea\", \"mov\"]}"},
+  {"tool": "converge", "date": "2026-12-01", "outcome": "NONE", "figure": 85, "source": "vs2005-cpp work/converge/mb/mb3", "note": "baseline bdiff 84, 28 variants, 294s"}
  ]},
 "0048f9f0": {"module": "party_members", "name": "remove_troops", "figure": 8, "verdict": "PROVEN", "tier": "equiv", "forced": false, "file": "match/manifests/game/party/party_members.nonmatching.txt",
  "applied": [
@@ -5614,7 +5637,8 @@
   {"tool": "equiv", "date": "2026-11-21", "outcome": "WEAK", "figure": null, "source": "work/equiv_results/2026-11-21b/sw/party_0048f9f0.json", "note": "inputs 37 valid 28; flags: shard merged"},
   {"tool": "shard", "date": "2026-11-21", "outcome": "WEAK", "figure": null, "source": "work/equiv_results/2026-11-21b/sw/party_0048f9f0.json"},
   {"tool": "equiv", "date": "2026-11-27", "outcome": "mentioned", "figure": null, "source": "commit 4fb62eec", "note": "equiv"},
-  {"tool": "diffclass", "date": "2026-11-30", "outcome": "schedule", "figure": 52, "source": "vs2005-cpp work/lbench/mb/ne2all"}
+  {"tool": "diffclass", "date": "2026-11-30", "outcome": "schedule", "figure": 52, "source": "vs2005-cpp work/lbench/mb/ne2all"},
+  {"tool": "converge", "date": "2026-12-01", "outcome": "NONE", "figure": 12, "source": "vs2005-cpp work/converge/mb/mb3", "note": "baseline bdiff 9, 131 variants, 289s"}
  ]},
 "00490ce0": {"module": "game_data_party_quest", "name": "count_party", "figure": 327, "verdict": "PASS", "tier": "equiv", "forced": false, "file": "match/manifests/game/campaign/game_data_party_quest.nonmatching.txt",
  "applied": [
@@ -6015,7 +6039,8 @@
   {"tool": "rasim", "date": "2026-11-26", "outcome": "mentioned", "figure": null, "source": "note [R1]", "note": "rasim"},
   {"tool": "rasim", "date": "2026-11-26", "outcome": "mentioned", "figure": null, "source": "work/waves/R1/C_report.md", "note": "rasim"},
   {"tool": "realize", "date": "2026-11-26", "outcome": "mentioned", "figure": null, "source": "note [R1]", "note": "realize.py"},
-  {"tool": "diffclass", "date": "2026-11-30", "outcome": "schedule", "figure": 61, "source": "vs2005-cpp work/lbench/mb/ne2all"}
+  {"tool": "diffclass", "date": "2026-11-30", "outcome": "schedule", "figure": 61, "source": "vs2005-cpp work/lbench/mb/ne2all"},
+  {"tool": "converge", "date": "2026-12-01", "outcome": "NONE", "figure": 17, "source": "vs2005-cpp work/converge/mb/mb3", "note": "baseline bdiff 16, 8 variants, 161s"}
  ]},
 "0049b630": {"module": "script_support", "name": "set_font_mesh", "figure": 156, "verdict": "WEAK", "tier": "notshown", "forced": false, "file": "match/manifests/game/script/script_support.nonmatching.txt",
  "applied": [
@@ -6089,7 +6114,8 @@
   {"tool": "equiv", "date": "2026-11-19", "outcome": "PASS", "figure": null, "source": "work/sweep_1119b/tally.json"},
   {"tool": "c2force", "date": "2026-11-29", "outcome": "mentioned", "figure": null, "source": "commit 368aca9c", "note": "c2force"},
   {"tool": "c2force_derive", "date": "2026-11-29", "outcome": "mentioned", "figure": null, "source": "commit 368aca9c", "note": "c2force_derive"},
-  {"tool": "diffclass", "date": "2026-11-30", "outcome": "frame", "figure": 3, "source": "vs2005-cpp work/lbench/mb/ne2all", "note": "{\"stack\": 3}"}
+  {"tool": "diffclass", "date": "2026-11-30", "outcome": "frame", "figure": 3, "source": "vs2005-cpp work/lbench/mb/ne2all", "note": "{\"stack\": 3}"},
+  {"tool": "converge", "date": "2026-12-01", "outcome": "NONE", "figure": 24, "source": "vs2005-cpp work/converge/mb/mb3", "note": "baseline bdiff 18, 25 variants, 199s"}
  ]},
 "0049bbb0": {"module": "script_support", "name": "spawn_battle_icon", "figure": 283, "verdict": "PASS", "tier": "equiv", "forced": false, "file": "match/manifests/game/script/script_support.nonmatching.txt",
  "applied": [
@@ -6451,7 +6477,8 @@
   {"tool": "tsweep", "date": "2026-11-26", "outcome": "mentioned", "figure": null, "source": "note [N1]", "note": "tsweep"},
   {"tool": "c2force", "date": "2026-11-29", "outcome": "mentioned", "figure": null, "source": "docs/triage_nonequivalent.md #### 0x49e780", "note": "c2force"},
   {"tool": "insn_align", "date": "2026-11-29", "outcome": "measured", "figure": 253, "source": "docs/triage_nonequivalent.md #### 0x49e780"},
-  {"tool": "diffclass", "date": "2026-11-30", "outcome": "copies", "figure": 458, "source": "vs2005-cpp work/lbench/mb/ne2all", "note": "{\"missing\": 1, \"extra\": 0, \"ops\": [\"mov\"]}"}
+  {"tool": "diffclass", "date": "2026-11-30", "outcome": "copies", "figure": 458, "source": "vs2005-cpp work/lbench/mb/ne2all", "note": "{\"missing\": 1, \"extra\": 0, \"ops\": [\"mov\"]}"},
+  {"tool": "converge", "date": "2026-12-01", "outcome": "NONE", "figure": 57, "source": "vs2005-cpp work/converge/mb/mb3", "note": "baseline bdiff 59, 123 variants, 881s"}
  ]},
 "0049e9c0": {"module": "operation_execute", "name": "attach_party_center", "figure": 16, "verdict": "PROVEN", "tier": "equiv", "forced": false, "file": "match/manifests/game/script/operation_execute.nonmatching.txt",
  "applied": [
@@ -6490,7 +6517,8 @@
   {"tool": "equiv", "date": "2026-11-27", "outcome": "mentioned", "figure": null, "source": "commit 9f2c841f", "note": "equiv"},
   {"tool": "symkeys", "date": "2026-11-27", "outcome": "mentioned", "figure": null, "source": "note [S1-A]", "note": "symkeys"},
   {"tool": "symkeys", "date": "2026-11-27", "outcome": "mentioned", "figure": null, "source": "commit 1aec3a06", "note": "symkeys"},
-  {"tool": "diffclass", "date": "2026-11-30", "outcome": "regalloc", "figure": 4, "source": "vs2005-cpp work/lbench/mb/ne2all", "note": "{\"reg\": 4}"}
+  {"tool": "diffclass", "date": "2026-11-30", "outcome": "regalloc", "figure": 4, "source": "vs2005-cpp work/lbench/mb/ne2all", "note": "{\"reg\": 4}"},
+  {"tool": "converge", "date": "2026-12-01", "outcome": "NONE", "figure": 2, "source": "vs2005-cpp work/converge/mb/mb3", "note": "baseline bdiff 8, 282 variants, 437s"}
  ]},
 "0049ebd0": {"module": "operation_execute", "name": "add_sprite", "figure": 93, "verdict": "PASS", "tier": "equiv", "forced": true, "file": "match/manifests/game/script/operation_execute.nonmatching.txt",
  "applied": [
@@ -6855,7 +6883,8 @@
   {"tool": "symkeys", "date": "2026-11-27", "outcome": "mentioned", "figure": null, "source": "commit 6084761b", "note": "symkeys"},
   {"tool": "equiv", "date": "2026-11-28", "outcome": "PASS", "figure": null, "source": "work/equiv_results/2026-11-28/f4c_up/party_map_004b2770.json", "note": "inputs 253 valid 200"},
   {"tool": "slotwant", "date": "2026-11-29", "outcome": "mentioned", "figure": null, "source": "commit d3ce8335", "note": "slotwant"},
-  {"tool": "diffclass", "date": "2026-11-30", "outcome": "copies", "figure": 183, "source": "vs2005-cpp work/lbench/mb/ne2all", "note": "{\"missing\": 1, \"extra\": 0, \"ops\": [\"fxch\"]}"}
+  {"tool": "diffclass", "date": "2026-11-30", "outcome": "copies", "figure": 183, "source": "vs2005-cpp work/lbench/mb/ne2all", "note": "{\"missing\": 1, \"extra\": 0, \"ops\": [\"fxch\"]}"},
+  {"tool": "converge", "date": "2026-12-01", "outcome": "NONE", "figure": 8, "source": "vs2005-cpp work/converge/mb/mb3", "note": "baseline bdiff 4, 22 variants, 93s"}
  ]},
 "004b2880": {"module": "party_map", "name": "Party::place_on_map", "figure": 51, "verdict": "PASS", "tier": "equiv", "forced": false, "file": "match/manifests/game/party/party_map.nonmatching.txt",
  "applied": [
@@ -7269,7 +7298,8 @@
   {"tool": "equiv", "date": "2026-11-27", "outcome": "mentioned", "figure": null, "source": "commit 9f2c841f", "note": "equiv"},
   {"tool": "symkeys", "date": "2026-11-27", "outcome": "mentioned", "figure": null, "source": "note [S1]", "note": "symkeys"},
   {"tool": "symkeys", "date": "2026-11-27", "outcome": "mentioned", "figure": null, "source": "commit 6084761b", "note": "symkeys"},
-  {"tool": "diffclass", "date": "2026-11-30", "outcome": "regalloc", "figure": 2, "source": "vs2005-cpp work/lbench/mb/ne2all", "note": "{\"reg\": 2}"}
+  {"tool": "diffclass", "date": "2026-11-30", "outcome": "regalloc", "figure": 2, "source": "vs2005-cpp work/lbench/mb/ne2all", "note": "{\"reg\": 2}"},
+  {"tool": "converge", "date": "2026-12-01", "outcome": "NONE", "figure": 8, "source": "vs2005-cpp work/converge/mb/mb3", "note": "baseline bdiff 4, 153 variants, 443s"}
  ]},
 "004b6180": {"module": "party_map", "name": "", "figure": 623, "verdict": "WEAK", "tier": "notshown", "forced": false, "file": "match/manifests/game/party/party_map.nonmatching.txt",
  "applied": [
@@ -7498,7 +7528,8 @@
   {"tool": "shard", "date": "2026-11-29", "outcome": "WEAK-FP", "figure": null, "source": "work/sweep_1129_cheap/party_map_004b7e50.json"},
   {"tool": "check", "date": "2026-11-30", "outcome": "measured", "figure": 167, "source": "docs/c2force_blockers.md table", "note": "chk.py aligned figure (now)"},
   {"tool": "insn_align", "date": "2026-11-30", "outcome": "measured", "figure": null, "source": "docs/c2force_blockers.md table", "note": "changed/only-orig/only-ours 39/2/0 (6 ex-slots)"},
-  {"tool": "diffclass", "date": "2026-11-30", "outcome": "copies", "figure": 339, "source": "vs2005-cpp work/lbench/mb/ne2all", "note": "{\"missing\": 0, \"extra\": 1, \"ops\": [\"mov\"]}"}
+  {"tool": "diffclass", "date": "2026-11-30", "outcome": "copies", "figure": 339, "source": "vs2005-cpp work/lbench/mb/ne2all", "note": "{\"missing\": 0, \"extra\": 1, \"ops\": [\"mov\"]}"},
+  {"tool": "converge", "date": "2026-12-01", "outcome": "NONE", "figure": 45, "source": "vs2005-cpp work/converge/mb/mb3", "note": "baseline bdiff 43, 70 variants, 761s"}
  ]},
 "004b80d0": {"module": "party_map", "name": "Party::tick", "figure": 163, "verdict": "WEAK", "tier": "notshown", "forced": false, "file": "match/manifests/game/party/party_map.nonmatching.txt",
  "applied": [
@@ -7570,7 +7601,8 @@
   {"tool": "realize", "date": "2026-11-26", "outcome": "mentioned", "figure": null, "source": "note [R1]", "note": "realize.py"},
   {"tool": "realize", "date": "2026-11-26", "outcome": "mentioned", "figure": null, "source": "commit 46cf48db", "note": "realize.py"},
   {"tool": "regmap", "date": "2026-11-26", "outcome": "mentioned", "figure": null, "source": "note [R1]", "note": "regmap"},
-  {"tool": "diffclass", "date": "2026-11-30", "outcome": "schedule", "figure": 12, "source": "vs2005-cpp work/lbench/mb/ne2all"}
+  {"tool": "diffclass", "date": "2026-11-30", "outcome": "schedule", "figure": 12, "source": "vs2005-cpp work/lbench/mb/ne2all"},
+  {"tool": "converge", "date": "2026-12-01", "outcome": "NONE", "figure": 23, "source": "vs2005-cpp work/converge/mb/mb3", "note": "baseline bdiff 19, 9 variants, 524s"}
  ]},
 "004bd4d0": {"module": "config", "name": "ini_file::parse_line", "figure": 22, "verdict": "PASS", "tier": "equiv", "forced": false, "file": "match/manifests/game/config/config.nonmatching.txt",
  "applied": [
@@ -7597,7 +7629,8 @@
   {"tool": "realize", "date": "2026-11-26", "outcome": "mentioned", "figure": null, "source": "note [R1]", "note": "realize.py"},
   {"tool": "realize", "date": "2026-11-26", "outcome": "mentioned", "figure": null, "source": "commit 46cf48db", "note": "realize.py"},
   {"tool": "regmap", "date": "2026-11-26", "outcome": "mentioned", "figure": null, "source": "note [R1]", "note": "regmap"},
-  {"tool": "diffclass", "date": "2026-11-30", "outcome": "schedule", "figure": 12, "source": "vs2005-cpp work/lbench/mb/ne2all"}
+  {"tool": "diffclass", "date": "2026-11-30", "outcome": "schedule", "figure": 12, "source": "vs2005-cpp work/lbench/mb/ne2all"},
+  {"tool": "converge", "date": "2026-12-01", "outcome": "NONE", "figure": 23, "source": "vs2005-cpp work/converge/mb/mb3", "note": "baseline bdiff 19, 141 variants, 407s"}
  ]},
 "004bf870": {"module": "options_dialog_and_module_tables", "name": "Core::script_debugger_proc", "figure": 1162, "verdict": "WEAK", "tier": "notshown", "forced": false, "file": "match/manifests/game/app/options_dialog_and_module_tables.nonmatching.txt",
  "applied": [
@@ -7878,7 +7911,8 @@
   {"tool": "typed_inputs", "date": "2026-11-29", "outcome": "mentioned", "figure": null, "source": "docs/triage_nonequivalent.md #### 0x004d3330", "note": "typed input"},
   {"tool": "check", "date": "2026-11-30", "outcome": "measured", "figure": 20, "source": "docs/c2force_blockers.md table", "note": "chk.py aligned figure (now)"},
   {"tool": "insn_align", "date": "2026-11-30", "outcome": "measured", "figure": null, "source": "docs/c2force_blockers.md table", "note": "changed/only-orig/only-ours 6/2/0 (3 ex-slots)"},
-  {"tool": "diffclass", "date": "2026-11-30", "outcome": "copies", "figure": 91, "source": "vs2005-cpp work/lbench/mb/ne2all", "note": "{\"missing\": 1, \"extra\": 0, \"ops\": [\"mov\"]}"}
+  {"tool": "diffclass", "date": "2026-11-30", "outcome": "copies", "figure": 91, "source": "vs2005-cpp work/lbench/mb/ne2all", "note": "{\"missing\": 1, \"extra\": 0, \"ops\": [\"mov\"]}"},
+  {"tool": "converge", "date": "2026-12-01", "outcome": "NONE", "figure": 10, "source": "vs2005-cpp work/converge/mb/mb3", "note": "baseline bdiff 9, 46 variants, 338s"}
  ]},
 "004d4140": {"module": "world_app", "name": "GameApp::msg_proc", "figure": 1066, "verdict": "WEAK", "tier": "notshown", "forced": false, "file": "match/manifests/game/app/world_app.nonmatching.txt",
  "applied": [
@@ -8022,7 +8056,8 @@
   {"tool": "check", "date": "2026-11-30", "outcome": "measured", "figure": 94, "source": "docs/c2force_blockers.md table", "note": "chk.py aligned figure (now)"},
   {"tool": "insn_align", "date": "2026-11-30", "outcome": "measured", "figure": null, "source": "docs/c2force_blockers.md table", "note": "changed/only-orig/only-ours 17/4/0 (2 ex-slots)"},
   {"tool": "insn_align", "date": "2026-11-30", "outcome": "mentioned", "figure": null, "source": "docs/c2force_blockers.md table", "note": "insn_align"},
-  {"tool": "diffclass", "date": "2026-11-30", "outcome": "schedule", "figure": 36, "source": "vs2005-cpp work/lbench/mb/ne2all"}
+  {"tool": "diffclass", "date": "2026-11-30", "outcome": "schedule", "figure": 36, "source": "vs2005-cpp work/lbench/mb/ne2all"},
+  {"tool": "converge", "date": "2026-12-01", "outcome": "SKIP", "figure": null, "source": "vs2005-cpp work/converge/mb/mb3", "note": "baseline bdiff None, 0 variants, 0s"}
  ]},
 "004d9450": {"module": "winmain_and_menu_screens", "name": "M4", "figure": 210, "verdict": "WEAK", "tier": "equiv", "forced": true, "file": "match/manifests/game/app/winmain_and_menu_screens.nonmatching.txt",
  "applied": [
@@ -8320,7 +8355,8 @@
   {"tool": "equiv", "date": "2026-11-17", "outcome": "PASS", "figure": null, "source": "work/sweep_1117/tally.json"},
   {"tool": "equiv", "date": "2026-11-19", "outcome": "PASS", "figure": null, "source": "work/sweep_1119b/cls_map_004dfd50.json", "note": "inputs 271 valid 248"},
   {"tool": "equiv", "date": "2026-11-19", "outcome": "PASS", "figure": null, "source": "work/sweep_1119b/tally.json"},
-  {"tool": "diffclass", "date": "2026-11-30", "outcome": "frame", "figure": 16, "source": "vs2005-cpp work/lbench/mb/ne2all", "note": "{\"stack\": 16}"}
+  {"tool": "diffclass", "date": "2026-11-30", "outcome": "frame", "figure": 16, "source": "vs2005-cpp work/lbench/mb/ne2all", "note": "{\"stack\": 16}"},
+  {"tool": "converge", "date": "2026-12-01", "outcome": "NONE", "figure": 20, "source": "vs2005-cpp work/converge/mb/mb3", "note": "baseline bdiff 16, 31 variants, 538s"}
  ]},
 "004e43e0": {"module": "progress_bar_and_load_screens", "name": "M4", "figure": 56, "verdict": "PASS", "tier": "equiv", "forced": false, "file": "match/manifests/game/ui/screens/progress_bar_and_load_screens.nonmatching.txt",
  "applied": [
@@ -8352,7 +8388,8 @@
   {"tool": "equiv", "date": "2026-11-21", "outcome": "PASS", "figure": null, "source": "work/equiv_results/2026-11-21/eqfix/sweep/progress_bar_004e43e0.json", "note": "inputs 400 valid 361"},
   {"tool": "shard", "date": "2026-11-21", "outcome": "FAIL", "figure": null, "source": "work/equiv_results/2026-11-21/sw/progress_bar_004e43e0.json"},
   {"tool": "icount", "date": "2026-11-25", "outcome": "mentioned", "figure": null, "source": "commit cd8511c3", "note": "icount"},
-  {"tool": "diffclass", "date": "2026-11-30", "outcome": "copies", "figure": 196, "source": "vs2005-cpp work/lbench/mb/ne2all", "note": "{\"missing\": 2, \"extra\": 0, \"ops\": [\"fxch\", \"mov\"]}"}
+  {"tool": "diffclass", "date": "2026-11-30", "outcome": "copies", "figure": 196, "source": "vs2005-cpp work/lbench/mb/ne2all", "note": "{\"missing\": 2, \"extra\": 0, \"ops\": [\"fxch\", \"mov\"]}"},
+  {"tool": "converge", "date": "2026-12-01", "outcome": "NONE", "figure": 26, "source": "vs2005-cpp work/converge/mb/mb3", "note": "baseline bdiff 24, 22 variants, 1813s"}
  ]},
 "004e6050": {"module": "progress_bar_and_load_screens", "name": "", "figure": 806, "verdict": "PASS", "tier": "equiv", "forced": false, "file": "match/manifests/game/ui/screens/progress_bar_and_load_screens.nonmatching.txt",
  "applied": [
@@ -8559,7 +8596,8 @@
   {"tool": "schedwant", "date": "2026-11-29", "outcome": "ran", "figure": null, "source": "work/c2force_derive/004e85d0/**/sched", "note": "derive kind output dir"},
   {"tool": "scratch", "date": "2026-11-29", "outcome": "ran", "figure": null, "source": "work/c2force_derive/004e85d0/**/scratch", "note": "derive kind output dir"},
   {"tool": "slots", "date": "2026-11-29", "outcome": "ran", "figure": null, "source": "work/c2force_derive/004e85d0/**/slots", "note": "derive kind output dir"},
-  {"tool": "diffclass", "date": "2026-11-30", "outcome": "schedule", "figure": 60, "source": "vs2005-cpp work/lbench/mb/ne2all"}
+  {"tool": "diffclass", "date": "2026-11-30", "outcome": "schedule", "figure": 60, "source": "vs2005-cpp work/lbench/mb/ne2all"},
+  {"tool": "converge", "date": "2026-12-01", "outcome": "NONE", "figure": 8, "source": "vs2005-cpp work/converge/mb/mb3", "note": "baseline bdiff 12, 15 variants, 1810s"}
  ]},
 "004e8720": {"module": "progress_bar_and_load_screens", "name": "M4", "figure": 35, "verdict": "PROVEN", "tier": "equiv", "forced": false, "file": "match/manifests/game/ui/screens/progress_bar_and_load_screens.nonmatching.txt",
  "applied": [
@@ -9630,7 +9668,8 @@
   {"tool": "c2force", "date": "2026-11-29", "outcome": "mentioned", "figure": null, "source": "commit 368aca9c", "note": "c2force"},
   {"tool": "c2force_derive", "date": "2026-11-29", "outcome": "mentioned", "figure": null, "source": "commit 368aca9c", "note": "c2force_derive"},
   {"tool": "c2force_derive", "date": "2026-11-29", "outcome": "ran", "figure": null, "source": "work/c2force_derive/005024e0", "note": "work dir; no result recorded"},
-  {"tool": "diffclass", "date": "2026-11-30", "outcome": "frame", "figure": 3, "source": "vs2005-cpp work/lbench/mb/ne2all", "note": "{\"stack\": 2, \"reg\": 1}"}
+  {"tool": "diffclass", "date": "2026-11-30", "outcome": "frame", "figure": 3, "source": "vs2005-cpp work/lbench/mb/ne2all", "note": "{\"stack\": 2, \"reg\": 1}"},
+  {"tool": "converge", "date": "2026-12-01", "outcome": "NONE", "figure": 8, "source": "vs2005-cpp work/converge/mb/mb3", "note": "baseline bdiff 4, 56 variants, 143s"}
  ]},
 "00502620": {"module": "inventory_window", "name": "PartyWindow::refresh_armor", "figure": 101, "verdict": "PASS", "tier": "equiv", "forced": false, "file": "match/manifests/game/ui/screens/inventory/inventory_window.nonmatching.txt",
  "applied": [
@@ -9822,7 +9861,8 @@
   {"tool": "equiv", "date": "2026-11-19", "outcome": "PASS", "figure": null, "source": "work/sweep_1119b/tally.json"},
   {"tool": "check", "date": "2026-11-25", "outcome": "mentioned", "figure": null, "source": "commit fc1d52ba", "note": "chk.py"},
   {"tool": "insn_align", "date": "2026-11-25", "outcome": "mentioned", "figure": null, "source": "commit fc1d52ba", "note": "insn_align"},
-  {"tool": "diffclass", "date": "2026-11-30", "outcome": "regalloc", "figure": 1, "source": "vs2005-cpp work/lbench/mb/ne2all", "note": "{\"reg\": 1}"}
+  {"tool": "diffclass", "date": "2026-11-30", "outcome": "regalloc", "figure": 1, "source": "vs2005-cpp work/lbench/mb/ne2all", "note": "{\"reg\": 1}"},
+  {"tool": "converge", "date": "2026-12-01", "outcome": "NONE", "figure": 62, "source": "vs2005-cpp work/converge/mb/mb3", "note": "baseline bdiff 2, 10 variants, 255s"}
  ]},
 "00509980": {"module": "character_sheet_view", "name": "complete translation, but NOT byte-exact and only equiv-UNSUPPORTED", "figure": 1215, "verdict": "WEAK", "tier": "notshown", "forced": false, "file": "match/manifests/game/ui/screens/character_sheet/character_sheet_view.nonmatching.txt",
  "applied": [
@@ -10058,7 +10098,8 @@
   {"tool": "equiv", "date": "2026-11-21", "outcome": "WEAK", "figure": null, "source": "work/equiv_results/2026-11-21/sw/mission_ctx_00513b40.json", "note": "inputs 253 valid 200"},
   {"tool": "equiv", "date": "2026-11-27", "outcome": "PASS", "figure": null, "source": "work/equiv_results/2026-11-27/c1/mission_context_00513b40.json", "note": "inputs 337 valid 288; flags: shard merged"},
   {"tool": "shard", "date": "2026-11-27", "outcome": "PASS", "figure": null, "source": "work/equiv_results/2026-11-27/c1/mission_context_00513b40.json"},
-  {"tool": "diffclass", "date": "2026-11-30", "outcome": "copies", "figure": 312, "source": "vs2005-cpp work/lbench/mb/ne2all", "note": "{\"missing\": 3, \"extra\": 0, \"ops\": [\"lea\"]}"}
+  {"tool": "diffclass", "date": "2026-11-30", "outcome": "copies", "figure": 312, "source": "vs2005-cpp work/lbench/mb/ne2all", "note": "{\"missing\": 3, \"extra\": 0, \"ops\": [\"lea\"]}"},
+  {"tool": "converge", "date": "2026-12-01", "outcome": "NONE", "figure": null, "source": "vs2005-cpp work/converge/mb/mb3", "note": "baseline bdiff None, 0 variants, 0s"}
  ]},
 "00514d40": {"module": "mission_context", "name": "complete CampaignScreen::frame_update; insn_align 795/1112 identical, 858 with slots masked (was 515/1099, 545). Done", "figure": 366, "verdict": "WEAK", "tier": "notshown", "forced": false, "file": "match/manifests/game/mission/mission_context.nonmatching.txt",
  "applied": [
@@ -10576,7 +10617,8 @@
   {"tool": "equiv", "date": "2026-11-17", "outcome": "PASS", "figure": null, "source": "work/sweep_1117/tally.json"},
   {"tool": "equiv", "date": "2026-11-19", "outcome": "PASS", "figure": null, "source": "work/sweep_1119b/game_0051c5a0.json", "note": "inputs 239 valid 200"},
   {"tool": "equiv", "date": "2026-11-19", "outcome": "PASS", "figure": null, "source": "work/sweep_1119b/tally.json"},
-  {"tool": "diffclass", "date": "2026-11-30", "outcome": "copies", "figure": 71, "source": "vs2005-cpp work/lbench/mb/ne2all", "note": "{\"missing\": 3, \"extra\": 0, \"ops\": [\"lea\", \"mov\", \"push\"]}"}
+  {"tool": "diffclass", "date": "2026-11-30", "outcome": "copies", "figure": 71, "source": "vs2005-cpp work/lbench/mb/ne2all", "note": "{\"missing\": 3, \"extra\": 0, \"ops\": [\"lea\", \"mov\", \"push\"]}"},
+  {"tool": "converge", "date": "2026-12-01", "outcome": "NONE", "figure": 29, "source": "vs2005-cpp work/converge/mb/mb3", "note": "baseline bdiff 29, 86 variants, 312s"}
  ]},
 "0051cc80": {"module": "game_state_load", "name": "Game::reset", "figure": 281, "verdict": "PASS", "tier": "equiv", "forced": false, "file": "match/manifests/game/campaign/game_state_load.nonmatching.txt",
  "applied": [
@@ -10710,7 +10752,8 @@
   {"tool": "equiv", "date": "2026-11-19", "outcome": "PASS", "figure": null, "source": "work/sweep_1119b/game_0051db70.json", "note": "inputs 234 valid 200"},
   {"tool": "equiv", "date": "2026-11-19", "outcome": "PASS", "figure": null, "source": "work/sweep_1119b/tally.json"},
   {"tool": "equiv", "date": "2026-11-20", "outcome": "mentioned", "figure": null, "source": "commit 559a090a", "note": "equiv"},
-  {"tool": "diffclass", "date": "2026-11-30", "outcome": "copies", "figure": 65, "source": "vs2005-cpp work/lbench/mb/ne2all", "note": "{\"missing\": 1, \"extra\": 2, \"ops\": [\"lea\", \"pop\", \"push\"]}"}
+  {"tool": "diffclass", "date": "2026-11-30", "outcome": "copies", "figure": 65, "source": "vs2005-cpp work/lbench/mb/ne2all", "note": "{\"missing\": 1, \"extra\": 2, \"ops\": [\"lea\", \"pop\", \"push\"]}"},
+  {"tool": "converge", "date": "2026-12-01", "outcome": "NONE", "figure": 23, "source": "vs2005-cpp work/converge/mb/mb3", "note": "baseline bdiff 22, 55 variants, 216s"}
  ]},
 "0051ee80": {"module": "new_game_setup", "name": "Rec5ac8::read", "figure": 18, "verdict": "WEAK", "tier": "equiv", "forced": true, "file": "match/manifests/game/campaign/new_game_setup.nonmatching.txt",
  "applied": [
@@ -10971,7 +11014,8 @@
   {"tool": "equiv", "date": "2026-11-21", "outcome": "WEAK", "figure": null, "source": "work/equiv_results/2026-11-21b/sw/game_2_00524420.json", "note": "inputs 328 valid 302"},
   {"tool": "equiv", "date": "2026-11-21", "outcome": "WEAK", "figure": null, "source": "work/equiv_results/2026-11-21b/sw/tally.json"},
   {"tool": "effectmine", "date": "2026-11-25", "outcome": "mentioned", "figure": null, "source": "commit 3ce48be3", "note": "effectmine"},
-  {"tool": "diffclass", "date": "2026-11-30", "outcome": "regalloc", "figure": 2, "source": "vs2005-cpp work/lbench/mb/ne2all", "note": "{\"reg\": 2}"}
+  {"tool": "diffclass", "date": "2026-11-30", "outcome": "regalloc", "figure": 2, "source": "vs2005-cpp work/lbench/mb/ne2all", "note": "{\"reg\": 2}"},
+  {"tool": "converge", "date": "2026-12-01", "outcome": "NONE", "figure": 8, "source": "vs2005-cpp work/converge/mb/mb3", "note": "baseline bdiff 4, 145 variants, 636s"}
  ]},
 "00524710": {"module": "map_builder_and_data_load", "name": "", "figure": 307, "verdict": "PASS", "tier": "equiv", "forced": false, "file": "match/manifests/game/campaign/map_builder_and_data_load.nonmatching.txt",
  "applied": [
