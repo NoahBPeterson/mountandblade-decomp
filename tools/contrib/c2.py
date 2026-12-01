@@ -31,7 +31,8 @@ across all sessions (it waits for a slot) and --jobs is capped at 4.
 import fcntl, os, re, subprocess, sys, time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-VS = os.path.join(os.path.dirname(ROOT), "vs2005-cpp")
+sys.path.insert(0, os.path.join(ROOT, "tools", "matching"))
+from c2force_chk import VS          # $C2SCOPE, ../vs2005-cpp, or next to the main checkout (from a worktree)
 PY = os.path.join(ROOT, ".venv", "bin", "python")
 TOOLS = {"regs": ["tools/c2trace.py", "regs"], "regmap": ["tools/c2trace.py", "regmap"],
          "scratch": ["tools/c2trace.py", "scratch"], "slots": ["tools/c2trace.py", "slots"],
