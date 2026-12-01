@@ -1,6 +1,6 @@
 {
-"when": "2026-11-30T18:08:45-06:00",
-"commit": "5a28f480",
+"when": "2026-12-01T07:16:28-06:00",
+"commit": "6275a3a6",
 "sources": [
 "work/sweep_1105",
 "work/sweep_bm4",
@@ -107,13 +107,14 @@
 "work/sweep_1130_G_final",
 "work/sweep_1130_F14",
 "work/sweep_1130_F14X",
-"work/sweep_1130_F19"
+"work/sweep_1130_F19",
+"work/sweep_1201_F21"
 ],
 "summary": {
 "pass": 121,
-"proven": 31,
+"proven": 30,
 "proven_o": 0,
-"weak": 165,
+"weak": 166,
 "fail": 0,
 "inputs": 4,
 "harness": 0,
@@ -122,10 +123,10 @@
 "funclet": 1,
 "notcode": 1,
 "not_run": 4,
-"pass_sz": 158752,
-"proven_sz": 23789,
+"pass_sz": 158796,
+"proven_sz": 23264,
 "proven_o_sz": 0,
-"weak_sz": 340294,
+"weak_sz": 340775,
 "fail_sz": 0,
 "inputs_sz": 6213,
 "harness_sz": 0,
@@ -685,8 +686,8 @@
 "0043dd70": {
 "module": "agent_logic",
 "file": "match/manifests/game/agent/agent_logic.nonmatching.txt",
-"verdict": "PASS",
-"category": "pass",
+"verdict": "WEAK",
+"category": "weak",
 "size": 481
 },
 "0043df60": {
@@ -1617,11 +1618,10 @@
 "0049e9c0": {
 "module": "operation_execute",
 "file": "match/manifests/game/script/operation_execute.nonmatching.txt",
-"verdict": "PROVEN",
-"category": "proven",
+"verdict": "PASS",
+"category": "pass",
 "size": 525,
-"tested": "PASS",
-"proof": "rename L1"
+"stale_proof": "stale proof: proof of 2026-11-27 is of an older build of src/game/script/operation_execute.cpp (build hash differs)"
 },
 "0049ebd0": {
 "module": "operation_execute",
