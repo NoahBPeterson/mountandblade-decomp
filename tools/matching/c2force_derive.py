@@ -46,6 +46,9 @@ def run(src, sym, va, keep, dfile=None, derive=None, write=None, minimize=False)
         lines.append(ln)
         if VERBOSE:
             sys.stdout.write("  | " + ln)
+        elif ln.startswith("c2force: ["):          # c2force's per-phase progress: shown always, so a long stage does not look hung
+            sys.stderr.write("  | " + ln)
+            sys.stderr.flush()
     p.wait(timeout=3600)
     out = "".join(lines)
     if p.returncode not in (0, 3):     # 3: a test-only pad; 2: a failed compile (c2force prints `# ERROR ...`)
