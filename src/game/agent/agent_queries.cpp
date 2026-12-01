@@ -1109,8 +1109,7 @@ void rgl::cell_grid::walk(const float* a, const float* b, int (*cells)[2], int* 
         cells[n][0] = cur[0];
         cells[n][1] = cur[1];
         n = ++*count;
-        float* tp = &tmax[idx];
-        float* to = &tmax[1 - idx];
+        float* to = &tmax[1 - idx]; float* tp = &tmax[idx];
         *to -= *tp;
         acc += *tp;
         if (pc[idx] == 0)
