@@ -465,7 +465,7 @@ def load():
 
 
 def save(d):
-    tmp = LEDGER + ".tmp"
+    tmp = "%s.%d.tmp" % (LEDGER, os.getpid())
     with open(tmp, "w", encoding="utf-8") as f:
         f.write('{\n"generated": %s,\n"tools": %s,\n"rows": {\n' % (json.dumps(d["generated"]), json.dumps(list(TOOLS))))
         items = sorted(d["rows"].items())
@@ -519,6 +519,13 @@ def cmd_seed(a):
 def add(va, tool, outcome, figure=None, note=None, source=None):
     """append one entry dated now (the tool hooks call this); creates the row when the function has none"""
     va = ("%08x" % va) if isinstance(va, int) else str(va).lower().replace("0x", "").zfill(8)
+    import fcntl
+    with open(LEDGER + ".lock", "w") as lk:        # parallel equiv shards / derives append at once: serialize the
+        fcntl.flock(lk, fcntl.LOCK_EX)              # load-modify-save so no entry is lost
+        return _add_locked(va, tool, outcome, figure, note, source)
+
+
+def _add_locked(va, tool, outcome, figure, note, source):
     d = load() or {"generated": None, "rows": {}}
     row = d["rows"].setdefault(va, {"module": None, "name": None, "figure": None, "verdict": None, "tier": None,
                                     "forced": False, "file": None, "applied": []})
