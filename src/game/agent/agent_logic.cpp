@@ -1668,11 +1668,12 @@ bool Agent::capsule_hit(shape_base* other, vector4* out_point, vector4* out_a, i
 {
     capsule c;
     frame_set* sd = body->fx->res;
-    for (int i = 0; i < sd->nbones; i++) {
+    frame_set*& set = sd;           // the loop reads the set through a reference (converge mb3 `ref sd`: the original's register picks)
+    for (int i = 0; i < set->nbones; i++) {
         for (unsigned j = 0; ; j++) {
-            if (j >= sd->bones[i].bodies.size())
+            if (j >= set->bones[i].bodies.size())
                 break;
-            const CapDef& d = sd->bones[i].bodies[j];
+            const CapDef& d = set->bones[i].bodies[j];
             c.l0 = vmul(d.a, scale);
             c.l1 = vmul(d.b, scale);
             c.radius = d.r * scale;
