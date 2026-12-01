@@ -74,6 +74,10 @@ def main():
     ap.add_argument("va")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--no-diff", action="store_true")
+    ap.add_argument("--fast", action="store_true", help="iterate: first score the target alone on a cheap unit "
+                    "(chk.py --fast, tools/matching/chk_fast.py); if the figure is not below the recorded one, report "
+                    "it (labelled) and record nothing. A MATCH or a closer figure is always redone and recorded from "
+                    "full-unit compiles (chk.py with every row, run_all.py)")
     a = ap.parse_args()
     va = int(a.va, 16)
     hit = [r for r in T.rows() if r[0] == va]
@@ -93,6 +97,19 @@ def main():
     # reported as WORSE and nothing is recorded (2026-11-19: wave edits had silently taken neighbouring rows 4 -> 12
     # and 22 -> 30 while their figures kept the old numbers). Rows chk.py binds only by size (~size: symbol-less
     # fragments, compiler-generated ??_E) are not compared, their figure measures some other function.
+    if a.fast:
+        f = run([os.path.join(ROOT, "tools", "matching", "chk.py"), src, "%x" % va, "--fast"])
+        fout = f.stdout + f.stderr
+        fl = next((l for l in fout.splitlines() if l.startswith("%08x" % va)), "")
+        fm = re.search(r"aligned (\d+)", fl)
+        tm = next((l for l in fout.splitlines() if l.startswith("fast:")), "")
+        if fl and not fl.rstrip().endswith("MATCH") and fm and int(fm.group(1)) >= old:
+            fig = int(fm.group(1))
+            print("NO MATCH  0x%08x  aligned %d (fast unit; recorded %d): %s; nothing recorded\n%s" % (
+                va, fig, old, "same" if fig == old else "further", tm))
+            ledger(va, "same" if fig == old else "further", fig, "recorded %d (fast unit)" % old)
+            return 1
+        print("fast unit: %s -> %s; re-checking on the full unit" % (fl.strip() or "no figure", tm or "no timing"))
     others = {r[0]: r[1] for r in T.rows() if r[4] == nm and r[0] != va and r[1] > 0}
     r = run([os.path.join(ROOT, "tools", "matching", "chk.py"), src, "%x" % va] + ["%x" % o for o in sorted(others)])
     out = r.stdout + r.stderr
@@ -101,7 +118,7 @@ def main():
         return 1
     worse = []
     for l in out.splitlines():
-        mm = re.match(r"([0-9a-f]{8})\s.*aligned (\d+)\s+(\S+)", l)
+        mm = re.match(r"([0-9a-f]{8})\s.*aligned (\d+)(?: \(fast unit\))?\s+(\S+)", l)
         if mm and int(mm.group(1), 16) in others and mm.group(3) != "~size":
             o = int(mm.group(1), 16)
             if int(mm.group(2)) > others[o]:

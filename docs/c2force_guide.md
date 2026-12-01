@@ -27,6 +27,17 @@ Read it before writing a row off as outside c2force.
   whole include path as `/I` (in cl.sh's order), so the traced compile is the stock one; c2force_chk verifies that
   (the traced unforced object must equal `slice.compile_obj`'s).
 
+## 0b. Faster iteration: `chk.py --fast`
+
+Editing one function of a big unit costs 10-20 s a compile. `chk.py SRC VA --fast` (and `check.py 0xVA --fast`)
+compiles a cheap unit instead (c2scope's `cheapunit.py`: the text before the function precompiled once and cached in
+`work/chk_fast/`, the definitions the function does not reach removed): 1-4 s. Use it for the edit-measure loop on one
+row; figures are labelled `aligned N (fast unit)` and the last line gives the cheap and full times. Soundness: the
+first use of a (source, va, text before the function) compiles both units and refuses the cheap one if the target's
+code bytes or relocations differ or it is not clearly faster (cached refusal, retried only when that text changes);
+**a MATCH is always confirmed by a full-unit compile** (a 0-diff cheap compile is redone on the full unit), and
+`check.py` records MATCH or a closer figure only from full compiles plus the `run_all.py` re-check. Single VA only.
+
 ## 1. Pick candidates
 
 ```sh
