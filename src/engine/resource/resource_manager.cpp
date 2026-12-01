@@ -1005,6 +1005,7 @@ void rgl::mesh::compute_tangents()
 // @ 0x41d6f0
 stream_base* read_mesh(stream_base* s, mesh* m)
 {
+    stream_base*& in = s;           // the reads go through a reference to the stream (converge mb4: the original's register picks)
     rgl::string unused;
     int npts;
     int nbi;
@@ -1012,54 +1013,54 @@ stream_base* read_mesh(stream_base* s, mesh* m)
     int nfaces;
     int i;
 
-    s->r_tstr(&m->name);
-    s->r_int(&m->flags);
-    s->r_tstr(&m->name2);
+    in->r_tstr(&m->name);
+    in->r_int(&m->flags);
+    in->r_tstr(&m->name2);
     m->res = g_resmgr.get_material(m->name2);
     if (m->res)
         m->res->refcount++;
 
-    s->r_int(&npts);
+    in->r_int(&npts);
     point20 pv;
     m->points.resize(npts, pv);
     for (i = 0; i < npts; i++) {
         point20* p = &m->points[i];
-        s->r_float(&p->a.x).r_float(&p->a.y).r_float(&p->a.z);
+        in->r_float(&p->a.x).r_float(&p->a.y).r_float(&p->a.z);
         m->points[i].b = m->points[i].a;
     }
 
-    s->r_int(&nbi);
+    in->r_int(&nbi);
     m->influences.resize(nbi);
     for (i = 0; i < nbi; i++)
         read_bone_influence(s, &vat(m->influences, i));
     g_mesh_npts = npts;
     read_keyframes(s, &m->kf);
 
-    s->r_int(&nverts);
+    in->r_int(&nverts);
     vertex60 vv;
     m->vertices.resize(nverts, vv);
     for (i = 0; i < nverts; i++) {
-        s->r_int(&vat(m->vertices, i).index);
-        s->r_uint(&vat(m->vertices, i).color);
+        in->r_int(&vat(m->vertices, i).index);
+        in->r_uint(&vat(m->vertices, i).color);
         vat(m->vertices, i).f5c = 0;
         vertex60* v = &vat(m->vertices, i);
-        s->r_float(&v->pos.x).r_float(&v->pos.y).r_float(&v->pos.z);
+        in->r_float(&v->pos.x).r_float(&v->pos.y).r_float(&v->pos.z);
         m->vertices[i].normal = m->vertices[i].pos;
         m->vertices[i].f58 = m->vertices[i].color;
         for (int j = 0; j < 2; j++) {
             float* f = &vat(m->vertices, i).uv.x + j * 2;
-            s->r_float(f).r_float(f + 1);
+            in->r_float(f).r_float(f + 1);
         }
     }
 
-    s->r_int(&nfaces);
+    in->r_int(&nfaces);
     face20 fv;
     std::vector<face20>& vf = m->faces;
     vf.resize(nfaces, fv);
     for (i = 0; i < nfaces; i++) {
         face20* f = &vat(m->faces, i);
         for (int j = 0; j < 3; j++)
-            s->r_int(&f->a + j);
+            in->r_int(&f->a + j);
     }
 
     ((rgl::mesh*)m)->compute_tangents();

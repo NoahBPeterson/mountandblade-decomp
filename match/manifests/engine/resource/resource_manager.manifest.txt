@@ -74,3 +74,4 @@
 ../src/engine/resource/resource_manager.cpp  $L  0041acc9  /O2 /MT /Gy /TP
 ../src/engine/resource/resource_manager.cpp  $L  0041c628  /O2 /MT /Gy /TP
 ../src/engine/resource/resource_manager.cpp  $L  0041c9cd  /O2 /MT /Gy /TP
+../src/engine/resource/resource_manager.cpp  ?read_mesh@@YAPAUstream_base@@PAU1@PAUmesh@rgl@@@Z  0041d6f0  /O2 /MT /Gy /TP
