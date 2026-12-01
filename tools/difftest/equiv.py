@@ -9487,7 +9487,12 @@ def parse_args(argv=None):
                     help="stop once this many inputs in a row reach no new block or edge (and --min-valid inputs "
                          "are valid); 0 runs every input, for a fix's confirmation run")
     ap.add_argument("--seed", type=int, default=1)
-    ap.add_argument("--shard", type=lambda v: tuple(int(x) for x in v.split("/")), default=None, metavar="K/N",
+    def _shard(v):
+        k, n = (int(x) for x in v.split("/"))
+        if not 0 <= k < n:
+            raise argparse.ArgumentTypeError("shard K/N is 0-based: K runs 0..N-1 (got %s)" % v)
+        return k, n
+    ap.add_argument("--shard", type=_shard, default=None, metavar="K/N",
                     help="run shard K of N (0-based): every N-th saved input from K, fresh inputs from --seed + K; "
                          "combine the shards' JSON with merge_shards.py")
     ap.add_argument("--json")

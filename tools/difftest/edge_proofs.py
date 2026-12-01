@@ -12,7 +12,7 @@ File format (JSON):
    "orig": {"sha1": "<hex of the original's function bytes>", "edges": {"<src>-><dst>": "<proof>", ...}},
    "ours": {"sha1": "<hex of our function bytes>",           "edges": {...}}}
 """
-import hashlib
+import sys, hashlib
 import json
 import os
 
@@ -32,7 +32,12 @@ def applicable(path, side, code, missed):
     except (OSError, ValueError):
         return {}
     ent = d.get(side) or {}
-    if not ent.get("edges") or ent.get("sha1") != code_sha(code):
+    if not ent.get("edges"):
+        return {}
+    if ent.get("sha1") != code_sha(code):
+        # a new proof file needs this hash; a stale one (the code changed since the proof) is ignored, visibly
+        sys.stderr.write("edge proofs %s: %s sha1 is %s, the file has %s: its proofs are not applied\n" % (
+            os.path.basename(path), side, code_sha(code), ent.get("sha1")))
         return {}
     out = {}
     for k, v in ent["edges"].items():
