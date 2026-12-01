@@ -7,8 +7,9 @@ Procedure (slices, manifests, verdicts, bookkeeping) is in [`matching.md`](match
 this file is only about what the compiler does.
 
 All game code is one compiler: Visual C++ .NET 2003, **cl 13.10** (VC7.1). We
-compile with cl 13.10.3052 from the Visual C++ Toolkit 2003 through
-`tools/matching/cl.sh`, with `/O2 /MT /Gy /TP` (`/EHsc` only where the original
+compile with cl 13.10 through `tools/matching/cl.sh` (the Mac's work/toolchain/vc71tk is build
+3077; c2scope's toolchain and the laptop server's are 3052: all 2995 byte-exact functions compile
+identically with both, 2026-12-01, and tools/matching/compiler_guard.py refuses any other build), with `/O2 /MT /Gy /TP` (`/EHsc` only where the original
 has EH frames), x87 floating point only, no `/GS`, no `/GR`, no link-time code
 generation. The original may be a later 13.10 build than 3052; no function has
 needed that so far. Nothing here depends on telling compilers apart.

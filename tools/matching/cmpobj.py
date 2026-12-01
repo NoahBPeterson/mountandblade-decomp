@@ -82,6 +82,8 @@ def constant_diffs(consts, relocs, off, theirs, read, mine=None):
 
 def parse_coff(path):
     d = open(path, "rb").read()
+    import compiler_guard           # every scored object must come from the pinned compiler build (loud error otherwise)
+    compiler_guard.check(path, d)
     machine, nsec, _, symptr, nsym, optsz, _ = struct.unpack_from("<HHIIIHH", d, 0)
     if machine != 0x14C:
         raise SystemExit("not an x86 COFF object")
