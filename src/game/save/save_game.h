@@ -60,12 +60,7 @@ struct SaveCtx {
 // ---- the map screen -------------------------------------------------------------------------------------
 #include "game/data/presentation.h"
 #include "engine/io/text_stream.h"
-struct MapMesh {
-    char build(void* grid, int mode);                   // 0x4785e0 (ret 8)
-    void polygon_to_mesh(int v);                                     // 0x4e75a0 (ret 4)
-    void build_ribbons(int v);                                     // 0x4e6a70 (ret 4)
-    void build_spikes(int v);                                     // 0x4e65e0 (ret 4)
-};
+// (the map mesh builders 0x4785e0 / 0x4e75a0 / 0x4e6a70 / 0x4e65e0 are PolyMesh members: game/terrain/poly_mesh.h)
 
 // ---- callees --------------------------------------------------------------------------------------------
 #include "game/terrain/terrain_desc.h"
