@@ -1,0 +1,7 @@
+# c2force directives (../vs2005-cpp docs/c2/c2force.md), cl 13.10.3052: ?advance_piece@music_player@@QAEXXZ 0x4c25e0.
+# A build forced with them is never a match (docs/matching.md "c2force-equivalent"); check: tools/matching/c2force_chk.py --filter 004c25e0
+# music_player::advance_piece: 2 reg (a#1 edi, a#2 edx), 1 scratch pick, 1 order (minimized); source: forced = true before the if (a != -1) and best = -1 declared before the situation test (F19, 2026-11-30)
+reg ?advance_piece@music_player@@QAEXXZ a#2 edx
+reg ?advance_piece@music_player@@QAEXXZ a#1 edi
+scratch ?advance_piece@music_player@@QAEXXZ t1004 ecx
+order ?advance_piece@music_player@@QAEXXZ 45 6 < 7

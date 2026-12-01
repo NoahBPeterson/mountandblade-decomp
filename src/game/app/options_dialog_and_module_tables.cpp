@@ -1497,15 +1497,15 @@ void music_player::advance_piece()
         if (a >= 0) {
             g_script.next_track = -1;
             sel = -1;
+            forced = true;
             if (a != -1) {
                 sel = a;
-                forced = true;
                 goto chosen;
             }
         }
         sel = -1;
+        int best = -1;
         if (situation != 0) {
-            int best = -1;
             int cur = track[0];
             if (cur >= 0 && (situation & tracks[cur].f4) != 0
                 && (mask == 0 || (mask & tracks[cur].fc) != 0))
