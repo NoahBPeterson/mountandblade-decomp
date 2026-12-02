@@ -12,6 +12,8 @@ selector of a jump table) and trace each operand back through the straight-line 
   callee     the return value of a call (`call f; test al, al`): forceable (Runner._on_forced)
   mem        a field of an object reached from this/an argument/a pointer, or global data: captured memory
   gconst     a read-only global (.rdata/.text): the same in every state of this build
+  rand       a value drawn from rand() (a call to the CRT rand 0x536a9f or a thin wrapper such as frand 0x40e400 feeds the
+             compare): the input's draw sequence (Input.rand_seq) decides it, edge_direct sets the draw
   const      an immediate / zeroed register on both sides (the branch is decided by the code alone)
   local      a stack local no store in the window explains
   unknown    none of the above (traced past the window, a phi, an unmodelled instruction)
@@ -36,7 +38,7 @@ import resolve as R                                # noqa: E402
 import steer as ST                                 # noqa: E402
 
 WINDOW = 48
-PRIORITY = ["callee", "arg", "entry-reg", "mem", "local", "gconst", "unknown", "const"]
+PRIORITY = ["callee", "rand", "arg", "entry-reg", "mem", "local", "gconst", "unknown", "const"]
 _md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
 _md.detail = True
 _FULL = {}
@@ -49,6 +51,29 @@ for _n, _al in (("eax", "ax al ah"), ("ecx", "cx cl ch"), ("edx", "dx dl dh"), (
 
 def reg32(r):
     return _FULL.get(_md.reg_name(r))
+
+
+CRT_RAND = 0x536A9F
+_RAND_FNS = {}
+
+
+def rand_fns(img):
+    """{VA: kind} of the calls whose result is a rand() draw: the CRT rand itself ("rand") and every thin image function that
+    calls it once and returns (frand 0x40e400 = (rand() % 0x3dc9) * scale: "frand"; the small integer pickers: "rand")."""
+    if id(img) in _RAND_FNS:
+        return _RAND_FNS[id(img)]
+    out = {CRT_RAND: "rand"}
+    base, size = img.section(".text")
+    d = img.read(base, size)
+    starts = sorted(img.starts)
+    import bisect
+    for i in range(size - 5):
+        if d[i] == 0xE8 and (base + i + 5 + struct.unpack_from("<i", d, i + 1)[0]) & 0xFFFFFFFF == CRT_RAND:
+            k = bisect.bisect_right(starts, base + i) - 1
+            if k >= 0 and base + i - starts[k] < 0x10 and img.func_extent(starts[k])[1] - starts[k] <= 0x30:
+                out[starts[k]] = "frand" if starts[k] == 0x40E400 else "rand"
+    _RAND_FNS[id(img)] = out
+    return out
 
 
 def best(classes):
@@ -304,6 +329,18 @@ class Fn:
             return None
         return cond, "; ".join(why) + " (%s %s, then %s)" % (cins.mnemonic, cins.op_str, m)
 
+    def rand_feed(self, cins):
+        """The rand call (address, VA called, kind) that feeds the compare cins: the nearest call before it within the window,
+        when it is a rand() draw (rand_fns) - the draw's result, or the value computed from it, is what the compare tests."""
+        fns = rand_fns(self.img)
+        i = self.pos[cins.address]
+        for k in range(i - 1, max(i - WINDOW, -1) - 1, -1):
+            ins = self.insns[self.order[k]]
+            if ins.id == X.X86_INS_CALL:
+                t = ins.operands[0].imm & 0xFFFFFFFF if ins.operands and ins.operands[0].type == X.X86_OP_IMM else None
+                return (ins.address, t, fns[t]) if t in fns else None
+        return None
+
     # ------------------------------------------------------------------ the guard of a branch
     def guard(self, src):
         """(description, [operand classes]) of the compare deciding the branch at src, or None."""
@@ -320,6 +357,8 @@ class Fn:
             ops = [self.src_class(o, cins, 0) for o in cins.operands if o.type == X.X86_OP_MEM]
             # the st0 operand: the last fld/fild/fmul chain feeding it
             fl = self._fld_before(cins) or ["unknown"]          # st0 whose source is not a plain load: not constant
+            if self.rand_feed(cins):
+                fl = fl + ["rand"]
             return "x87 %s %s" % (cins.mnemonic, cins.op_str), ops + fl
         cins = self.cfg.cmp_before.get(src)
         if cins is None:
@@ -333,6 +372,8 @@ class Fn:
         if cins.mnemonic not in ("cmp", "test"):
             # a flag-setting arithmetic result (sub/and/dec ...): its own operands
             cl = [self.src_class(o, cins, 0) for o in cins.operands] or ["unknown"]
+        if self.rand_feed(cins) and not any(c == "callee" for c in cl):
+            cl = cl + ["rand"]
         return "%s %s" % (cins.mnemonic, cins.op_str), cl
 
     def _fld_before(self, cins):

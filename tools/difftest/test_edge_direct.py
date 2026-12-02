@@ -36,3 +36,55 @@ def test_stack_out_parameter_is_a_callee_result():
     fn = MC.Fn(R.Image(), 0x440070)
     g = fn.guard(0x44024a)
     assert g is not None and "callee" in g[1], g
+
+
+def test_rand_seq_overrides_named_draws_only():
+    """Input.rand_seq {draw index: value}: those draws come back as written (15 bits), every other draw and the LCG are the
+    parent's; the sequence is copied with the input and named by describe."""
+    import machine as M
+    m = M.Machine(R.Image())
+    rand = lambda: m.handlers["rand"]["fn"](m, [], 0)
+    m.rand_state, m.rand_calls, m.rand_seq = 1, 0, {}
+    base = [rand() for _ in range(4)]
+    m.rand_state, m.rand_calls, m.rand_seq = 1, 0, {1: 0x1234, 2: 0x9ABCD}
+    got = [rand() for _ in range(4)]
+    assert got == [base[0], 0x1234, 0x9ABCD & 0x7FFF, base[3]] and m.rand_calls == 4
+    a = equiv.Input()
+    a.seed, a.profile, a.args, a.pad, a.pool_over, a.regs, a.xmm, a.overrides = 1, "mixed", [], [], {}, {}, [0] * 8, {}
+    a.origin, a.touched = "test", []
+    a.rand_seq = {1: 5}
+    b = a.copy()
+    b.rand_seq[2] = 7
+    assert a.rand_seq == {1: 5} and b.rand_seq == {1: 5, 2: 7}
+    assert [(w, o, n) for w, o, n in ED.describe(a, b)] == [("rand draw #2", None, 7)]
+
+
+def test_frand_draw_values_cross_the_threshold():
+    """frand() = (r % 0x3dc9) * 6.3223e-5 (0x40e400): the draws chosen for `frand() > c` are the first r above c and the one
+    below it, so one input takes each side of the compare."""
+    import struct
+    scale = struct.unpack("<f", R.Image().read(ED.FRAND_SCALE_VA, 4))[0]
+    for c in (0.1, 0.2, 0.5, 1.0):
+        ds = ED.draw_values([c], "frand", scale)
+        hi = ds[0]
+        if c >= 1.0:
+            assert ds[0] == ED.FRAND_MOD - 1          # no draw above 1.0: only the top of the range
+            continue
+        assert ED.frand_value(hi, scale) > c >= ED.frand_value(hi - 1, scale)
+    assert 0 in ED.draw_values([0.3], "frand", scale)
+
+
+def test_frand_compares_are_rand_class_not_gconst():
+    """process_blow 0x457b40: `call frand; fcomp [0x54a6e4]` (0x4585a2) is fed by a draw; `call 0x407c80; fcomp [0x590b74]`
+    (0x45844c) is a vector length against a constant, no draw: it is no longer a skipped 'gconst' edge."""
+    fn = MC.Fn(R.Image(), 0x457b40)
+    g = fn.guard(0x4585A2)
+    assert "rand" in g[1] and MC.best(set(g[1])) == "rand"
+    assert fn.rand_feed(ST_cmp(fn, 0x4585A2))[2] == "frand"
+    g = fn.guard(0x45844C)
+    assert "rand" not in g[1]
+
+
+def ST_cmp(fn, src):
+    import steer as ST
+    return ST.fcmp_before(fn.cfg, src)

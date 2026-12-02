@@ -1378,6 +1378,7 @@ class Input:
         n.origin, n.touched = self.origin, list(self.touched)
         n.pagegen = self.pagegen
         n.alloc_fail = tuple(getattr(self, "alloc_fail", ()))
+        n.rand_seq = dict(getattr(self, "rand_seq", {}) or {})
         n.extra = dict(getattr(self, "extra", {}))
         n.forced = dict(getattr(self, "forced", {}))
         n.fake_ret = dict(getattr(self, "fake_ret", {}))
@@ -6687,6 +6688,7 @@ class Runner:
         m.ui_seed, m.ui_calls = getattr(inp, "seed", 0) & 0xFFFFFFFF, 0     # user32 query answers (machine.ui_answer)
         m.find_patterns, m.find_counts = {}, {}                                 # FindFirstFileA search state
         m.alloc_fail, m.alloc_count = tuple(getattr(inp, "alloc_fail", ())), 0
+        m.rand_calls, m.rand_seq = 0, dict(getattr(inp, "rand_seq", {}) or {})       # Input.rand_seq: draws the edit named
         extra_init = {}
         self.mapped_extra = []
         for base, size in sorted(getattr(inp, "extra", {}).items()):

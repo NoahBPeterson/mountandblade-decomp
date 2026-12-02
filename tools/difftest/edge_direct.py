@@ -35,6 +35,10 @@ def describe(parent, cand):
         for k in sorted(set(pa) | set(ca)):
             if pa.get(k) != ca.get(k):
                 d.append(("%s[%#x]" % ("mem" if nm == "overrides" else "pool", k), pa.get(k), ca.get(k)))
+    pr, cr = getattr(parent, "rand_seq", {}) or {}, getattr(cand, "rand_seq", {}) or {}
+    for k in sorted(set(pr) | set(cr)):
+        if pr.get(k) != cr.get(k):
+            d.append(("rand draw #%d" % k, pr.get(k), cr.get(k)))
     pf, cf = getattr(parent, "forced", {}) or {}, getattr(cand, "forced", {}) or {}
     for k in sorted(set(pf) | set(cf)):
         if pf.get(k) != cf.get(k):
@@ -77,6 +81,93 @@ def ops_at(runner, steer, side, src, inp):
     finally:
         uc.hook_del(h)
     return got[0] if got else None
+
+
+FRAND_MOD = 0x3DC9              # frand() = (rand() % 0x3dc9) * scale (0x40e400); scale is the float at 0x54a6bc
+FRAND_SCALE_VA = 0x54A6BC
+
+
+def frand_value(r, scale):
+    """frand() for the 15-bit draw r, rounded to float32 like the x87 load/multiply/compare sees it (fild, fmul dword)."""
+    import struct
+    return struct.unpack("<f", struct.pack("<f", (r % FRAND_MOD) * scale))[0]
+
+
+def draw_values(thresholds, kind, scale):
+    """The 15-bit draws worth trying against a compare with these operand values: for a frand() draw the smallest r whose
+    value is above each threshold and the r just below it (frand is monotone in r % 0x3dc9: bisect), the ends of the range
+    and a spread; for a plain rand() draw the threshold and its neighbours."""
+    out = []
+    if kind == "frand":
+        top = FRAND_MOD - 1
+        for c in thresholds:
+            if not isinstance(c, float) or c != c:
+                continue
+            lo, hi = 0, top + 1                 # first r in [0, top] with frand(r) > c (top + 1: none)
+            while lo < hi:
+                mid = (lo + hi) // 2
+                if frand_value(mid, scale) > c:
+                    hi = mid
+                else:
+                    lo = mid + 1
+            out += [lo, lo - 1] if lo <= top else [top]
+        out += [0, top, top // 2, top // 4, 3 * top // 4]
+    else:
+        for c in thresholds:
+            if isinstance(c, int) and not isinstance(c, bool):
+                out += [c, c - 1, c + 1]
+        out += [0, 1, 0x7FFF, 0x3FFF]
+    return [r for r in dict.fromkeys(out) if 0 <= r <= 0x7FFF]
+
+
+def rand_candidates(runner, steer, side, src, parent, limit=24):
+    """Copies of parent whose rand() draw that feeds the compare guarding the branch at src is set to each value worth trying
+    (Input.rand_seq {draw index: value}; the other draws, and the LCG, are the parent's). The compare is replayed on the
+    parent once: the draw count at each of its executions names the draw that feeds it; its operand values name the thresholds."""
+    import steer as ST
+    from unicorn import UC_HOOK_CODE
+    cfg = side.cfg
+    jins = cfg.insns.get(src)
+    cins = ST.fcmp_before(cfg, src) if jins is not None and jins.id != ST.X.X86_INS_JMP else None
+    kind = "float" if cins is not None else "int"
+    if cins is None:
+        cins = cfg.cmp_before.get(src)
+    if cins is None:
+        return []
+    fn = MC.Fn(runner.img, runner.t.va)
+    feed = fn.rand_feed(cins)
+    if feed is None:
+        return []
+    m, uc, seen = runner.m, runner.m.uc, []
+    steer.byte_table = None
+
+    def hook(uc_, address, size, _):
+        if runner.cur is side and len(seen) < 6:
+            try:
+                seen.append((m.rand_calls, [o[0] for o in steer._operands(cins, kind)]))
+            except Exception:       # noqa: BLE001
+                seen.append((m.rand_calls, []))
+    h = uc.hook_add(UC_HOOK_CODE, hook, begin=cins.address, end=cins.address)
+    try:
+        runner.run_side(side, parent)
+    except Exception:       # noqa: BLE001
+        pass
+    finally:
+        uc.hook_del(h)
+    import struct
+    scale = struct.unpack("<f", runner.img.read(FRAND_SCALE_VA, 4))[0]
+    out, done = [], set()
+    for count, ops in seen:
+        if count < 1 or count - 1 in done:
+            continue
+        done.add(count - 1)
+        for r in draw_values(ops, feed[2], scale):
+            if (getattr(parent, "rand_seq", None) or {}).get(count - 1) == r:
+                continue
+            c = parent.copy()
+            c.rand_seq[count - 1] = r
+            out.append(c)
+    return out[:limit]
 
 
 def fmt_ops(ops):
@@ -156,7 +247,7 @@ def run(runner, gen, steer, pool, opts, out, save):
         g = fn.guard(s)
         cls = "no compare found" if g is None else "%s [%s] -> %s" % (g[0], ", ".join(g[1]), MC.best(set(g[1])) if g[1] else "unknown")
         bucket = MC.best(set(g[1])) if g and g[1] else "unknown"
-        if bucket == "gconst":
+        if bucket == "gconst" and set(g[1]) <= {"gconst", "const"}:
             lines.append("  %s  SKIP (gconst: both operands read-only constants; left for later)  guard %s" % (e, cls))
             stats["skip"] += 1
             continue
@@ -187,15 +278,18 @@ def run(runner, gen, steer, pool, opts, out, save):
             if time.time() > t_end:
                 break
             steer.last_info = []
+            rc = []
             try:
+                if "rand" in (g[1] if g else ()):
+                    rc = rand_candidates(runner, steer, side, s, parent)
                 forced = steer._forced_candidates(side, s, parent)
-                cands = forced + steer.redqueen(side, s, parent, rng)
+                cands = rc + forced + steer.redqueen(side, s, parent, rng)
             except Exception as ex:     # noqa: BLE001 - the directed step must never stop the rest
                 notes.setdefault("err", repr(ex)[:80])
                 cands = []
             if steer.last_info and not info:
                 info = list(steer.last_info)
-            for c in cands[:40]:
+            for c in cands[:40 + len(rc)]:
                 notes["cands"] += 1
                 try:
                     a = runner.run_side(side, c)

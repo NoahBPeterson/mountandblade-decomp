@@ -182,6 +182,8 @@ class Machine:
         self.dyn_next = DYN_BASE
         self.dyn_sizes = {}
         self.rand_state = 1
+        self.rand_calls = 0         # rand() calls made so far this run (the index of the next draw)
+        self.rand_seq = {}          # Input.rand_seq: {draw index: 15-bit result} overriding those draws (the LCG advances as always)
         self.ui_seed, self.ui_calls = 0, 0
         self.find_patterns, self.find_counts = {}, {}     # FindFirstFileA search state (reset per run)
         self.trace_imports = []
@@ -949,7 +951,9 @@ def install_crt(m):
 
     def rand(m, a, esp):
         m.rand_state = (m.rand_state * 214013 + 2531011) & 0xFFFFFFFF
-        return (m.rand_state >> 16) & 0x7FFF
+        n, m.rand_calls = m.rand_calls, m.rand_calls + 1
+        r = (m.rand_state >> 16) & 0x7FFF
+        return (m.rand_seq[n] & 0x7FFF) if n in m.rand_seq else r
 
     def srand(m, a, esp):
         m.rand_state = a[0]
