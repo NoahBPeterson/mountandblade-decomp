@@ -3464,7 +3464,22 @@
   {"tool": "typed_inputs", "date": "2026-11-30", "outcome": "mentioned", "figure": null, "source": "commit e061ca95", "note": "--fake-obj"},
   {"tool": "typed_inputs", "date": "2026-11-30", "outcome": "mentioned", "figure": null, "source": "commit e9e737e1", "note": "--agent-world"},
   {"tool": "typed_inputs", "date": "2026-11-30", "outcome": "mentioned", "figure": null, "source": "commit b2a9c5e6", "note": "row_opts"},
-  {"tool": "diffclass", "date": "2026-11-30", "outcome": "structure", "figure": 7054, "source": "vs2005-cpp work/lbench/mb/ne2all", "note": "{\"missing\": 57, \"extra\": 22, \"ops\": [\"add\", \"and\", \"fadd\", \"faddp\", \"fchs\", \"fcomp\", \"fcompp\", \"fdiv\"]}"}
+  {"tool": "diffclass", "date": "2026-11-30", "outcome": "structure", "figure": 7054, "source": "vs2005-cpp work/lbench/mb/ne2all", "note": "{\"missing\": 57, \"extra\": 22, \"ops\": [\"add\", \"and\", \"fadd\", \"faddp\", \"fchs\", \"fcomp\", \"fcompp\", \"fdiv\"]}"},
+  {"tool": "equiv", "date": "2026-12-01", "outcome": "UNSUPPORTED", "figure": null, "source": "hook:equiv"},
+  {"tool": "equiv", "date": "2026-12-01", "outcome": "UNSUPPORTED", "figure": null, "source": "hook:equiv", "note": "flags: prove-dead, shard 1/4"},
+  {"tool": "prove_dead", "date": "2026-12-01", "outcome": "UNSUPPORTED", "figure": null, "source": "hook:prove_dead"},
+  {"tool": "shard", "date": "2026-12-01", "outcome": "UNSUPPORTED", "figure": null, "source": "hook:shard"},
+  {"tool": "equiv", "date": "2026-12-01", "outcome": "UNSUPPORTED", "figure": null, "source": "hook:equiv", "note": "flags: prove-dead, shard 0/4"},
+  {"tool": "equiv", "date": "2026-12-01", "outcome": "UNSUPPORTED", "figure": null, "source": "hook:equiv", "note": "flags: prove-dead, shard 2/4"},
+  {"tool": "equiv", "date": "2026-12-01", "outcome": "UNSUPPORTED", "figure": null, "source": "hook:equiv", "note": "flags: prove-dead, shard 3/4"},
+  {"tool": "equiv", "date": "2026-12-01", "outcome": "UNSUPPORTED", "figure": null, "source": "hook:equiv", "note": "flags: shard 2/8"},
+  {"tool": "equiv", "date": "2026-12-01", "outcome": "UNSUPPORTED", "figure": null, "source": "hook:equiv", "note": "flags: shard 7/8"},
+  {"tool": "equiv", "date": "2026-12-01", "outcome": "UNSUPPORTED", "figure": null, "source": "hook:equiv", "note": "flags: shard 1/8"},
+  {"tool": "equiv", "date": "2026-12-01", "outcome": "UNSUPPORTED", "figure": null, "source": "hook:equiv", "note": "flags: shard 3/8"},
+  {"tool": "equiv", "date": "2026-12-01", "outcome": "UNSUPPORTED", "figure": null, "source": "hook:equiv", "note": "flags: shard 6/8"},
+  {"tool": "equiv", "date": "2026-12-01", "outcome": "UNSUPPORTED", "figure": null, "source": "hook:equiv", "note": "flags: shard 5/8"},
+  {"tool": "equiv", "date": "2026-12-01", "outcome": "UNSUPPORTED", "figure": null, "source": "hook:equiv", "note": "flags: shard 4/8"},
+  {"tool": "equiv", "date": "2026-12-01", "outcome": "UNSUPPORTED", "figure": null, "source": "hook:equiv", "note": "flags: prove-dead, shard 0/8"}
  ]},
 "0045a170": {"module": "agent_logic", "name": "", "figure": 9493, "verdict": "WEAK", "tier": "notshown", "forced": false, "file": "match/manifests/game/agent/agent_logic.nonmatching.txt",
  "applied": [
