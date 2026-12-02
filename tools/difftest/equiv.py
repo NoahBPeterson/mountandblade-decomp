@@ -6682,6 +6682,8 @@ class Runner:
             # opt-in (--rand-seeded): the CRT rand() sequence starts from the input's seed, so a row gated on a rand() draw
             # sees different draws per input (both sides of one input still get the identical sequence)
             m.rand_state = (1 + (getattr(inp, "seed", 0) & 0xFFFFFFFF) * 2654435761) & 0xFFFFFFFF
+        if getattr(inp, "rand_state", None) is not None:
+            m.rand_state = inp.rand_state & 0xFFFFFFFF      # a directed input names the CRT rand() state it starts from (F27: frand() > 0.05 at 0x456aad)
         m.ui_seed, m.ui_calls = getattr(inp, "seed", 0) & 0xFFFFFFFF, 0     # user32 query answers (machine.ui_answer)
         m.find_patterns, m.find_counts = {}, {}                                 # FindFirstFileA search state
         m.alloc_fail, m.alloc_count = tuple(getattr(inp, "alloc_fail", ())), 0

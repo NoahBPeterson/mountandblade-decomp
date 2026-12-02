@@ -53,3 +53,23 @@ def test_this_can_be_the_horse_of_a_captured_rider(runner):
     e2 = equiv.Input()
     e2.__dict__.update(pickle.loads(pickle.dumps(dict(e.__dict__, pagegen=e.pagegen))))
     assert e2.regs["ecx"] == horse and runner.run_side(runner.orig, e2)["edges"] == b["edges"]
+
+
+def test_input_rand_state_picks_the_first_rand_draw(runner):
+    """Input.rand_state sets the CRT rand() state both builds start from (default 1; --rand-seeded derives it from the seed).
+    Agent::update_controls' 0x456aad (frand() > 0.05) needs a state whose first draw is not 41."""
+    from unicorn import UC_HOOK_CODE
+    si = runner.snapin
+    b = si.seed(si.ids[0])
+    seen = []
+    h = runner.m.uc.hook_add(UC_HOOK_CODE, lambda *a: seen.append(runner.m.rand_state), begin=0x4556d0, end=0x4556d0)
+    try:
+        runner.run_side(runner.orig, b)
+        b.rand_state = 99999
+        runner.run_side(runner.orig, b)
+        e = equiv.Input()
+        e.__dict__.update(pickle.loads(pickle.dumps(dict(b.__dict__, pagegen=b.pagegen))))
+        runner.run_side(runner.orig, e)
+    finally:
+        runner.m.uc.hook_del(h)
+    assert seen == [1, 99999, 99999]
