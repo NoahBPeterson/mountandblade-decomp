@@ -1325,7 +1325,9 @@
       "0",
       "--repairs",
       "0",
-      "--no-regress"
+      "--no-regress",
+      "--edge-proofs",
+      "tools/difftest/edge_proofs/agent_logic_00457b40.json"
     ],
     "why": "Agent::process_blow: the typed `this` is soup for the mission / agent table / game characters / items / animations it reads (29 valid inputs, 249 of 494 edges missed); --agent-world builds the consistent world (envmodels.AgentWorld, promoted from work/match/scratch_s00457b40_world.py) with the five Blow scenarios and --agent-fakes fakes the heavy callees. --mutate 0 --repairs 0 as the scratch driver: mutants / repairs of a world input break its consistency. --no-regress: replaying the 405 saved soup inputs first cut the fresh world inputs' coverage (262 vs 428 edges in the same input count; unresolved, see F13 E report)."
   },

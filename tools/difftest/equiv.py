@@ -3491,6 +3491,7 @@ class Runner:
         self.hooks.append(m.uc.hook_add(UC_HOOK_CODE, self._on_reentry, begin=t.va, end=t.va))
         # branch-feeding callees whose result an input may force (see _on_forced)
         self.cur_forced = {}
+        self.hidden_ret = set()     # --agent-world: struct-returning callees; a forced eax is no state they can produce (_on_forced)
         self.cur_snap = False
         self.fresh_stub_slots = set()
         self.cur_fake_mode = 0      # Input.fake_mode: how fake calls answer (fake_call)
@@ -3518,6 +3519,13 @@ class Runner:
             # helper can produce (game_util 0x433510: `call __ftol2; test eax,eax` left 2 stale x87 values and
             # the two builds' residues differed). Their result is already a function of the operand.
             x87_abi = {v for k, v in RS_db_lib_full().items() if k.lstrip("_").startswith(("ftol", "CI"))}
+            # a struct-returning callee (hidden result pointer): eax is the pointer the caller passed, so a forced eax is not a state
+            # the callee can produce and the builds read the result differently (the original through eax, ours through its local:
+            # Agent::process_blow's slot_pair 0x432790, steer forced eax, F25). --agent-world knows them: its 'hidden' fakes.
+            hidden_ret = self.hidden_ret
+            if getattr(opts, "agent_world", None):
+                import envmodels
+                hidden_ret |= {va_ for va_, pol_ in envmodels.AGENT_FAKES.items() if pol_ == "hidden"}
             order = sorted(t.orig_insns)
             cons = {}
             for k_, a_ in enumerate(order[:-2]):
@@ -3529,7 +3537,7 @@ class Runner:
                 if not self.img.in_text(tgt) or tgt in self.transparent \
                         or (tgt in self.stubbed and not (self.stub_callees and tgt in self.stub_kind)) \
                         or tgt in x87_abi or (ours_calls is not None and tgt not in ours_calls) \
-                        or self.returns_this(tgt):
+                        or self.returns_this(tgt) or tgt in hidden_ret:
                     continue
                 # a result a later test / compare / dereference reads: next instruction (`call f; test al, al`) or
                 # through a register copy and a few more instructions (`call f; mov esi, eax; ...; test esi, esi`)
@@ -5166,7 +5174,7 @@ class Runner:
         easily build (party_2 0x4b25c0 on 0x435740). Both builds call the same image function, and the depth-1
         trace still compares the call and its arguments, so the forced value is one more environment both are
         measured in: the callee treated as an uninterpreted function."""
-        if self.cur is None or address not in self.cur_forced:
+        if self.cur is None or address not in self.cur_forced or address in self.hidden_ret:
             return
         m = self.m
         esp = uc.reg_read(UC_X86_REG_ESP)
@@ -8557,11 +8565,11 @@ def _test_function(sid, va, opts, log=print):
     regress = regress_inputs(sid, va, opts)
     n_regress = len(regress)
     # an opt-in environment model (--agent-world / --fake-obj) only shapes FRESH inputs, and mutants / steered inputs descend from the
-    # corpus: the saved coverage inputs (soup that was new coverage once) would seed it with pointer soup and no model, so with a
-    # model on only the regression inputs (every one that ever made the row mismatch) are replayed
+    # corpus: a replayed saved input (regression or coverage) is soup to the model, so with a model on it counts for coverage but never
+    # seeds the corpus (the `env_models and i < replay_n` case in the loop). F25: the saved coverage inputs replay on these rows too
+    # (they were skipped, so a model row's coverage found by one run was lost to the next and the saved inputs were dead weight)
     env_models = bool(getattr(opts, "agent_world", None) or getattr(opts, "fake_obj", None))
-    if not env_models:
-        regress += cover_inputs(sid, va, opts)      # then the saved coverage inputs (see cover_dir)
+    regress += cover_inputs(sid, va, opts)      # then the saved coverage inputs (see cover_dir)
     if getattr(opts, "shard", None):
         # --shard K/N: this process runs saved input j only when j % N == K, so the N shards together replay every
         # saved input exactly once (none skipped, none counted twice); fresh inputs come from this shard's own
@@ -8574,6 +8582,8 @@ def _test_function(sid, va, opts, log=print):
         n_regress = sum(mine[:n_regress])
         regress = [r for r, m_ in zip(regress, mine) if m_]
         out["shard"] = "%d/%d" % (k, n)
+    if getattr(opts, "no_replay", False):
+        regress, n_regress = [], 0       # --no-replay: fresh inputs only (new coverage is still saved)
     opts.regress_set = [f for f, _i in regress]      # keyed: a new regression input re-runs the row
     if getattr(opts, "snapshots", None):
         # keyed: the capture the row's snapshots come from (a re-capture changes the states, the options alone would not)
@@ -9554,6 +9564,9 @@ def parse_args(argv=None):
     ap.add_argument("--checkpoints", default="", help="comma-separated seconds (e.g. 60,180): record inputs, mismatches "
                     "and edge coverage as the input loop passes each, in the JSON's \"checkpoints\" (what a shorter "
                     "--time-limit would have measured, from one run)")
+    ap.add_argument("--no-replay", action="store_true",
+                    help="do not replay the saved regression / coverage inputs: the whole time limit goes to fresh inputs, and the ones "
+                         "that reach something new are still saved (an exploration round on a row with hundreds of saved inputs)")
     ap.add_argument("--replay-only", action="store_true",
                     help="stop when the saved inputs (snapshot seeds, regression and coverage inputs) have all replayed: no fresh, mutated or "
                          "steered input runs and none is saved. The determinism check of the coverage inputs: what the replay alone covers "

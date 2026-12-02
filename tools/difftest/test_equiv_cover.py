@@ -88,3 +88,30 @@ def test_row_saves_then_replays_every_cover_input(tmp_path, monkeypatch):
     assert r3["inputs"] == on_disk and "replay_only" in r3, (r3["inputs"], on_disk)
     for side in ("orig", "ours"):
         assert r3["edges"][side]["covered"] >= r1["edges"][side]["covered"], (r1["edges"], r3["edges"])
+
+
+
+def test_no_replay_runs_fresh_inputs_only(tmp_path, monkeypatch):
+    monkeypatch.setattr(equiv, "REGRESS_DIR", str(tmp_path))
+    monkeypatch.setenv("DIFFTEST_NO_CACHE", "1")
+    def run(*x):
+        return equiv.test_function(RECT_SID, RECT_VA, equiv.parse_args(
+            [RECT_SID, "%x" % RECT_VA, "--inputs", "60", "--time-limit", "90", "--plateau", "0", *x]))
+    r1 = run()
+    assert r1["cover_inputs"]["saved"] >= 1
+    r2 = run("--seed", "5", "--no-replay")
+    assert r2["cover_inputs"]["replayed"] == 0 and r2["inputs"] >= 60, r2["cover_inputs"]
+
+
+def test_struct_returning_callees_are_not_forced_on_a_world_row():
+    """--agent-world: the 'hidden' fakes (0x432790 slot_pair ...) return the caller's result pointer, so steering must not
+    force their eax (the original reads the result through eax, ours through its local: a harness-made mismatch, F25)."""
+    import envmodels
+    t = equiv.prepare("agent_logic", 0x00457b40, src=os.path.join(HERE, "..", "..", "src", "game", "agent", "agent_logic.cpp"))
+    o = equiv.parse_args(["agent_logic", "457b40", "--agent-world", "--agent-fakes", "--no-regress"])
+    r = equiv.Runner(t, o)
+    try:
+        assert 0x432790 in r.hidden_ret and 0x432790 not in r.forced_cands
+        assert {va for va, p in envmodels.AGENT_FAKES.items() if p == "hidden"} <= r.hidden_ret
+    finally:
+        r.close()
