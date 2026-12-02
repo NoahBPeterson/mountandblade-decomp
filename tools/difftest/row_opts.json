@@ -1450,5 +1450,15 @@
       "this[0x98]=this[0x94];this[0xa0]=#101;this[0x54][0]=#0*3@0.1"
     ],
     "why": "F13-G: compute_tangents with no faces and the first vertex normal parallel to the (0.1, 0.2, 0.7) axis (0x41d37d covered) or exactly zero; --rel statements hold together"
+  },
+  "agent_logic 004556d0": {
+    "args": [
+      "--snapshots",
+      "--full-edges",
+      "--covers-first",
+      "--edge-proofs",
+      "tools/difftest/edge_proofs/agent_logic_004556d0.json"
+    ],
+    "why": "Agent::update_controls: soup inputs never get past the g_ticks / pointer reads (325 of 526 edges); the 4 captured real states of the function (--snapshots) and their mutants reach 409; --full-edges so merge_shards can merge (the missed list is otherwise cut at 64); --covers-first replays the saved covers first; --edge-proofs: 11 edges dead by reading the original (the events word tested twice in the inlined order1; the band-2 ladder's nvy <= 0 / -nvy > |nvx|/2 arms need a speed below 2.27). The remaining ~106 edges sit behind on-foot weapon modes 2/3 (item type 9 / melee + 0x200000 on a kind-0 agent), the mount tail's rider/agent-table states and a 10-way switch on another agent's state: no captured state has them, F24 tried --item-table / --agent-world / --direct-edges (+concolic) without reaching them. F24 2026-12-01"
   }
 }
