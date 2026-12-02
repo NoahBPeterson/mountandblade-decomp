@@ -197,6 +197,94 @@ def fmt_ops(ops):
     return "(" + ", ".join(("-" if v is None else ("%#x" % v if isinstance(v, int) else "%g" % v)) + ("i" if im else "") for v, im in ops) + ")"
 
 
+def frontier_picks(side, ran, want_src, k):
+    """The saved inputs to search from: greedily, the ones whose run took the most branches with an uncovered edge on the
+    other side (so a negated decision leads toward an edge nobody took), each new pick adding branches the earlier ones lack.
+    want_src: sources of the missed edges the search is for (a pick that executes one outranks)."""
+    unc = {}
+    for (a_, b_) in side.cfg.edges:
+        if (a_, b_) not in side.edges and (a_, b_) not in side.cfg_static_unreachable:
+            unc.setdefault(a_, set()).add(b_)
+    out, seen = [], set()
+    pool = list(ran)
+    while pool and len(out) < k:
+        best, bs = None, 0
+        for item in pool:
+            srcs = {a_ for (a_, _b) in item[2] if a_ in unc} | {a_ for (a_, _b) in item[2] if a_ in want_src}
+            sc = len(srcs - seen) + 3 * len(srcs & want_src - seen)
+            if sc > bs:
+                best, bs = item, sc
+        if best is None:
+            break
+        pool.remove(best)
+        seen |= {a_ for (a_, _b) in best[2] if a_ in unc or a_ in want_src}
+        out.append(best)
+    return out
+
+
+def explore_unreached(runner, steer, ran, reach, needed, side, save, t_end, lines, picks_n=24):
+    """Step 2: the concolic generational search (Concolic.explore) from saved inputs for the branches no saved input executes.
+    Each solution is an ordinary input (the path's decisions solved for), run on both builds; one that adds an original edge
+    and finishes on both is saved as a cover and becomes a parent (reach) of every branch it executes. -> covers saved."""
+    if steer.concolic is None or not (needed - set(reach)):
+        return 0
+    n_new, rounds = 0, 0
+    searched = set()
+    while time.time() < t_end and needed - set(reach) and rounds < 60:
+        rounds += 1
+        cand = [it for it in ran if id(it[1]) not in searched]
+        picks = frontier_picks(side, cand, needed - set(reach), 2)
+        if not picks:
+            break
+        for it in picks:
+            searched.add(id(it[1]))
+        steer.cc_time = 0.0
+        steer.deadline = t_end
+        try:
+            cc = steer.concolic.explore(side, [it[1] for it in picks])
+        except Exception as ex:     # noqa: BLE001 - the search must never stop the rest
+            lines.append("  concolic explore from %s failed: %r" % (", ".join(it[0] for it in picks), ex))
+            continue
+        for c in cc:
+            try:
+                a = runner.run_side(side, c)
+            except Exception:       # noqa: BLE001
+                continue
+            if a["status"][0] == "fault":
+                cq = quieted(runner, c)
+                if cq is not None:
+                    try:
+                        a2 = runner.run_side(side, cq)
+                    except Exception:       # noqa: BLE001
+                        a2 = None
+                    if a2 is not None and a2["status"][0] == "ok":
+                        c, a = cq, a2
+            if a["status"][0] != "ok":
+                continue
+            new = a["edges"] - side.edges
+            if not new:
+                continue
+            try:
+                b = runner.run_side(runner.ours, c)
+            except Exception:       # noqa: BLE001
+                b = None
+            if b is None or b["status"][0] != "ok":
+                continue
+            side.edges |= a["edges"]
+            nm = save(c)
+            n_new += 1
+            ran.append(("concolic", c, a["edges"]))
+            for (s_, _d) in a["edges"]:
+                lst = reach.setdefault(s_, [])
+                if len(lst) < 8:
+                    lst.append(("concolic", c))
+            steer.note_valid(c, {"orig": a["edges"], "ours": set()})
+            lines.append("  concolic from %s: +%d edge(s) %s, saved cover %s" % (
+                ", ".join(it[0] for it in picks), len(new), " ".join("%08x->%08x" % e for e in sorted(new)[:4]),
+                os.path.basename(nm) if nm else "(not saved)"))
+    return n_new
+
+
 def run(runner, gen, steer, pool, opts, out, save):
     """-> report text lines. pool: [(name, Input)]; save(inp) stores a coverage input."""
     import equiv
@@ -214,6 +302,7 @@ def run(runner, gen, steer, pool, opts, out, save):
     # 1. run the saved inputs once on the original: which of them reach which branch
     reach = {}          # src -> [(name, input)]
     n_run = 0
+    ran = []            # (name, input, its original edges): the parents the concolic search picks from
     for name, inp in pool:
         try:
             a = runner.run_side(side, inp)
@@ -223,6 +312,7 @@ def run(runner, gen, steer, pool, opts, out, save):
             continue
         n_run += 1
         side.edges |= a["edges"]
+        ran.append((name, inp, a["edges"]))
         for (s, _d) in a["edges"]:
             lst = reach.setdefault(s, [])
             if len(lst) < 8:
@@ -236,8 +326,10 @@ def run(runner, gen, steer, pool, opts, out, save):
         needed.add(int(e_.split("->")[0], 16))
     corpus = [inp for _n, inp in pool if id(inp) in steer.hits][:200]       # (steer.pick_parent wants the inputs it has seen)
     n_gen = n_gen_new = 0
+    n_exp = explore_unreached(runner, steer, ran, reach, needed, side, save, time.time() + 0.45 * opts.time_limit, lines)
+    # (the random generation that used to follow is off: a function's random go is over, CLAUDE.md; DIFFTEST_DIRECT_RANDOM=1 = old)
     t_gen = time.time() + 0.45 * opts.time_limit
-    while needed - set(reach) and time.time() < min(t_gen, t_end) and n_gen < 6000:
+    while os.environ.get("DIFFTEST_DIRECT_RANDOM") and needed - set(reach) and time.time() < min(t_gen, t_end) and n_gen < 6000:
         n_gen += 1
         if corpus and rng.random() < 0.7:
             parent = steer.pick_parent(corpus, rng) if rng.random() < 0.5 else rng.choice(corpus)
@@ -261,8 +353,9 @@ def run(runner, gen, steer, pool, opts, out, save):
             corpus.append(inp)
             steer.note_valid(inp, {"orig": a["edges"], "ours": set()})
             save(inp)
-    lines.append("row %s %08x: %d missed orig edges; %d saved inputs ran ok of %d; +%d generated inputs (%d reached a new edge, saved); "
-                 "%d branches reached" % (runner.t.sid, va, len(missed), n_run, len(pool), n_gen, n_gen_new, len(reach)))
+    lines.append("row %s %08x: %d missed orig edges; %d saved inputs ran ok of %d; concolic search from the saved inputs: %d new cover(s); "
+                 "+%d generated inputs (%d reached a new edge, saved); %d branches reached" % (
+                     runner.t.sid, va, len(missed), n_run, len(pool), n_exp, n_gen, n_gen_new, len(reach)))
     for e in missed:
         s, d = (int(x, 16) for x in e.split("->"))
         g = fn.guard(s)

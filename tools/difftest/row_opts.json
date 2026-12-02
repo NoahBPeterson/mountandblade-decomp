@@ -1325,11 +1325,11 @@
       "0",
       "--repairs",
       "0",
-      "--no-regress",
+      "--covers-first",
       "--edge-proofs",
       "tools/difftest/edge_proofs/agent_logic_00457b40.json"
     ],
-    "why": "Agent::process_blow: the typed `this` is soup for the mission / agent table / game characters / items / animations it reads (29 valid inputs, 249 of 494 edges missed); --agent-world builds the consistent world (envmodels.AgentWorld, promoted from work/match/scratch_s00457b40_world.py) with the five Blow scenarios and --agent-fakes fakes the heavy callees. --mutate 0 --repairs 0 as the scratch driver: mutants / repairs of a world input break its consistency. --no-regress: replaying the 405 saved soup inputs first cut the fresh world inputs' coverage (262 vs 428 edges in the same input count; unresolved, see F13 E report)."
+    "why": "F26 2026-12-02: PASS with 4 shards of 180 s (1898 valid inputs, 0 mismatches, orig 486/494 and ours 484/490 edges, the rest proven dead or by written proofs): the saved regression / coverage inputs replay (no --no-regress; the shards replay ~1100 of them, snapshot covers need --snapshots and are skipped) and each shard replays its share first (--covers-first). Earlier text: Agent::process_blow: the typed `this` is soup for the mission / agent table / game characters / items / animations it reads (29 valid inputs, 249 of 494 edges missed); --agent-world builds the consistent world (envmodels.AgentWorld, promoted from work/match/scratch_s00457b40_world.py) with the five Blow scenarios and --agent-fakes fakes the heavy callees. --mutate 0 --repairs 0 as the scratch driver: mutants / repairs of a world input break its consistency. --no-regress: replaying the 405 saved soup inputs first cut the fresh world inputs' coverage (262 vs 428 edges in the same input count; unresolved, see F13 E report)."
   },
   "agent_logic 0045d820": {
     "args": [
