@@ -183,6 +183,7 @@ class Machine:
         self.dyn_sizes = {}
         self.rand_state = 1
         self.rand_calls = 0         # rand() calls made so far this run (the index of the next draw)
+        self.rand_lead = []         # legacy Input.rand_seq as a LIST (F25's saved inputs): leading draws consumed in order, the LCG not advanced
         self.rand_seq = {}          # Input.rand_seq: {draw index: 15-bit result} overriding those draws (the LCG advances as always)
         self.ui_seed, self.ui_calls = 0, 0
         self.find_patterns, self.find_counts = {}, {}     # FindFirstFileA search state (reset per run)
@@ -950,6 +951,9 @@ def install_crt(m):
         return realloc(m, a, esp, max(a[2], 16))
 
     def rand(m, a, esp):
+        if m.rand_lead:
+            m.rand_calls += 1
+            return m.rand_lead.pop(0) & 0x7FFF
         m.rand_state = (m.rand_state * 214013 + 2531011) & 0xFFFFFFFF
         n, m.rand_calls = m.rand_calls, m.rand_calls + 1
         r = (m.rand_state >> 16) & 0x7FFF

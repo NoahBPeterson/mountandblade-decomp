@@ -36,6 +36,8 @@ def describe(parent, cand):
             if pa.get(k) != ca.get(k):
                 d.append(("%s[%#x]" % ("mem" if nm == "overrides" else "pool", k), pa.get(k), ca.get(k)))
     pr, cr = getattr(parent, "rand_seq", {}) or {}, getattr(cand, "rand_seq", {}) or {}
+    if isinstance(pr, list) or isinstance(cr, list):        # F25's leading-draws list form: not an edit target
+        pr = cr = {}
     for k in sorted(set(pr) | set(cr)):
         if pr.get(k) != cr.get(k):
             d.append(("rand draw #%d" % k, pr.get(k), cr.get(k)))
@@ -165,6 +167,8 @@ def rand_candidates(runner, steer, side, src, parent, limit=24):
             if (getattr(parent, "rand_seq", None) or {}).get(count - 1) == r:
                 continue
             c = parent.copy()
+            if isinstance(c.rand_seq, list):        # (F25's saved leading-draws form: its draws are not indexed by call count)
+                break
             c.rand_seq[count - 1] = r
             out.append(c)
     return out[:limit]

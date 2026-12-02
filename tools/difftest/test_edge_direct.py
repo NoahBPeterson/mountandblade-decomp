@@ -104,3 +104,22 @@ def test_quieted_turns_the_message_log_off_for_a_snapshot_input():
     assert q is not None and q.overrides == {ED.GUI_MESSAGES: 0x01020300} and a.overrides == {}
     a.snap = None
     assert ED.quieted(RN(), a) is None
+
+
+def test_legacy_rand_seq_list_replays_as_leading_draws():
+    """Saved covers of F25 carry rand_seq as a LIST of leading draws (consumed in order, the LCG not advanced): still a valid
+    input (it used to stop every shard with 'object is not iterable'), copied as a list, and the dict form is untouched."""
+    import machine as M
+    m = M.Machine(R.Image())
+    rand = lambda: m.handlers["rand"]["fn"](m, [], 0)
+    m.rand_state, m.rand_calls, m.rand_seq, m.rand_lead = 1, 0, {}, []
+    base = [rand() for _ in range(3)]
+    m.rand_state, m.rand_calls, m.rand_seq, m.rand_lead = 1, 0, {}, [0x111, 0x222]
+    assert [rand() for _ in range(4)] == [0x111, 0x222, base[0], base[1]]
+    a = equiv.Input()
+    a.seed, a.profile, a.args, a.pad, a.pool_over, a.regs, a.xmm, a.overrides = 1, "mixed", [], [], {}, {}, [0] * 8, {}
+    a.origin, a.touched = "test", []
+    a.rand_seq = [1, 2]
+    b = a.copy()
+    b.rand_seq.append(3)
+    assert a.rand_seq == [1, 2] and ED.describe(a, b) == []

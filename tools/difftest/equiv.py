@@ -73,6 +73,7 @@ copy of a block with identical bytes, --ulp), with the call index, its callee an
 mismatch (only for an input whose every other observable agrees, and only at a call pair whose callee and
 arguments agree).
 """
+import traceback
 import argparse, bisect, collections, glob, json, math, os, random, re, struct, sys, tempfile, time, zlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -1378,7 +1379,8 @@ class Input:
         n.origin, n.touched = self.origin, list(self.touched)
         n.pagegen = self.pagegen
         n.alloc_fail = tuple(getattr(self, "alloc_fail", ()))
-        n.rand_seq = dict(getattr(self, "rand_seq", {}) or {})
+        rs = getattr(self, "rand_seq", None) or {}
+        n.rand_seq = list(rs) if isinstance(rs, list) else dict(rs)       # (a list: F25's leading-draws form, see Machine.rand)
         n.extra = dict(getattr(self, "extra", {}))
         n.forced = dict(getattr(self, "forced", {}))
         n.fake_ret = dict(getattr(self, "fake_ret", {}))
@@ -6688,7 +6690,8 @@ class Runner:
         m.ui_seed, m.ui_calls = getattr(inp, "seed", 0) & 0xFFFFFFFF, 0     # user32 query answers (machine.ui_answer)
         m.find_patterns, m.find_counts = {}, {}                                 # FindFirstFileA search state
         m.alloc_fail, m.alloc_count = tuple(getattr(inp, "alloc_fail", ())), 0
-        m.rand_calls, m.rand_seq = 0, dict(getattr(inp, "rand_seq", {}) or {})       # Input.rand_seq: draws the edit named
+        rs_ = getattr(inp, "rand_seq", None) or {}
+        m.rand_calls, m.rand_seq, m.rand_lead = 0, ({} if isinstance(rs_, list) else dict(rs_)), (list(rs_) if isinstance(rs_, list) else [])
         extra_init = {}
         self.mapped_extra = []
         for base, size in sorted(getattr(inp, "extra", {}).items()):
@@ -9845,6 +9848,7 @@ def main(argv=None):
         try:
             r = test_function(sid, va, opts)
         except Exception as e:      # noqa: BLE001
+            traceback.print_exc()       # (the verdict file keeps only the message; the log keeps where it came from)
             # an emulator error escaping a hook (unicorn UcError in fake_call, mig10 SPCheatManager 0x67ec70) killed the
             # whole multi-VA run; the row is UNSUPPORTED and the shared machine is rebuilt for the next VA
             r = {"slice": sid, "va": "%08x" % va, "verdict": "UNSUPPORTED",
