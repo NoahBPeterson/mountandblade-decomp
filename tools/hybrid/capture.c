@@ -42,6 +42,11 @@ typedef void (__stdcall* EnterCS_t)(void*);
 typedef void (__stdcall* InitCS_t)(void*);
 typedef void (__stdcall* FlushIC_t)(HANDLE, const void*, DWORD);
 typedef HANDLE (__stdcall* GetCurrentProcess_t)(void);
+typedef HANDLE (__stdcall* CreateThread_t)(void*, DWORD, DWORD (__stdcall*)(void*), void*, DWORD, DWORD*);
+typedef void (__stdcall* Sleep_t)(DWORD);
+typedef short (__stdcall* GetAsyncKeyState_t)(int);
+typedef void* (__stdcall* LoadLibraryA_t)(const char*);
+typedef BOOL (__stdcall* Beep_t)(DWORD, DWORD);
 
 /* cl 13.10 emits stack-cookie checks here (it has no /GS-); the runtime has no CRT, so it supplies them */
 DWORD __security_cookie = 0xbb40e64e;
@@ -62,6 +67,8 @@ struct cap_cfg {
     char dir[128];          /* where the snapshots go (with a trailing backslash), "" = cwd */
     DWORD arm;              /* 0, or: only this address gets an int3 at start; its first hit plants the targets */
     DWORD arm_orig;         /* the byte the arm int3 replaces */
+    DWORD hotkey;           /* 0, or a virtual-key code: no int3 at start; each press of the key re-plants every target
+                               with max_hits fresh hits (a burst: every call of the next frame or so) */
 };
 struct cap_cfg cap_cfg = { 0x4643424d };
 
@@ -75,6 +82,10 @@ static struct {
     EnterCS_t enter, leave;
     FlushIC_t flush;
     GetCurrentProcess_t curproc;
+    Sleep_t sleep;
+    GetAsyncKeyState_t keystate;
+    Beep_t beep;
+    DWORD bursts;
     DWORD* page_hash;       /* one hash per 4 KB page of the 4 GB space (0 = never seen) */
     DWORD seq;
     DWORD rearm;            /* the int3 to re-plant after the single step (0 = none) */
@@ -270,6 +281,31 @@ static long __stdcall handler(EXPTRS* ep)
     return 0;
 }
 
+/* --hotkey: a thread polls the key every 50 ms; on a press (not while held) it gives every target max_hits fresh
+   hits and plants the int3s again, under the handler's critical section (no snapshot or single step in flight) */
+static DWORD __stdcall hotkey_thread(void* unused)
+{
+    int was = 0;
+    (void)unused;
+    for (;;) {
+        int down = (g.keystate((int)cap_cfg.hotkey) & 0x8000) != 0;
+        if (down && !was) {
+            DWORD i;
+            g.enter(g.cs);
+            for (i = 0; i < cap_cfg.n; i++)
+                ((BYTE*)cap_cfg.hits)[i] = 0;
+            plant_all();
+            g.bursts++;
+            g.leave(g.cs);
+            if (g.beep)
+                g.beep(880, 80);
+        }
+        was = down;
+        g.sleep(50);
+    }
+    return 0;
+}
+
 void __cdecl cap_init(void)
 {
     GetModuleHandleA_t gmh = *(GetModuleHandleA_t*)cap_cfg.iat_gmh;
@@ -294,7 +330,14 @@ void __cdecl cap_init(void)
     /* 4 GB / 4 KB pages x 4 bytes: reserved and committed lazily by the system's zero pages */
     g.page_hash = (DWORD*)g.va(0, 0x400000, 0x3000 /* MEM_COMMIT | MEM_RESERVE */, 0x04);
     addveh(1, handler);
-    if (cap_cfg.arm) {
+    if (cap_cfg.hotkey) {
+        LoadLibraryA_t ll = (LoadLibraryA_t)g.gpa(k32, "LoadLibraryA");
+        CreateThread_t ct = (CreateThread_t)g.gpa(k32, "CreateThread");
+        g.sleep = (Sleep_t)g.gpa(k32, "Sleep");
+        g.beep = (Beep_t)g.gpa(k32, "Beep");
+        g.keystate = (GetAsyncKeyState_t)g.gpa(ll("user32.dll"), "GetAsyncKeyState");
+        ct(0, 0, hotkey_thread, 0, 0, 0);
+    } else if (cap_cfg.arm) {
         *(BYTE*)cap_cfg.arm = 0xcc;
         g.flush(g.curproc(), 0, 0);
     } else {

@@ -2,7 +2,7 @@
 """capture.py: build a runnable copy of the original exe that snapshots chosen functions' entry states.
 
 usage: capture.py [--targets nonmatching|missing|FILE|VA,...] [--max-hits N] [--out work/hybrid/mb.capture.exe]
-                  [--dir 'C:\\...\\'] [--run SECS] [--play]
+                  [--dir 'C:\\...\\'] [--run SECS] [--play] [--hotkey F9]
 
 The copy is the stage-1 runnable image (work/hybrid/mb.base.exe, tools/hybrid/build.py) plus a section .capt
 holding tools/hybrid/capture.c, whose entry point plants int3 at every target and then starts the game. On the
@@ -80,7 +80,7 @@ def link(coff, base_va):
     return blob, syms
 
 
-def build(targets, max_hits, out, dirpath, arm=0):
+def build(targets, max_hits, out, dirpath, arm=0, hotkey=0):
     import pefile
     import resolve as R
     import slice as S
@@ -120,7 +120,7 @@ def build(targets, max_hits, out, dirpath, arm=0):
                      len(targets), base_va + off_bps, base_va + off_orig, base_va + off_hits, max_hits,
                      t0, t0 + tn)
     blob[cfg + 44:cfg + 44 + 128] = d.ljust(128, b"\0")[:128]
-    struct.pack_into("<2I", blob, cfg + 44 + 128, arm, img.read(arm, 1)[0] if arm else 0)
+    struct.pack_into("<3I", blob, cfg + 44 + 128, arm, img.read(arm, 1)[0] if arm else 0, hotkey)
     B.add_section(pe, ".capt", rva, bytes(blob), 0xE0000020)      # code | execute | read | write
     for s in pe.sections:
         if s.Name.rstrip(b"\0") == b".text":
@@ -128,8 +128,9 @@ def build(targets, max_hits, out, dirpath, arm=0):
     pe.OPTIONAL_HEADER.AddressOfEntryPoint = syms["_cap_entry"] - IMAGE_BASE
     pe.OPTIONAL_HEADER.CheckSum = pe.generate_checksum()
     pe.write(out)
-    print("%s: %d targets, runtime at %08x (%d bytes), entry %08x, max %d hits each"
-          % (os.path.relpath(out, ROOT), len(targets), base_va, len(blob), syms["_cap_entry"], max_hits))
+    print("%s: %d targets, runtime at %08x (%d bytes), entry %08x, max %d hits each%s"
+          % (os.path.relpath(out, ROOT), len(targets), base_va, len(blob), syms["_cap_entry"], max_hits,
+             ", per press of virtual key 0x%x (nothing captured until the first press)" % hotkey if hotkey else ""))
     return targets
 
 
@@ -202,7 +203,20 @@ def main():
     ap.add_argument("--play", action="store_true")
     ap.add_argument("--arm", help="VA: plant the targets only when this function is first called (e.g. 4dcef0, "
                                   "MainMenuScreen::create: skip the loading screens)")
+    ap.add_argument("--hotkey", help="F1..F12: capture nothing at start; each press of the key gives every target "
+                                     "--max-hits fresh hits (a burst; max 255), so a player captures chosen moments. "
+                                     "Every snapshot scans the whole process (2026-12-02: 60 hits a press froze the game "
+                                     "> 30 s), and one snapshot already holds every agent's memory (the replay can run "
+                                     "the function on any of them): use --max-hits 1 or 2 with --hotkey")
     a = ap.parse_args()
+    hotkey = 0
+    if a.hotkey:
+        m = re.fullmatch(r"[Ff](\d{1,2})", a.hotkey)
+        if not m or not 1 <= int(m.group(1)) <= 12:
+            raise SystemExit("--hotkey takes F1..F12")
+        hotkey = 0x6f + int(m.group(1))             # VK_F1 = 0x70
+        if a.max_hits > 255:
+            raise SystemExit("--max-hits is at most 255 (a byte per target)")
     if a.targets == "nonmatching":
         targets = nonmatching_vas()
     elif a.targets == "missing":
@@ -219,7 +233,7 @@ def main():
         targets = {int(l.split()[0], 16) for l in open(a.targets) if l.strip() and not l.startswith("#")}
     else:
         targets = {int(v, 16) for v in a.targets.split(",")}
-    build(targets, a.max_hits, a.out, a.dir, int(a.arm, 16) if a.arm else 0)
+    build(targets, a.max_hits, a.out, a.dir, int(a.arm, 16) if a.arm else 0, hotkey)
     if a.run:
         run(a.out, a.run, a.play)
     return 0
