@@ -912,6 +912,11 @@ def prepare(retail, ours, level, hints, folds=()):
                         f["W"] = sc["retn"] if f.get("conv") != "fastcall" else f.get("W")
                 if sc.get("noreturn"):
                     f["noreturn"] = True
+                try:
+                    import facts as FA
+                    f["entry_reads"] = sorted(set(FA.retail_entry(t)) & {"eax", "ecx", "edx", "ebx", "esi", "edi", "ebp"})
+                except Exception:
+                    pass
                 if callee_returns_ecx(t):
                     f["ret_ecx"] = True             # (F30) a constructor: eax = the ecx it was called with
                     if "reads" in f:                # and it reads ecx (so the call compares it, whatever the name says)
@@ -2406,6 +2411,15 @@ class Worker:
         reads = f.get("reads")
         if reads is None:
             reads, f["guess"] = ["eax", "ecx", "edx"], True
+            if self.region and f.get("entry_reads") is not None:
+                # (F30) a direct callee with no convention from its name: the registers its own code reads before
+                # writing them (facts.retail_entry, transitive; computed in prepare: the worker has no image;
+                # unknown code gives eax, ecx, edx as before) are the ones a call can depend on; the same trust as
+                # the lock-step walk's call rule and facts.same. Still `guess`: a difference there is no refutation.
+                reads = list(f["entry_reads"])
+        if os.environ.get("EQUIV_P2_DEBUG") and self.region:
+            with open(os.environ["EQUIV_P2_DEBUG"], "a") as dbg:
+                dbg.write("P2 reads %s %x key=%s reads=%s guess=%s name=%s\n" % (self.cur_side, i.address, key, reads, f.get("guess"), f.get("name")))
         visible = [r for r in GPR if r != "esp"] if L2 else list(reads)
         esc = self.escapes(s, visible, esp_ev, W)
         if esc:
@@ -3975,16 +3989,35 @@ def _pair_hint_log(self, kind, what):
 
 
 def _stop_reads(self, side, at):
-    """(F30) the register families the instruction at `at` reads (a stop's first instruction); empty when unknown"""
+    """(F30) the registers the code from the stop `at` reads before writing them, looking ahead through straight-line
+    code and unconditional jumps up to (and including) the first conditional branch, call, return or indirect jump
+    (at most 16 instructions); empty when unknown. Only a hint for choosing among partners of equal value."""
+    fam = {"eax": "eax", "ax": "eax", "al": "eax", "ah": "eax", "ecx": "ecx", "cx": "ecx", "cl": "ecx",
+           "ch": "ecx", "edx": "edx", "dx": "edx", "dl": "edx", "dh": "edx", "ebx": "ebx", "bx": "ebx",
+           "bl": "ebx", "bh": "ebx", "ebp": "ebp", "bp": "ebp", "esi": "esi", "si": "esi", "edi": "edi",
+           "di": "edi"}
     try:
-        ins = self.info.get(side, {}).get("by", {}).get(at)
-        if ins is None:
-            return set()
-        fam = {"eax": "eax", "ax": "eax", "al": "eax", "ah": "eax", "ecx": "ecx", "cx": "ecx", "cl": "ecx",
-               "ch": "ecx", "edx": "edx", "dx": "edx", "dl": "edx", "dh": "edx", "ebx": "ebx", "bx": "ebx",
-               "bl": "ebx", "bh": "ebx", "ebp": "ebp", "bp": "ebp", "esi": "esi", "si": "esi", "edi": "edi",
-               "di": "edi"}
-        return {fam[ins.reg_name(x)] for x in ins.regs_access()[0] if ins.reg_name(x) in fam}
+        by = self.info.get(side, {}).get("by", {})
+        reads, written, a = set(), set(), at
+        for _ in range(16):
+            ins = by.get(a)
+            if ins is None:
+                break
+            rd, wr = ins.regs_access()
+            reads |= {fam[ins.reg_name(x)] for x in rd if ins.reg_name(x) in fam} - written
+            m = ins.mnemonic
+            if m == "jmp":
+                t = _imm_target(ins)
+                if t is None:
+                    break
+                a = t
+                continue
+            if m in ("call", "ret", "retn") or m.startswith(("j", "loop", "rep")):
+                break
+            written |= {fam[ins.reg_name(x)] for x in wr if ins.reg_name(x) in fam and ins.reg_name(x) in (
+                "eax", "ecx", "edx", "ebx", "esi", "edi", "ebp")}
+            a = ins.address + ins.size
+        return reads
     except Exception:
         return set()
 

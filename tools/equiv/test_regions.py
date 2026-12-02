@@ -482,3 +482,48 @@ def test_calls_stops_are_the_instructions_after_calls():
     after = {i.address + i.size for i in Rs.ins if i.mnemonic == "call"}
     assert after <= ex and len(after) == 2
     assert RG.fine_stops(Rs, Rs.base, set(), "none") == set()
+
+
+# (F30) a direct callee with no convention in its name: the registers its own code reads (facts.retail_entry, taken
+# in prepare) are the ones a call compares, instead of eax, ecx, edx. Ours sets eax to another value before the call.
+def _entry_pair(eax_o=2, ecx_o="8b4c2404"):
+    a = H("8b4c2404" "b801000000" "e8") + (0x2000 - (RVA + 14)).to_bytes(4, "little", signed=True) + H("c3")
+    b = H(ecx_o) + H("b8") + eax_o.to_bytes(4, "little") + H("e800000000" "c3")
+    return R(a, {10: ("abs", 0x2000)}), O(b, {10: ("sym", "fn_unnamed", 0x14, 0)})
+
+
+def _patch_entry(monkeypatch, regs):
+    import facts
+    monkeypatch.setattr(facts, "retail_entry", lambda va, _stack=frozenset(): frozenset(regs))
+
+
+def test_call_reads_from_callee_code_proved(monkeypatch):
+    _patch_entry(monkeypatch, {"ecx"})
+    assert prove(*_entry_pair())["status"] == "proved"            # eax differs at the call; the callee reads ecx only
+
+
+def test_call_reads_eax_read_by_callee_not_proved(monkeypatch):
+    _patch_entry(monkeypatch, {"eax", "ecx"})
+    assert prove(*_entry_pair())["status"] == "unknown"
+
+
+def test_call_reads_unknown_callee_keeps_all_volatile(monkeypatch):
+    import facts
+    monkeypatch.setattr(facts, "retail_entry", lambda va, _stack=frozenset(): facts._UNKNOWN_ENTRY)
+    assert prove(*_entry_pair())["status"] == "unknown"
+
+
+def test_call_reads_wrong_ecx_not_proved(monkeypatch):
+    _patch_entry(monkeypatch, {"ecx"})
+    assert prove(*_entry_pair(ecx_o="8b4c2408"))["status"] == "unknown"   # the register it does read differs
+
+
+def test_call_reads_mutants_rejected(monkeypatch):
+    _patch_entry(monkeypatch, {"ecx"})
+    a, b = _entry_pair()
+    r = prove(a, b)
+    assert r["status"] == "proved"
+    for desc, m in mutate.mutants(b, 6, seed=1, covered=r["covered"]):
+        if "mov eax" in desc:               # eax is not read by the callee: changing it is an equivalent mutant
+            continue
+        assert prove(a, m)["status"] != "proved", desc
