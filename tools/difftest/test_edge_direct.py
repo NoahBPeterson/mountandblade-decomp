@@ -88,3 +88,19 @@ def test_frand_compares_are_rand_class_not_gconst():
 def ST_cmp(fn, src):
     import steer as ST
     return ST.fcmp_before(fn.cfg, src)
+
+
+def test_quieted_turns_the_message_log_off_for_a_snapshot_input():
+    """A flag edit that sends a path into gui_manager::add (0x452c00) faults in both builds at 0x45211b (GUI state no capture
+    holds); the candidate is retried with g_gui's message-log byte off (F4-E quiet()): a copy, other bytes of the dword kept."""
+    class SI:
+        value = staticmethod(lambda inp, a: 0x01020301)
+    class RN:
+        snapin = SI()
+    a = equiv.Input()
+    a.seed, a.profile, a.args, a.pad, a.pool_over, a.regs, a.xmm, a.overrides = 1, "mixed", [], [], {}, {}, [0] * 8, {}
+    a.origin, a.touched, a.snap = "test", [], {"dir": "d", "seq": 1}
+    q = ED.quieted(RN(), a)
+    assert q is not None and q.overrides == {ED.GUI_MESSAGES: 0x01020300} and a.overrides == {}
+    a.snap = None
+    assert ED.quieted(RN(), a) is None

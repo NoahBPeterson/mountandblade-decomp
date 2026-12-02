@@ -170,6 +170,23 @@ def rand_candidates(runner, steer, side, src, parent, limit=24):
     return out[:limit]
 
 
+GUI_MESSAGES = 0x5D8794     # g_gui (0x5d7080) +0x1714: the message log's enabled byte (script op set_show_messages), F4-E
+
+
+def quieted(runner, inp):
+    """inp with the message log off (a state scripts set), or None when that changes nothing (not a snapshot input, or already
+    off). A path that reports to the player (`gui_manager::add` 0x452c00 reached through a flag edit) reads GUI state no capture
+    holds and faults in both builds at 0x45211b; with the log off it finishes (F4-E: quiet())."""
+    if getattr(inp, "snap", None) is None or runner.snapin is None:
+        return None
+    cur = runner.snapin.value(inp, GUI_MESSAGES)
+    if cur & 0xFF == 0:
+        return None
+    c = inp.copy()
+    c.overrides[GUI_MESSAGES] = cur & ~0xFF
+    return c
+
+
 def fmt_ops(ops):
     if ops is None:
         return "compare not executed"
@@ -297,6 +314,15 @@ def run(runner, gen, steer, pool, opts, out, save):
                     notes["unrun"] += 1
                     continue
                 st = a["status"]
+                if st[0] == "fault":
+                    cq = quieted(runner, c)
+                    if cq is not None:
+                        try:
+                            a2 = runner.run_side(side, cq)
+                        except Exception:       # noqa: BLE001
+                            a2 = None
+                        if a2 is not None and a2["status"][0] == "ok":
+                            c, a, st = cq, a2, a2["status"]
                 if st[0] != "ok":
                     k = "%s%s" % (st[0], (" at %08x" % a["end_eip"]) if a.get("end_eip") else "")
                     notes["fault"][k] = notes["fault"].get(k, 0) + 1
