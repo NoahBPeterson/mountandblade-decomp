@@ -3409,7 +3409,8 @@
   {"tool": "typed_inputs", "date": "2026-12-01", "outcome": "UNSUPPORTED", "figure": null, "source": "hook:typed_inputs", "note": "item_table,edge_int"},
   {"tool": "equiv", "date": "2026-12-01", "outcome": "UNSUPPORTED", "figure": null, "source": "hook:equiv", "note": "flags: prove-dead, shard 1/4, row_opts item_table,edge_int"},
   {"tool": "equiv", "date": "2026-12-01", "outcome": "UNSUPPORTED", "figure": null, "source": "hook:equiv", "note": "flags: shard 0/4"},
-  {"tool": "equiv", "date": "2026-12-01", "outcome": "UNSUPPORTED", "figure": null, "source": "hook:equiv", "note": "flags: prove-dead, shard 1/4"}
+  {"tool": "equiv", "date": "2026-12-01", "outcome": "UNSUPPORTED", "figure": null, "source": "hook:equiv", "note": "flags: prove-dead, shard 1/4"},
+  {"tool": "converge", "date": "2026-12-02", "outcome": "NONE", "figure": 13, "source": "vs2005-cpp work/converge/mb/f24b", "note": "f24b rerun after c2scope fixes: 938/951 stage-1 + 261/261 stage-2 variants measured, none below baseline listing bdiff 13 (best 15); pch+trim unit 4.1 s/compile"}
  ]},
 "00457b40": {"module": "agent_logic", "name": "Agent::process_blow (provisional name), complete and equivalent. Not byte-exact", "figure": 3761, "verdict": "WEAK", "tier": "notshown", "forced": false, "file": "match/manifests/game/agent/agent_logic.nonmatching.txt",
  "applied": [
