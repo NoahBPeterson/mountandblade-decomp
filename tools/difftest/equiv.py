@@ -219,14 +219,35 @@ def cover_inputs(sid, va, opts):
     return out
 
 
+def cover_kind(inp):
+    """What a coverage input is: "snapshot" (a captured game state + edits), "typed" (typed objects) or "soup"."""
+    if getattr(inp, "snap", None) is not None:
+        return "snapshot"
+    return "typed" if getattr(inp, "typed", 0) else "soup"
+
+
+def cover_save_wanted(new, replayed):
+    """A valid input that added anything (an orig edge, an ours edge, a block) is saved, unless it IS a saved input
+    being replayed (already on disk). A fresh / mutant / steered input found while the saved ones still replay is
+    saved like any other."""
+    return bool(new) and not replayed
+
+
+def cover_is_seed(inp, typed_row, replayed):
+    """Whether a valid input that added something joins the mutation corpus. A replayed soup input of a row that has
+    typed objects counts for coverage only: as the corpus' only seed it made every mutant soup (obj_tbl 0x4991d0,
+    valid typed inputs 131 -> 1, commit 584b7370)."""
+    return not (replayed and typed_row and cover_kind(inp) == "soup")
+
+
 def save_cover(sid, va, opts, inp):
-    """Keep a valid input that reached a new edge (content-addressed). -> path or None."""
+    """Keep a valid input that reached anything new (content-addressed), marked typed / soup / snapshot. -> path or None."""
     if getattr(opts, "no_regress", False) or os.environ.get("DIFFTEST_NO_REGRESS"):
         return None
     import hashlib, pickle
     # a snapshot input is saved as (session dir, seq) + its edits (overrides, args, regs): the memory is the capture's,
     # and the edit targets (snap_cands, a trace) are rebuilt from the seed on load
-    blob = pickle.dumps(dict(inp.__dict__, pagegen=inp.pagegen, origin="cover",
+    blob = pickle.dumps(dict(inp.__dict__, pagegen=inp.pagegen, origin="cover", cover_kind=cover_kind(inp),
                              **({"snap_cands": None} if getattr(inp, "snap", None) is not None else {})))
     d = cover_dir(sid, va, opts)
     pth = os.path.join(d, hashlib.sha1(blob).hexdigest()[:16] + ".pkl")
@@ -8588,6 +8609,9 @@ def _test_function(sid, va, opts, log=print):
     loop_tries = loop_ok = loop_calls = 0
     faked = 0
     saved_cover = 0
+    saved_kinds = {}            # saved coverage inputs by kind (typed / soup / snapshot)
+    saved_in_replay = 0         # of them, found by a fresh input while saved inputs still replayed
+    soup_no_seed = 0            # replayed soup inputs of a typed row that reached something new but are no corpus seed
     vec_fixed = 0           # vector triples made element-aligned (TypedInputs.realign)
     typed_seeds = 0         # valid typed inputs kept in the corpus without a new edge (see below)
     ran = 0
@@ -8659,6 +8683,9 @@ def _test_function(sid, va, opts, log=print):
                     **{"edges_" + nm: [len(set(sd.cfg.edges) & sd.edges),
                                        len(set(sd.cfg.edges) - sd.cfg_static_unreachable)]
                        for nm, sd in (("orig", runner.orig), ("ours", runner.ours))}))
+            if getattr(opts, "replay_only", False) and reg_k >= len(regress):
+                out["replay_only"] = "stopped after the %d saved inputs replayed" % len(regress)
+                break
             if time.time() > deadline:
                 out["stopped_early"] = "time limit %ds after %d inputs" % (opts.time_limit, i)
                 break
@@ -8668,6 +8695,7 @@ def _test_function(sid, va, opts, log=print):
             v0, d0 = valid, dict(discarded)
             rng = random.Random(rng_master.getrandbits(64))
             inp = None
+            replayed = False        # inp is a saved input being replayed (already on disk; a soup one is no seed on a typed row)
             use_saved = reg_k < len(regress)
             if use_saved and runner.snapin is not None and reg_k >= n_regress and corpus and \
                     not getattr(opts, "covers_first", False) and rng.random() < 0.5:
@@ -8678,13 +8706,7 @@ def _test_function(sid, va, opts, log=print):
                 inp = regress[reg_k][1]
                 inp.origin = "snapshot" if reg_k < n_seeds else "regress" if reg_k < n_regress else "cover"
                 reg_k += 1
-                if reg_k > n_regress and gen.typed is not None and not getattr(inp, "typed", 0) \
-                        and getattr(inp, "snap", None) is None:
-                    # (a snapshot-derived coverage input is a real game state, not soup: it always replays)
-                    # a saved soup-only coverage input of a row that has typed objects: replaying it would make it
-                    # the corpus' only seed, every mutant/steered input would stay soup and the typed objects
-                    # (valid typed inputs 131 -> 1, obj_tbl 0x4991d0) would never be built; build a fresh input
-                    inp = None
+                replayed = True
             if inp is None:
                 if corpus and rng.random() < opts.mutate:
                     parent = steer.pick_parent(corpus, rng) if steer else \
@@ -9004,24 +9026,29 @@ def _test_function(sid, va, opts, log=print):
             runner.orig.edges |= a["edges"]
             if sb[0] in FINISHED:
                 runner.ours.edges |= b["edges"]
+            if cover_save_wanted(new, replayed or i < n_seeds):
+                if save_cover(sid, va, opts, inp) is not None:
+                    saved_cover += 1
+                    saved_kinds[cover_kind(inp)] = saved_kinds.get(cover_kind(inp), 0) + 1
+                    if use_saved:
+                        saved_in_replay += 1            # a fresh input found while saved ones still replay
             if env_models and i < replay_n:
                 pass            # a replayed regression input counts for coverage but is no seed: it is soup, the model's inputs are not
+            elif replayed and not cover_is_seed(inp, gen.typed is not None, True):
+                soup_no_seed += 1
+                pass            # a replayed soup coverage input of a typed row: coverage only, never a corpus seed
             elif new:
                 corpus.append(inp)
                 last_new = i
                 if getattr(inp, "typed", 0):
                     typed_seeds += 1
-                if not use_saved and new_edge and (
-                        (getattr(inp, "snap", None) is not None and i >= n_seeds)      # a snapshot mutant (seeds replay anyway)
-                        or (getattr(inp, "snap", None) is None and (gen.typed is None or getattr(inp, "typed", 0)))):
-                    saved_cover += save_cover(sid, va, opts, inp) is not None
             elif getattr(inp, "typed", 0) and typed_seeds < TYPED_SEEDS:
                 # a valid typed input that adds no edge is still a seed: mutants of it keep the typed objects. Without
                 # this the first valid SOUP input (3 edges) is the whole corpus, every mutant stays soup and typed
                 # inputs are only the fresh ones, mostly invalid (obj_tbl 0x4991d0: typed valid 131 or 1 by rng luck)
                 corpus.append(inp)
                 typed_seeds += 1
-            if steer and not (env_models and i < replay_n):
+            if steer and not (env_models and i < replay_n) and not (replayed and not cover_is_seed(inp, gen.typed is not None, True)):
                 steer.note_valid(inp, {"orig": a["edges"], "ours": b["edges"] if sb[0] in FINISHED else set()})
             cmp_.last_kind = None
             if sb[0] != st:
@@ -9130,7 +9157,9 @@ def _test_function(sid, va, opts, log=print):
     out["regress_inputs"] = n_regress - n_seeds
     if vec_fixed:
         out["vectors_realigned"] = vec_fixed
-    out["cover_inputs"] = {"replayed": len(regress) - n_regress, "saved": saved_cover}
+    out["cover_inputs"] = {"replayed": len(regress) - n_regress, "saved": saved_cover,
+                          "saved_by_kind": saved_kinds, "saved_while_replaying": saved_in_replay,
+                          "soup_replays_not_seeds": soup_no_seed}
     # inputs that carry typed objects (fresh ones and the mutants/steered inputs made from them)
     out["typed_inputs"] = {"inputs": typed_n, "valid": typed_valid, "types": runner.typed_info}
     out.update(seed=opts.seed, inputs_planned=opts.inputs, extra_inputs=opts.extra_inputs if getattr(opts, "steer", True) else 0,
@@ -9525,6 +9554,10 @@ def parse_args(argv=None):
     ap.add_argument("--checkpoints", default="", help="comma-separated seconds (e.g. 60,180): record inputs, mismatches "
                     "and edge coverage as the input loop passes each, in the JSON's \"checkpoints\" (what a shorter "
                     "--time-limit would have measured, from one run)")
+    ap.add_argument("--replay-only", action="store_true",
+                    help="stop when the saved inputs (snapshot seeds, regression and coverage inputs) have all replayed: no fresh, mutated or "
+                         "steered input runs and none is saved. The determinism check of the coverage inputs: what the replay alone covers "
+                         "(the verdict is WEAK / UNSUPPORTED for want of inputs; read the edges, not the verdict)")
     ap.add_argument("--covers-first", action="store_true",
                     help="snapshot rows: replay every saved coverage input before any snapshot mutant (by default the "
                          "two alternate, so a time-limited shard of a row with thousands of covers replays only part of them)")
