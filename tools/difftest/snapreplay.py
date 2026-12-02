@@ -176,6 +176,17 @@ _STORES = {}
 SESSION_GLOBS = ["work/capture", "work/capture_sessions/*", "work/capture_*"]
 
 
+COMPACT_MARK = "compact.json"      # written by snap_compact.py: {"source": <session dir name>, "kept": [seq, ...]}
+
+
+def compact_source(d):
+    """The session name a snap_compact.py copy stands for (saved covers name that session), or None."""
+    try:
+        return json.load(open(os.path.join(d, COMPACT_MARK)))["source"]
+    except (OSError, ValueError, KeyError):
+        return None
+
+
 def session_dirs(spec=None):
     """Directories a --snapshots spec names, absolute: "all" / None = every session directory that holds cap_*.bin
     (SESSION_GLOBS); a path, or an os.pathsep-separated list of paths, = exactly those."""
@@ -183,6 +194,8 @@ def session_dirs(spec=None):
         out = []
         for g in SESSION_GLOBS:
             for d in sorted(glob.glob(os.path.join(ROOT, g))):
+                if os.path.exists(os.path.join(d, COMPACT_MARK)):
+                    continue            # a snap_compact.py copy of another session: opt-in by path only, never doubled with its source
                 if os.path.isdir(d) and d not in out and glob.glob(os.path.join(d, "cap_*.bin")):
                     out.append(d)
         return out

@@ -282,6 +282,10 @@ def keep_snap_covers(snapin, va, covers):
             # checkout); the session is the directory's own name: F24's 101 covers named its worktree and were dropped
             # in every other tree (F27)
             same = [d_ for d_ in snapin.stores if os.path.basename(d_.rstrip("/")) == os.path.basename(sn["dir"].rstrip("/"))]
+            if not same:
+                # a snap_compact.py copy of the session (compact.json names its source): same seq numbers, so the cover stays valid
+                import snapreplay as SR_
+                same = [d_ for d_ in snapin.stores if SR_.compact_source(d_) == os.path.basename(sn["dir"].rstrip("/"))]
             if len(same) == 1:
                 st = snapin.stores[same[0]]
                 inp.snap = sn = dict(sn, dir=same[0])
