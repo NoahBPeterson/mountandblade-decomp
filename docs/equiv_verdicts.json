@@ -1,6 +1,6 @@
 {
-"when": "2026-12-02T11:05:31-06:00",
-"commit": "1489b848",
+"when": "2026-12-02T13:04:19-06:00",
+"commit": "40e9b0b7",
 "sources": [
 "work/sweep_1105",
 "work/sweep_bm4",
@@ -110,13 +110,14 @@
 "work/sweep_1130_F19",
 "work/sweep_1201_F21",
 "work/sweep_1201_F22",
-"work/equiv_results/2026-12-02-f26"
+"work/equiv_results/2026-12-02-f26",
+"work/equiv_results/f28"
 ],
 "summary": {
-"pass": 123,
+"pass": 124,
 "proven": 28,
 "proven_o": 0,
-"weak": 163,
+"weak": 162,
 "fail": 0,
 "inputs": 4,
 "harness": 0,
@@ -125,10 +126,10 @@
 "funclet": 1,
 "notcode": 1,
 "not_run": 4,
-"pass_sz": 169610,
+"pass_sz": 177862,
 "proven_sz": 21546,
 "proven_o_sz": 0,
-"weak_sz": 329054,
+"weak_sz": 320802,
 "fail_sz": 0,
 "inputs_sz": 6213,
 "harness_sz": 0,
@@ -953,8 +954,8 @@
 "004556d0": {
 "module": "agent_logic",
 "file": "match/manifests/game/agent/agent_logic.nonmatching.txt",
-"verdict": "WEAK",
-"category": "weak",
+"verdict": "PASS",
+"category": "pass",
 "size": 8252,
 "stale_proof": "stale proof: proof of 2026-11-20 is of an older build of src/game/agent/agent_logic.cpp (build hash differs)"
 },
