@@ -1630,7 +1630,9 @@ def prove(retail, ours, level, hints=None, timeout=1800.0, jobs=None, log=None, 
         PO = O.provenance(_pops(O, D.bij, "ours", _paired_targets(retail, ours, O, job), indirect=True), lea_nop=True)
         # the original's __chkstk through the job's pairing too (its size differs with the frame: the walk diverges
         # at its `mov eax, N` and never pairs the call)
-        PR = R.provenance(_pops(R, D.bij, "retail", facts_=job.get("facts"), indirect=True), lea_nop=True)
+        imp_r = {r: ours.relocs[o][1] for r, o in job.get("bij") or () if r in retail.relocs and o in ours.relocs
+                 and ours.relocs[o][0] == "sym"}
+        PR = R.provenance(_pops(R, D.bij, "retail", facts_=job.get("facts"), indirect=True, imp=imp_r), lea_nop=True)
         why = None if os.environ.get("EQUIV_NO_CHECK_POPS") else (check_pops(R, PR) or check_pops(O, PO))
         if why:
             return res("unknown", "region (frame model): " + why)
@@ -1639,7 +1641,7 @@ def prove(retail, ours, level, hints=None, timeout=1800.0, jobs=None, log=None, 
         # the frame-slot liveness per side, once for the whole function (the worker looks up any call/exit address):
         # "all" or a list of [lo, hi) offset intervals below the entry esp, plus the addresses with a dead frame
         # on their far side (where the correspondence may be relaxed)
-        lr, dr = R.frame_liveness(PR, _pops(R, D.bij, "retail", facts_=job.get("facts"), indirect=True))
+        lr, dr = R.frame_liveness(PR, _pops(R, D.bij, "retail", facts_=job.get("facts"), indirect=True, imp=imp_r))
         lo_, do_ = O.frame_liveness(PO, _pops(O, D.bij, "ours", indirect=True))
         job["frame_r"], job["frame_dead_r"] = _frame_live_job(lr), ["%x" % a for a in sorted(dr)]
         job["frame_o"], job["frame_dead_o"] = _frame_live_job(lo_), ["%x" % a for a in sorted(do_)]
@@ -1934,7 +1936,7 @@ def _paired_targets(retail, ours, O, job):
     return tgt
 
 
-def _pops(side, bij, which, target=None, facts_=None, indirect=False):
+def _pops(side, bij, which, target=None, facts_=None, indirect=False, imp=None):
     """pops(call insn) for Side.provenance: the bytes the callee removes. The original's callee from its own code
     (facts.callee_pop: every reachable `ret N` the same), __chkstk / __alloca_probe from the `mov eax, N` before it
     (negative: it allocates), an indirect call: unknown."""
@@ -1982,10 +1984,39 @@ def _pops(side, bij, which, target=None, facts_=None, indirect=False):
         side.assumed_pops[i.address] = n
         return n
 
+    def import_pop(i):
+        """(F30) `call dword ptr [__imp__Name@N]`: an import through its pointer (an absolute memory operand, no
+        register). The import's decorated name carries the callee's argument bytes (the Windows stdcall decoration, a
+        fact about the DLL function, not a guess about this function's code): it removes N. The name is ours' own
+        symbol (its relocation), or for the original the name of the symbol the walk paired with that pointer
+        address. No `@N`, no register or index in the operand, or no pairing: unknown, as before."""
+        o = i.operands[0] if i.operands else None
+        if o is None or side.kind.get(i.address) != "call" or o.type != 3 or o.mem.base or o.mem.index or \
+                i.size < 6:
+            return None
+        if which == "ours":
+            tok = side.relocs.get(i.address - side.base + i.size - 4)
+            nm = tok[1] if tok and tok[0] == "sym" else None
+        else:
+            # the original's field is named by the job's checked pairing (`imp`: its relocation offset -> the paired
+            # import symbol of ours), else by what the lock-step walk committed
+            nm = (imp or {}).get(i.address - side.base + i.size - 4)
+            if nm is None:
+                k = bij.inv.get(o.mem.disp & 0xffffffff)
+                nm = k[1] if k and k[0] == "sym" else None
+        m = re.fullmatch(r"__imp__[A-Za-z0-9_$?]+@(\d+)", nm or "")
+        if m:
+            side.assumed_pops[i.address] = int(m.group(1))      # assumption C: check_pops verifies it (every ret at 0)
+        return int(m.group(1)) if m else None
+
     def pops(i):
         t = side.call_target(i)
         if t is None and target is not None:
             t = target(i)
+        if indirect:
+            n_ = import_pop(i)
+            if n_ is not None:
+                return n_
         tok = side.relocs.get(i.address - side.base + i.size - 4) if which == "ours" else None
         nm = tok[1] if tok and tok[0] == "sym" else None
         if nm is None and t is not None and which == "retail":
@@ -2008,6 +2039,20 @@ def _pops(side, bij, which, target=None, facts_=None, indirect=False):
             n = facts.callee_pop(t)
             if n is None and indirect:
                 n = thunk_pop(t)
+            if n is None and indirect:
+                # (F30) an import thunk (`jmp dword ptr [__imp__X@N]`, the callee's code is one indirect jump): the
+                # decorated stdcall name of the symbol the pairing gives it carries the argument bytes (the Windows
+                # decoration of the DLL function, `_X@N`): the callee removes N
+                try:
+                    import func as FN_
+                    code_ = bytes(FN_.image().read(t, 6)) if FN_.image().in_text(t) else b""
+                except Exception:
+                    code_ = b""
+                nm2 = nm or (imp or {}).get(i.address - side.base + i.size - 4)
+                m2 = re.fullmatch(r"_[A-Za-z0-9_$]+@(\d+)", nm2 or "")
+                if code_[:2] == b"\xff\x25" and m2:
+                    n = int(m2.group(1))
+                    side.assumed_pops[i.address] = n            # assumption C: check_pops verifies it
             if n is None and indirect:
                 # (frame model) a callee whose own code does not tell (SEH epilogue elsewhere, import): the
                 # compiler's cleanup right after the call (`add esp, k` / `pop ecx`) is a cdecl callee's, it pops 0
