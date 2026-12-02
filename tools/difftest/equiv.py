@@ -8383,6 +8383,11 @@ def _object_hash(t, harness_hash):
 AUDIT_CACHE_DIR = os.path.join(S.ROOT, "work", "difftest", "audit_cache")
 
 
+def snap_seed_name(q):
+    """A snapshot seed's input name (session directory and sequence number): what --shard partitions it by."""
+    return "snapshot-%s:%d" % (os.path.basename(q.snap["dir"]), q.snap["seq"])
+
+
 def shard_of(name, n):
     """The --shard a saved input belongs to: crc32 of its file name mod n (stable when other inputs are added)."""
     return zlib.crc32(os.path.basename(str(name)).encode()) % n
@@ -8635,8 +8640,13 @@ def _test_function(sid, va, opts, log=print):
     if runner.snapin is not None:
         # the row's real game states run first (before the saved regression inputs), then seed the mutation
         seeds = runner.snapin.seeds(runner, getattr(opts, "snap_seeds", None))
+        if getattr(opts, "shard", None):
+            # the snapshot seeds are partitioned like the saved inputs (by name): every shard used to run ALL of them first,
+            # so with the 360 states of session 2026-12-02_0928 (~1 s each) a 180 s shard never got past them
+            k_, n_ = opts.shard
+            seeds = [q for q in seeds if shard_of(snap_seed_name(q), n_) == k_]
         n_seeds = len(seeds)
-        regress = [("snapshot-%s:%d" % (os.path.basename(q.snap["dir"]), q.snap["seq"]), q) for q in seeds] + regress
+        regress = [(snap_seed_name(q), q) for q in seeds] + regress
         n_regress += n_seeds
         out["snapshots"] = {"dir": runner.snapin.dir, "sessions": [os.path.basename(d) for d in runner.snapin.stores],
                             "seed_ids": ["%s:%d" % (os.path.basename(q.snap["dir"]), q.snap["seq"]) for q in seeds], "seeds": n_seeds, "targets": [len(q.snap_cands or []) for q in seeds]}
