@@ -18,7 +18,14 @@ as a seed, and many are near-duplicates (117 on-foot agents running). This tool 
          "kept": [...]} (an explicit-path-only session: snapreplay.session_dirs("all") skips it, so it never doubles
          its source).
   verify SESSION DST --va VA[,VA...]
-         replays the kept seeds + saved inputs on both sessions and checks the orig edge unions are equal.
+         replays the kept seeds + saved inputs on both sessions and checks the orig edge unions are equal. Only runs that
+         finish "ok" count (equiv counts only valid inputs): a faulting / over-budget saved input leaves harness state
+         behind that a later input can reach edges through, so its edges differ with the seeds that ran before it
+         (0x457b40: 20 edges of such runs, 598 faulting inputs, differ between the full and the compact session).
+
+Measured on 2026-12-02_0928 (agent_logic 0x4556d0 / 0x457b40): 94 / 3 seeds kept of 360 each (86 of the 0x4556d0 ones
+are referenced by saved covers), 97 snapshots, 728 MB of 840 MB (folded deltas still hold every page the dropped ones
+changed: the saving is in seeds replayed, ~0.11 s each, not in bytes).
 
 How saved covers find the compacted session: they store the session directory's absolute path and seq;
 equiv.keep_snap_covers matches the directory NAME (basename) of the session the cover was saved in, and for a store
