@@ -94,13 +94,19 @@ def plan(src, text, va, flags):
     if sp is None:
         return [], "no `// @ 0x%x` marker before a file-scope definition" % va
     lo, hi, name = sp
-    cands = cu.candidates(text, "", lo, hi, lo)
+    if hasattr(cu, "unit_for"):
+        # cheapunit.unit_for (c2scope, 2026-12-01): #line names the source, so __FILE__ / line numbers are the full unit's
+        from run_all import winpath
+        cands = cu.unit_for(text, cu.span_of(text, lo) or (lo, hi), path=winpath(os.path.abspath(src)))
+    else:
+        cands = cu.candidates(text, "", lo, hi, lo)
     if not cands:
         return [], "no cheaper unit for %s (nothing to precompile or trim)" % name
     sig = include_sig(src, text, flags)
     out = []
     for u in cands:
         key = _h(src, "%x" % va, u.kind, u.head(), " ".join(flags), sig)
+        u.chk_sig = sig            # the pch cache key includes the headers' state too (a header edit = a new pch)
         out.append((u, key))
     return out, None
 
@@ -136,24 +142,44 @@ def note_full_secs(src, va, secs):
 
 
 def build_pch(u, flags, srcdir, cl, winpath, include):
-    """The unit's precompiled header (cached by content + flags); returns its path. Raises RuntimeError."""
-    pkey = _h(u.pch_source(), " ".join(flags), srcdir)
+    """The unit's precompiled header (cached by content + flags); returns its path. Raises RuntimeError. With
+    cheapunit.build_pch (c2scope), a head that does not compile alone falls back to /Yc over the whole unit, then to
+    earlier points (PolyMesh::build_ribbons: vector(516) C2036 in the head alone)."""
+    cu, _ = load_cheapunit()
+    if cu is not None and hasattr(cu, "build_pch"):
+        got = []
+        sig = getattr(u, "chk_sig", "")
+        cu.build_pch(u, lambda u_, source: got.append(_yc(source, flags, srcdir, cl, winpath, include, sig)))
+        return got[-1]
+    return _yc(u.pch_source(), flags, srcdir, cl, winpath, include, getattr(u, "chk_sig", ""))
+
+
+def _yc(source, flags, srcdir, cl, winpath, include, sig=""):
+    """/Yc on source (cached by content + flags + the include closure's state); returns the .pch path. Raises
+    RuntimeError. A failure is cached as well (<key>.fail), so a head that does not compile alone is not retried
+    on every run (PolyMesh::build_ribbons: 17 s per run)."""
+    pkey = _h(source, " ".join(flags), srcdir, sig)
     d = os.path.join(CACHE, "pch")
     os.makedirs(d, exist_ok=True)
     pch = os.path.join(d, pkey + ".pch")
     if os.path.exists(pch):
         return pch
+    fail = os.path.join(d, pkey + ".fail")
+    if os.path.exists(fail):
+        raise RuntimeError(open(fail).read())
     srcf = os.path.join(d, "%s_%d.cpp" % (pkey, os.getpid()))
     tmpobj = os.path.join(d, "%s_%d.obj" % (pkey, os.getpid()))
     tmppch = os.path.join(d, "%s_%d.pch" % (pkey, os.getpid()))
-    open(srcf, "w").write(u.pch_source())
+    open(srcf, "w").write(source)
     r = subprocess.run([cl, "/nologo", "/c", *flags, include, "/I" + winpath(srcdir), "/Yc", "/Fp" + winpath(tmppch),
                         "/Zm400", "/Fo" + winpath(tmpobj), winpath(srcf)], capture_output=True, text=True)
     for f in (srcf, tmpobj):
         if os.path.exists(f):
             os.remove(f)
     if r.returncode or not os.path.exists(tmppch):
-        raise RuntimeError("precompiled header did not build: " + " ".join((r.stdout + r.stderr).split())[-200:])
+        msg = "precompiled header did not build: " + " ".join((r.stdout + r.stderr).split())[-200:]
+        _atomic_write(fail, msg)
+        raise RuntimeError(msg)
     os.replace(tmppch, pch)
     return pch
 
