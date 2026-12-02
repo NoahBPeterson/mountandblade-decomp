@@ -102,3 +102,43 @@ def test_taken_before_lists_the_frame_addresses_taken_so_far():
     tb = s.taken_before(P)
     calls = sorted(tb)
     assert tb[calls[0]] == [8] and tb[calls[1]] == [8, 4]
+
+
+# F30: cl saves a callee-saved register where it is first needed, not in the prologue:
+# push ebx; push ebp; push eax; mov eax,[esi]; call [eax+0x10]; pop ebp; pop ebx; ret
+# (the pushes of ebx / ebp are saves popped at the end, only eax is the call's argument)
+def _midsave(pushed_reg_written_before=False, extra_arg=False):
+    c = b""
+    if pushed_reg_written_before:
+        c += H("33db")                                 # xor ebx, ebx: the pushed ebx is no longer the caller's
+    c += H("55" "53")                                  # push ebp; push ebx
+    if extra_arg:
+        c += H("50")                                   # push eax: a genuine argument
+    c += H("50")                                       # push eax (the call's `this` argument)
+    c += H("8b06" "ff5010")                            # mov eax,[esi]; call [eax+0x10]
+    c += H("5d" "5b" "c3")                             # pop ebp; pop ebx; ret
+    return c
+
+
+def test_midfunction_save_is_not_an_argument():
+    s, pops, P = _depths(_midsave())
+    call = [i for i in s.ins if s.kind[i.address] == "call"][0]
+    assert pops(call) == 4
+    assert RG.check_pops(s, P) is None
+
+
+def test_midfunction_save_after_a_write_counts_as_argument():
+    # ebx was written before its push: the push is no save, so it counts as an argument (the walk stops at the
+    # save push ebp) and the pop ebx at the end unbalances the stack
+    s, pops, P = _depths(_midsave(pushed_reg_written_before=True))
+    call = [i for i in s.ins if s.kind[i.address] == "call"][0]
+    assert pops(call) == 8                             # push ebx (argument) + push eax; ebp stays a save
+    assert RG.check_pops(s, P) is not None             # and the pop ebx then unbalances the stack: refused
+
+
+def test_midfunction_extra_argument_is_refused_by_the_ret_depth_check():
+    # an extra `push eax` the callee does not pop (a wrong N would hide it): the ret does not run at depth 0
+    s, pops, P = _depths(_midsave(extra_arg=True))
+    call = [i for i in s.ins if s.kind[i.address] == "call"][0]
+    assert pops(call) == 8
+    assert RG.check_pops(s, P) is None                 # balanced under the assumed 8: it is the assumption C's own limit

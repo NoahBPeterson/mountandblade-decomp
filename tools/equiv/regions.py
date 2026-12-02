@@ -827,6 +827,48 @@ class Side:
             a += i.size
         return out
 
+    def entry_regs_at(self):
+        """(frame model, F30) {address: the callee-saved registers (ebx, esi, edi, ebp) that hold the CALLER's value
+        on EVERY path from the entry to the instruction}: a forward must-analysis (meet = intersection) over the CFG,
+        a register is lost at any instruction that writes it (reg_rw; an instruction regs_access cannot describe
+        loses all four); a call keeps them (the ABI: the callee restores what it uses; the whole-function model's
+        trust). Instructions not reachable from the entry are absent."""
+        full = frozenset(("ebx", "esi", "edi", "ebp"))
+        at = {self.base: full}
+        work = [self.base]
+        while work:
+            a = work.pop()
+            i = self.by.get(a)
+            if i is None:
+                continue
+            cur = at[a]
+            rw = reg_rw(i)
+            out = frozenset() if rw is None else cur - (rw[1] | rw[2])
+            for t in self.succ.get(a, []):
+                if t not in self.by:
+                    continue
+                new = out if t not in at else at[t] & out
+                if t not in at or new != at[t]:
+                    at[t] = new
+                    work.append(t)
+        return at
+
+    def mid_saves(self):
+        """(frame model, F30) the addresses of every `push r` (r: ebx, esi, edi, ebp) that saves the CALLER's r, wherever
+        it is: cl pushes a callee-saved register where the register is first needed, not only in the prologue's
+        straight line (`push ebx; push ebp; push eax; call [edx+0x10]` after a few calls; `push edi` in the second
+        block), and pops it in the epilogue. Rule: r is popped somewhere in the function and r holds the caller's
+        value on every path to the push (entry_regs_at), so the word pushed is the caller's saved r. Superset of
+        prologue_saves. Used (a) to take such a push out of the bytes pushed for an indirect call (`_pops`), where
+        the assumption it feeds (assumption C) is CHECKED by check_pops (every ret at depth 0 on both sides), and (b)
+        for the saved words of saved_slots (no C object lives in a save word; the whole-function model's trust that
+        callees do not touch their caller's saved registers)."""
+        popped = {i.op_str for i in self.ins if i.mnemonic == "pop"}
+        at = self.entry_regs_at()
+        return {i.address for i in self.ins
+                if i.mnemonic == "push" and i.op_str in ("ebx", "esi", "edi", "ebp") and i.op_str in popped
+                and i.op_str in at.get(i.address, ())}
+
     def call_pushes(self):
         """(frame model stage 2) {call address: bytes pushed right before it}: walking back from the call through
         its straight-line block, the pushes before it up to the first instruction that writes esp otherwise (or a
@@ -864,31 +906,16 @@ class Side:
         """(frame model stage 2) the frame words where the prologue saves the caller's callee-saved registers:
         walking the straight-line code from the entry (up to the first branch, call or return), a `push r` of ebx,
         esi, edi or ebp that this code has not written yet, and that the function pops back into r somewhere,
-        saves the caller's r in the word E - (dep + 4) (dep: the depth before the push). No C object lives there,
+        saves the caller's r in the word E - (dep + 4) (dep: the depth before the push; F30: a push of the caller's r
+        anywhere in the function counts, not only the prologue's: mid_saves). No C object lives there,
         so a callee given a frame address cannot reach it (the whole-function model's trust: callees do not write
         their caller's saved registers). -> sorted [o] (the word E - o .. E - o + 3)."""
-        from capstone import x86_const as X
-        popped = {i.reg_name(i.operands[0].reg) for i in self.ins if i.mnemonic == "pop" and i.operands and
-                  i.operands[0].type == X.X86_OP_REG}
-        out, written, a = [], set(), self.base
-        while a in self.by:
-            i = self.by[a]
-            if self.kind.get(a) or i.mnemonic.startswith("j"):
-                break
+        out = []
+        for a in sorted(self.mid_saves() | self.prologue_saves()):
             st = prov.get(a)
             dep = st[2] if st else None
-            if dep is None:
-                break
-            ops = i.operands
-            if i.mnemonic == "push" and ops and ops[0].type == X.X86_OP_REG:
-                r = i.reg_name(ops[0].reg)
-                if r in ("ebx", "esi", "edi", "ebp") and r not in written and r in popped:
-                    out.append(dep + 4)
-            rw = reg_rw(i)
-            if rw is None:
-                break
-            written |= rw[1] | rw[2]
-            a = i.address + i.size
+            if dep is not None:
+                out.append(dep + 4)
         return sorted(out)
 
 
@@ -1917,7 +1944,7 @@ def _pops(side, bij, which, target=None, facts_=None, indirect=False):
     nxt = {i.address: i for i in side.ins}
     leaders = side.leaders
 
-    saves = side.prologue_saves() if indirect else set()
+    saves = (side.prologue_saves() | side.mid_saves()) if indirect else set()   # F30: mid-function saves too
 
     def pushed_bytes(i):
         """the bytes pushed right before the call i in its straight-line block: the pushes back to the first other
