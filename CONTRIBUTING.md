@@ -104,6 +104,9 @@ tools find them through `tools/common/sidecars.py`):
 - **Behaviour first.** Never trade equivalence for bytes; a byte-exact function is also equivalent by
   construction, but a nonmatching one must stay equivalent at every step.
 - Keep scratch files in `work/` (git-ignored), never in `src/` or the repo root.
+- **Equivalence coverage is directed, not random.** Random inputs get one go per function; after that, missed edges are
+  covered by exact-value covers on captured states, the prover and written proofs (see `CLAUDE.md`). A second random
+  attempt needs the maintainer's explicit go-ahead for that function.
 
 ## Submitting
 
