@@ -2855,6 +2855,10 @@ SNAP_CANDS = 400         # edit targets kept per snapshot (distinct dwords the o
 SNAP_READ_CAP = 200000   # reads recorded while tracing a snapshot's run for its targets
 
 
+IMG_CACHE_N = 8           # snapshots whose image page maps are kept (each ~30k page entries; the pages are shared)
+ZERO_PAGE = bytes(0x1000)
+
+
 class SnapInputs:
     """Real game states as inputs (--snapshots): the entry-state snapshots tools/hybrid/capture.py recorded of the row's
     function in a run of the original game. A snapshot Input carries `snap = {"dir", "seq"}`, its registers, the stack
@@ -2883,6 +2887,7 @@ class SnapInputs:
         self.vals = set()               # small ints read anywhere in the traced states: valid ids / counts for swaps
         self.ptrs = set()               # pointer-like values read
         self.img_cache = {}
+        self._page_intern = {}
         self._img_pages = None
         self._vt_cache = {}
         self.force_cands = []           # Runner sets it: callees whose result an edit may force (Input.forced)
@@ -2939,14 +2944,26 @@ class SnapInputs:
                 self._img_pages = {}
             if snap_dir_key(key) not in self._img_pages:
                 self._img_pages[snap_dir_key(key)] = [(nm, pg) for nm, lo, hi in self.m.writable for pg in st.pages_in(lo, hi)]
+            # memory (2026-12-02): a battle snapshot has ~150 MB of image pages that differ from the baseline, and a shard
+            # of session 2026-12-02_0928 has 46 seeds: a private copy per seed grew each process to 8.5 GB. A page a
+            # snapshot did not change is the same (file, offset) as in the snapshot before, so one bytes object is shared
+            # (self._page_intern), and at most IMG_CACHE_N seeds keep their page maps.
+            intern = self._page_intern.setdefault(snap_dir_key(key), {})
             out = {}
             for nm, pg in self._img_pages[snap_dir_key(key)]:
                 if not st.has(seq, pg):
                     continue
-                d = st.page(seq, pg)
-                d = bytes(0x1000) if d is None else d
+                ref = st.page_ref(seq, pg)
+                d = intern.get(ref)
+                if d is None:
+                    d = st.page(seq, pg)
+                    d = intern[ref] = (b"" if d is None else d)
+                if not d:
+                    d = ZERO_PAGE
                 if d != self.m.image_base_page(nm, pg):
                     out[pg] = d
+            if len(self.img_cache) >= IMG_CACHE_N:
+                self.img_cache.pop(next(iter(self.img_cache)))
             self.img_cache[key] = out
         return out
 

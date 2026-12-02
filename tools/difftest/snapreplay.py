@@ -148,6 +148,16 @@ class SnapStore:
             fd = self._fd[fi] = os.open(self.files[fi], os.O_RDONLY)
         return os.pread(fd, 0x1000, off)
 
+    def page_ref(self, seq, page):
+        """(file index, offset or None for a zero page) of `page` as of snapshot seq: the same pair for every snapshot that
+        did not change the page, so a caller can share one bytes object between them. KeyError as page()."""
+        sq = self._seqs.get(page)
+        k = bisect.bisect_right(sq, seq) - 1 if sq else -1
+        if k < 0:
+            raise KeyError(page)
+        _s, fi, off = self.pages[page][k]
+        return fi, off
+
     def close(self):
         for fd in self._fd.values():
             os.close(fd)
