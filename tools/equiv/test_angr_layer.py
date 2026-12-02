@@ -400,3 +400,61 @@ def test_alignment_fault_is_a_trap_event():
     assert prove(R(a), O(b, symbol="?f@@YAPAXPAX@Z"))["status"] == "proved"
     c = H("8b4c2404" "0f1001" "0f1101" "89c8" "c3")  # movups: never faults
     assert prove(R(a), O(c, symbol="?f@@YAPAXPAX@Z"))["status"] != "proved"
+
+
+# (F30) constructors return their `this`: callee_returns_ecx ------------------------------------------------------
+def _reader(code, base=0x2000):
+    return lambda a: code[a - base:a - base + 16]
+
+
+def test_callee_returns_ecx_cases():
+    ok = lambda c: AL.callee_returns_ecx(0x2000, read=_reader(c))
+    assert ok(H("8bc1" "c3"))                                          # mov eax, ecx; ret
+    assert ok(H("8bc1" "c70000000000" "c20800"))                      # stores through eax, ret 8
+    assert ok(H("56" "8bf1" "5e" "8bc1" "c3"))                        # esi saved around: eax = ecx still
+    assert ok(H("8bf1" "e800000000" "8bc6" "c3"))                      # mov esi, ecx; call; mov eax, esi; ret
+    assert ok(H("8bc1" "85c9" "7402" "ffc1" "c3"))                    # a write to ecx after the copy: eax kept
+    # must not hold
+    assert not ok(H("33c0" "c3"))                                      # xor eax, eax
+    assert not ok(H("8bc1" "83c004" "c3"))                             # mov eax, ecx; add eax, 4
+    assert not ok(H("8b4c2404" "8bc1" "c3"))                           # ecx overwritten before the copy
+    assert not ok(H("8bc1" "e800000000" "c3"))                         # a call kills eax
+    assert not ok(H("8bf1" "e800000000" "8bc1" "c3"))                  # ... and ecx: copy from the killed ecx
+    assert not ok(H("85c9" "7404" "8bc1" "c3" "33c0" "c3"))            # one path returns 0
+    assert not ok(H("8bc1" "ff25" "00300000"))                         # tail call through memory
+    assert not ok(H("8bc1" "e9" "ffff0000"))                           # tail call far away (undecodable here)
+    assert not ok(H("8bc1" "f3a4" "c3"))                               # rep movsb: not modelled
+
+
+F_RET = H("56" "8b742408" "56" "8bce" "e8") + struct.pack("<i", 0x2000 - (RVA + 13)) + H("83c404" "5e" "c3")
+O_THIS = H("56" "8b742408" "56" "8bce" "e800000000" "83c404" "8bc6" "5e" "c3")
+O_THIS_BAD = H("56" "8b742408" "56" "8bce" "e800000000" "83c404" "8d4604" "5e" "c3")     # eax = esi + 4
+
+
+def _ctor_pair(ours, monkeypatch, fact):
+    monkeypatch.setattr(AL, "callee_returns_ecx", lambda va, **kw: fact)
+    return prove(R(F_RET, {9: ("abs", 0x2000)}), O(ours, {9: ("sym", "_f", 0x14, 0)}))
+
+
+def test_ctor_return_this_proved_only_with_the_fact(monkeypatch):
+    assert _ctor_pair(O_THIS, monkeypatch, True)["status"] == "proved"
+    assert _ctor_pair(O_THIS, monkeypatch, False)["status"] != "proved"      # eax is an unconstrained symbol
+
+
+def test_ctor_return_this_wrong_value_not_proved(monkeypatch):
+    assert _ctor_pair(O_THIS_BAD, monkeypatch, True)["status"] != "proved"
+
+
+def test_ctor_return_this_mutants_rejected(monkeypatch):
+    # hand-made mutants (mutate.py's `mov eax, esi` -> another register is EQUIVALENT here: that is what the fact
+    # says, eax already is `this`; such a function fails prove.py's self-test, which only costs the proof)
+    assert _ctor_pair(O_THIS, monkeypatch, True)["status"] == "proved"
+    muts = {
+        "wrong this passed": O_THIS.replace(H("8bce"), H("8bd6")),                  # mov ecx,esi -> mov edx,esi
+        "argument dropped": O_THIS.replace(H("8b742408" "56"), H("8b742408" "90")),      # the pushed argument is gone
+        "eax from esi+4": O_THIS_BAD,
+        "cleanup dropped": O_THIS.replace(H("83c404"), H("909090")),
+    }
+    for desc, m in muts.items():
+        assert m != O_THIS, desc
+        assert prove(R(F_RET, {9: ("abs", 0x2000)}), O(m, {9: ("sym", "_f", 0x14, 0)}))["status"] != "proved", desc

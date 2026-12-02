@@ -712,6 +712,90 @@ def _dll_names(ours):
     return out
 
 
+def callee_returns_ecx(va, budget=600, read=None):
+    """(F30) True when the original function at va returns its ENTRY ecx in eax on every path: a constructor
+    (`mov eax, ecx` ... `ret N`, cl's `return this`). A forward must-analysis over the code reachable from va (jumps
+    followed, calls not entered but they kill eax, ecx, edx): the set of registers that hold the entry ecx, starting
+    {ecx}; `mov r32, r32` copies membership, any other write to a register removes it (capstone's regs_access, the
+    implicit writes too), a join keeps the intersection. A `ret` with eax not in the set, a `jmp` leaving the function
+    or through a register / memory (a tail call: eax is the other callee's), a failed decode, an `int`/`sysenter`, or
+    running over the budget: False. Sound: the set only contains registers that provably equal the entry ecx on every
+    path to the instruction; `ret` is the only exit. Used by do_call: after a call to such a callee eax is the ecx
+    the call was made with (instead of an unconstrained symbol), the same fact for both builds (they call the same
+    original code)."""
+    try:
+        if read is None:
+            if HERE not in sys.path:
+                sys.path.insert(0, HERE)
+            import func as FN
+            img = FN.image()
+            read = lambda a: bytes(img.read(a, 16)) if img.in_text(a) else b""
+        md = _md(True)
+        from capstone import x86_const as X
+    except BaseException:
+        return False
+    fam = {"eax": "eax", "ecx": "ecx", "edx": "edx", "ebx": "ebx", "esi": "esi", "edi": "edi", "ebp": "ebp"}
+    famx = dict(fam)
+    for f_, ps in (("eax", "ax al ah"), ("ecx", "cx cl ch"), ("edx", "dx dl dh"), ("ebx", "bx bl bh"),
+                   ("esi", "si"), ("edi", "di"), ("ebp", "bp")):
+        for p_ in ps.split():
+            famx[p_] = f_
+    at = {va: frozenset({"ecx"})}
+    todo, seen_ret = [va], 0
+    while todo:
+        if len(at) > budget:
+            return False
+        a = todo.pop()
+        try:
+            b = read(a)
+        except Exception:
+            return False
+        i = next(md.disasm(b, a), None)
+        if i is None:
+            return False
+        cur = at[a]
+        m = i.mnemonic
+        if m in ("ret", "retn"):
+            if "eax" not in cur:
+                return False
+            seen_ret += 1
+            continue
+        if m in ("int3", "ud2", "hlt"):
+            continue
+        t = _imm_target(i)
+        if m == "jmp":
+            if t is None:
+                return False
+            nxt = [t]
+            out = cur
+        elif m.startswith("j") or m.startswith("loop"):
+            if t is None:
+                return False
+            nxt, out = [t, i.address + i.size], cur
+        elif m == "call":
+            nxt, out = [i.address + i.size], cur - {"eax", "ecx", "edx"}
+        elif m.startswith(("rep", "int", "sys")) or m in ("sysenter", "syscall", "cpuid", "rdtsc"):
+            return False
+        else:
+            try:
+                wr = {famx[i.reg_name(x)] for x in i.regs_access()[1] if i.reg_name(x) in famx}
+            except Exception:
+                return False
+            out = cur - wr
+            ops = i.operands
+            if m == "mov" and len(ops) == 2 and ops[0].type == X.X86_OP_REG and ops[1].type == X.X86_OP_REG and \
+                    i.reg_name(ops[0].reg) in fam and i.reg_name(ops[1].reg) in fam and \
+                    i.reg_name(ops[1].reg) in cur:
+                out = out | {i.reg_name(ops[0].reg)}
+            nxt = [i.address + i.size]
+        for n_ in nxt:
+            new = out if n_ not in at else at[n_] & out
+            if n_ not in at or new != at[n_]:
+                at[n_] = new
+                todo.append(n_)
+    return seen_ret > 0
+
+
 def scan_callee(va, budget=4000):
     """Retail callee facts from the analysis image: {'retn': N} when every reachable ret pops N, 'noreturn' when
     the reachable code (direct jumps followed, calls not entered) has no ret and no indirect jump."""
@@ -828,6 +912,10 @@ def prepare(retail, ours, level, hints, folds=()):
                         f["W"] = sc["retn"] if f.get("conv") != "fastcall" else f.get("W")
                 if sc.get("noreturn"):
                     f["noreturn"] = True
+                if callee_returns_ecx(t):
+                    f["ret_ecx"] = True             # (F30) a constructor: eax = the ecx it was called with
+                    if "reads" in f:                # and it reads ecx (so the call compares it, whatever the name says)
+                        f["reads"] = sorted(set(f["reads"]) | {"ecx"})
             elif nm:
                 m = re.search(r"@(\d+)$", nm)
                 if m and f.get("conv") == "stdcall":
@@ -2399,6 +2487,8 @@ class Worker:
         kills = kills + [r for r in f.get("kills", []) if r not in kills]
         for r in kills:
             setattr(s.regs, r, fresh(r, 32))
+        if f.get("ret_ecx") and "eax" in kills and not f.get("chkstk"):
+            s.regs.eax = ev["regs"]["ecx"]          # (F30) the callee returns its `this`: callee_returns_ecx
         if f.get("chkstk") and self.frame_model:
             # (frame model) __chkstk's scratch eax depends on the size it was given: each version's own
             s.regs.eax = fresh("eax_" + (self.cur_side or "x"), 32)
@@ -3884,6 +3974,21 @@ def _pair_hint_log(self, kind, what):
     self.hint_log.setdefault(kind, set()).add(what)
 
 
+def _stop_reads(self, side, at):
+    """(F30) the register families the instruction at `at` reads (a stop's first instruction); empty when unknown"""
+    try:
+        ins = self.info.get(side, {}).get("by", {}).get(at)
+        if ins is None:
+            return set()
+        fam = {"eax": "eax", "ax": "eax", "al": "eax", "ah": "eax", "ecx": "ecx", "cx": "ecx", "cl": "ecx",
+               "ch": "ecx", "edx": "edx", "dx": "edx", "dl": "edx", "dh": "edx", "ebx": "ebx", "bx": "ebx",
+               "bl": "ebx", "bh": "ebx", "ebp": "ebp", "bp": "ebp", "esi": "esi", "si": "esi", "edi": "edi",
+               "di": "edi"}
+        return {fam[ins.reg_name(x)] for x in ins.regs_access()[0] if ins.reg_name(x) in fam}
+    except Exception:
+        return set()
+
+
 def _match_exit(self, xa, xb, q):
     """region mode: the register correspondence at a stop pair: for every register live at the original's stop
     (or ours'), a register of the other side with the same value: the same term, else (one solver query) the same
@@ -3901,11 +4006,23 @@ def _match_exit(self, xa, xb, q):
     # stop. A hinted pair is preferred among the partners with the same term (all of them equal: a choice, not an
     # assumption) and otherwise tried with one solver query below; it enters pi' only when proved equal here
     hint = _pair_hint_regs(self, xa["at"])
+    rd_a, rd_b = _stop_reads(self, "retail", xa["at"]), _stop_reads(self, "ours", xb["at"])
+    if os.environ.get("EQUIV_P2_DEBUG"):
+        with open(os.environ["EQUIV_P2_DEBUG"], "a") as dbg:
+            dbg.write("P2 match_exit %x %x rd_a=%s rd_b=%s lr=%s lo=%s\n" % (xa["at"], xb["at"], sorted(rd_a), sorted(rd_b), sorted(lr), sorted(lo)))
     for r in g7:
         if r in lr:
             c = [v for v in g7 if v not in used and same(ra[r], rb[v])]
             if c:
-                v = hint[r] if hint.get(r) in c else (r if r in c else c[0])
+                # (F30) among the registers of ours with this very term prefer the one the instruction at ours' stop
+                # READS when the original's instruction at its stop reads r (ours may keep the value in two registers,
+                # `mov edi, eax`, and use the other one: pairing eax with eax leaves edi, the one read, unrelated and
+                # the next lock-step fails). Only a choice among partners of equal value: every pair of pi' is as
+                # proved as before.
+                cl = c
+                if r in rd_a:
+                    cl = [v for v in c if v in rd_b] or [v for v in c if v in lo] or c
+                v = hint[r] if hint.get(r) in c else (r if r in cl else cl[0])
                 pi[r] = v
                 used.add(v)
     for v in g7:
@@ -3956,6 +4073,11 @@ def _match_exit(self, xa, xb, q):
                 break
     if ("flags" in lr or "flags" in lo) and proved_eq(xa["regs"]["eflags"], xb["regs"]["eflags"]):
         pi["flags"] = "flags"
+    if os.environ.get("EQUIV_P2_DEBUG"):
+        with open(os.environ["EQUIV_P2_DEBUG"], "a") as dbg:
+            dbg.write("P2 match_exit pi %x %x %s\n" % (xa["at"], xb["at"], sorted(pi.items())))
+            for r in g7:
+                dbg.write("    %s: R=%s O_eax=%s O_edi=%s\n" % (r, ra[r], rb["eax"], rb["edi"]))
     self._exit_consts = []
     if self.frame_model:
         # (frame model) a live register whose value is a constant at the stop (a zero register, `xor ebp, ebp`, that
