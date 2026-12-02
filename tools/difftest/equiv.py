@@ -276,6 +276,14 @@ def keep_snap_covers(snapin, va, covers):
             out.append((f, inp))
             continue
         st = snapin.stores.get(sn["dir"]) if snapin is not None else None
+        if st is None and snapin is not None:
+            # the dir is an absolute path of the tree the cover was saved in (a worktree's work/ symlink, another
+            # checkout); the session is the directory's own name: F24's 101 covers named its worktree and were dropped
+            # in every other tree (F27)
+            same = [d_ for d_ in snapin.stores if os.path.basename(d_.rstrip("/")) == os.path.basename(sn["dir"].rstrip("/"))]
+            if len(same) == 1:
+                st = snapin.stores[same[0]]
+                inp.snap = sn = dict(sn, dir=same[0])
         if st is None or sn["seq"] not in st.ctxs:
             continue
         for b in snapin.bases:
@@ -3010,6 +3018,18 @@ class SnapInputs:
         inp.xmm, inp.alloc_fail, inp.typed = [0] * 8, (), 0
         inp.snap, inp.snap_cands = snap, None
         return inp
+
+    def with_this(self, inp, this):
+        """The same captured state started with `this` (the entry ecx of a thiscall member) = another object of it: a copy
+        of inp, its snap / overrides / args kept (the edit is Input.regs["ecx"], saved and replayed like any other). Any
+        object the capture holds can be `this` (an update_controls snapshot of a rider also holds its horse, F27)."""
+        import copy
+        e = copy.copy(inp)
+        e.regs, e.overrides = dict(inp.regs), dict(inp.overrides)
+        e.forced = dict(getattr(inp, "forced", {}) or {})
+        e.regs["ecx"] = this & 0xFFFFFFFF
+        e.origin = "manual"
+        return e
 
     def seeds(self, runner, limit=None):
         """The row's snapshot inputs (each with its edit targets, traced on the original). Also fills the value pools."""
