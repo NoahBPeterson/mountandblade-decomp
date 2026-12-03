@@ -1,7 +1,7 @@
 {
  "what": "functions proven equivalent by tools/equiv/prove.py (static: the rename layer, angr symbolic execution or STOKE DDEC; L1 = calling contract, L2 = every register; see tools/equiv/LAYERS.md). Each row has our build hash (func.build_hash) and its proof bundle (docs/equiv_proofs/<va>.json, or work/equiv/proofs/ when large); prove.py --recheck re-verifies it. tools/difftest/verdicts.py --apply-proofs applies it to docs/equiv_verdicts.json.",
- "when": "2026-11-27T18:17:05-06:00",
- "commit": "84c75921",
+ "when": "2026-12-02T19:51:11-06:00",
+ "commit": "bee163ae",
  "rows": {
   "0041d6f0": {
    "src": "src/engine/resource/resource_manager.cpp",
@@ -113,6 +113,23 @@
    "bundle": "docs/equiv_proofs/0043f6d0.json",
    "proved": "2026-11-20"
   },
+  "00444370": {
+   "src": "src/game/agent/agent_logic.cpp",
+   "symbol": "?on_wield_changed@Agent@@QAEXXZ",
+   "layer": "region",
+   "level": "L1",
+   "detail": "regions: 242 cuts (22 lock-step), 220 angr regions (220 proved, 220 with fine cuts), 0 switch tables, 22 relocation pairs, 18s",
+   "build": "885546e2b1d77a0ae433c1203ccdae9d34ba10dd17b2b0dd9201d92bb8e0f372",
+   "flags": "/O2 /MT /Gy /TP /Isrc/game/include",
+   "bundle": "work/equiv/proofs/00444370.json",
+   "proved": "2026-12-02",
+   "tier": "PROVEN-O",
+   "assumes": [
+    "O",
+    "T",
+    "I"
+   ]
+  },
   "0044bc30": {
    "src": "src/game/agent/agent_logic.cpp",
    "symbol": "?cycle_slot@Agent@@QAEXH@Z",
@@ -195,11 +212,11 @@
    "symbol": "?make_river@Terrain@@QAEXXZ",
    "layer": "region",
    "level": "L1",
-   "detail": "regions: 381 cuts (380 lock-step), 1 angr regions (1 proved, 1 with fine cuts), 0 switch tables, 45 relocation pairs, 0s",
-   "build": "dfb7b8dd2b7cd9e54b4cdc54cc5298901b0ef1ec420295fda7e58187b8cd828a",
+   "detail": "regions: 381 cuts (380 lock-step), 1 angr regions (1 proved, 1 with fine cuts), 0 switch tables, 45 relocation pairs, 2s",
+   "build": "3573403d2832ad30c2bb026a294ced24e89b2a50fb67d88c640070d892ebbc72",
    "flags": "/O2 /MT /Gy /TP /Isrc/game/include",
    "bundle": "docs/equiv_proofs/0046bc70.json",
-   "proved": "2026-11-18"
+   "proved": "2026-12-02"
   },
   "0046c4f0": {
    "src": "src/game/terrain/terrain_render.cpp",
@@ -255,6 +272,17 @@
    "flags": "/O2 /MT /Gy /TP /Isrc/game/include",
    "bundle": "docs/equiv_proofs/0048f9f0.json",
    "proved": "2026-11-27"
+  },
+  "004915d0": {
+   "src": "src/game/campaign/game_data_party_quest.cpp",
+   "symbol": "?remove_party@GameData@@QAEXH@Z",
+   "layer": "region",
+   "level": "L1",
+   "detail": "regions: 105 cuts (94 lock-step), 11 angr regions (11 proved, 11 with fine cuts), 0 switch tables, 15 relocation pairs, 3s",
+   "build": "e7abcdf5086aa23025acb7ff0da9c9b99e4347af8970525a7b0c2a41a633f57c",
+   "flags": "/O2 /MT /Gy /TP /Isrc/game/include",
+   "bundle": "docs/equiv_proofs/004915d0.json",
+   "proved": "2026-12-02"
   },
   "0049b4f0": {
    "src": "src/game/ui/widgets/widget_manager.cpp",
@@ -322,6 +350,17 @@
    "bundle": "docs/equiv_proofs/004b6070.json",
    "proved": "2026-11-27"
   },
+  "004c25e0": {
+   "src": "src/game/app/options_dialog_and_module_tables.cpp",
+   "symbol": "?advance_piece@music_player@@QAEXXZ",
+   "layer": "region",
+   "level": "L1",
+   "detail": "regions: 422 cuts (389 lock-step), 33 angr regions (33 proved, 33 with fine cuts), 0 switch tables, 49 relocation pairs, 3s",
+   "build": "a1b7df9f2834417ed04a91155cd7731c208b75138e58c040403cb1aff4f2449a",
+   "flags": "/O2 /MT /Gy /TP /Isrc/game/include",
+   "bundle": "docs/equiv_proofs/004c25e0.json",
+   "proved": "2026-12-02"
+  },
   "004cda90": {
    "src": "src/game/editor/poly_mesh_edge_face_ops.cpp",
    "symbol": "?load@StrTable@@QAEXPBUtstring@@@Z",
@@ -354,6 +393,17 @@
    "flags": "/O2 /MT /Gy /TP /Isrc/game/include",
    "bundle": "docs/equiv_proofs/004e7b30.json",
    "proved": "2026-11-27"
+  },
+  "004e85d0": {
+   "src": "src/game/ui/screens/progress_bar_and_load_screens.cpp",
+   "symbol": "?init_map@Terrain@@QAEXPAUTerrainDesc@@@Z",
+   "layer": "region",
+   "level": "L1",
+   "detail": "regions: 127 cuts (122 lock-step), 5 angr regions (5 proved, 5 with fine cuts), 0 switch tables, 5 relocation pairs, 2s",
+   "build": "294d829c054d025825f4f5ebeab42576a2b155c04f7b24c3ffa71015128d7b98",
+   "flags": "/O2 /MT /Gy /TP /Isrc/game/include",
+   "bundle": "docs/equiv_proofs/004e85d0.json",
+   "proved": "2026-12-02"
   },
   "004e8720": {
    "src": "src/game/ui/screens/progress_bar_and_load_screens.cpp",
@@ -409,6 +459,17 @@
    "flags": "/O2 /MT /Gy /TP /Isrc/game/include",
    "bundle": "docs/equiv_proofs/005094a0.json",
    "proved": "2026-11-12"
+  },
+  "0051abd0": {
+   "src": "src/game/campaign/map_panel.cpp",
+   "symbol": "?update@CampaignScreen@@QAEXHH@Z",
+   "layer": "region",
+   "level": "L1",
+   "detail": "regions: 1846 cuts (1785 lock-step), 61 angr regions (61 proved, 61 with fine cuts), 0 switch tables, 263 relocation pairs, 6s",
+   "build": "e58a1cf3f8fdae1444cc98ab27110c77b5690b67d7247b0f2f8256b7ea553c34",
+   "flags": "/O2 /MT /Gy /TP /Isrc/game/include",
+   "bundle": "work/equiv/proofs/0051abd0.json",
+   "proved": "2026-12-02"
   },
   "0051db70": {
    "src": "src/game/campaign/game_state_load.cpp",
