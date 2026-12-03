@@ -266,10 +266,13 @@ bool world::less(entity* a, entity* b)
 typedef entity* u32;                                    // the element type (a pointer; the code is the same for any 4-byte element)
 typedef std::vector<u32>::iterator It;
 
+namespace std { template<> __declspec(noinline) void _Pop_heap_0<It, u32>(It, It, u32*); }
+
 // @ 0x426a30
-// std::_Sort<It,int> with sort_heap/pop_heap spelled out: in the binary they are inlined into the heap-sort tail (only
-// _Pop_heap_0 is called), while cl 13.10 keeps std::sort_heap out of line here. std::_Pop_heap_0 (0x426e90) seen from
-// its caller (pop_heap_0_ext) is kept out of line like the original.
+// std::_Sort<It,int> with sort_heap spelled out: in the binary it is inlined into the heap-sort tail (only _Pop_heap_0
+// is called), while cl 13.10 keeps std::sort_heap out of line here. The loop runs over a copy of `last` (pop_heap's own
+// `1 < last - first` guard then survives on the first pass, as in the original). std::_Pop_heap_0 (0x426e90) is an
+// explicit noinline specialization (stock body), so the call stays out of line like the original's.
 void sort_range(It first, It last, int ideal)
 {
     int count;
@@ -283,10 +286,8 @@ void sort_range(It first, It last, int ideal)
     }
     if (32 < count) {
         std::make_heap(first, last);
-        for (; 1 < last - first; --last) {
-            if (1 < last - first)
-                std::_Pop_heap_0(first, last, (u32*)0);
-        }
+        for (It l = last; 1 < l - first; --l)
+            std::pop_heap(first, l);
     } else if (1 < count)
         std::_Insertion_sort(first, last);
 }
@@ -301,7 +302,12 @@ template void std::_Adjust_heap<u32*, int, u32>(u32*, int, int, u32);  // the po
 // @ 0x426e50
 template void std::_Push_heap<It, int, u32>(It, int, int, u32);
 // @ 0x426e90
-template void std::_Pop_heap_0<It, u32>(It, It, u32*);
+namespace std {
+template<> __declspec(noinline) void _Pop_heap_0<It, u32>(It _First, It _Last, u32*)
+{
+    _Pop_heap(_First, _Last - 1, _Last - 1, u32(*(_Last - 1)), _Dist_type(_First));
+}
+}
 // @ 0x426ec0
 template void std::_Insertion_sort<It>(It, It);
 // @ 0x426f40
