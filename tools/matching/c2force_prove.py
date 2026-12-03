@@ -40,7 +40,7 @@ def force(src, sym, va, dfile, keep):
            "--keep", keep, "--"] + K.cl_args(K.module_flags(src))
     p = subprocess.run(cmd, cwd=K.VS, env=K.env(), capture_output=True, text=True, timeout=3600)
     out = p.stdout + p.stderr
-    if p.returncode not in (0, 3):
+    if p.returncode in (1, 2) or p.returncode not in (0, 3, 4, 5, 6, 7):     # 4 NOT_ELIGIBLE, 5 STUCK, ... are verdicts, not failures
         sys.exit("c2force failed (rc %d): %s" % (p.returncode, "".join(x + "\n" for x in out.splitlines()[-4:])))
     return out, K.find_obj(os.path.join(keep, "forced")), K.find_obj(os.path.join(keep, "base"))
 

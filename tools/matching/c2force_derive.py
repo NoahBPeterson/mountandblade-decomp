@@ -51,7 +51,7 @@ def run(src, sym, va, keep, dfile=None, derive=None, write=None, minimize=False)
             sys.stderr.flush()
     p.wait(timeout=3600)
     out = "".join(lines)
-    if p.returncode not in (0, 3):     # 3: a test-only pad; 2: a failed compile (c2force prints `# ERROR ...`)
+    if p.returncode in (1, 2) or p.returncode not in (0, 3, 4, 5, 6, 7):     # 1 usage, 2 a failed compile (c2force prints `# ERROR ...`); 3 PAD, 4 NOT_ELIGIBLE, 5 STUCK, 6 TARGET, 7 REVIEW are verdicts the score reads
         err = [x for x in lines if x.startswith("# ERROR") or "error C" in x or "error D" in x]
         sys.exit("c2force_derive: c2force failed (exit %d):\n%s" % (p.returncode, "".join(err[-4:]) or out[-2000:]))
     obj = K.find_obj(os.path.join(keep, "forced"))
