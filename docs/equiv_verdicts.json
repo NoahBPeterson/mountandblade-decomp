@@ -116,8 +116,8 @@
 "summary": {
 "pass": 124,
 "proven": 33,
-"proven_o": 1,
-"weak": 156,
+"proven_o": 3,
+"weak": 154,
 "fail": 0,
 "inputs": 4,
 "harness": 0,
@@ -128,8 +128,8 @@
 "not_run": 4,
 "pass_sz": 177862,
 "proven_sz": 29750,
-"proven_o_sz": 2117,
-"weak_sz": 310481,
+"proven_o_sz": 6124,
+"weak_sz": 306474,
 "fail_sz": 0,
 "inputs_sz": 6213,
 "harness_sz": 0,
@@ -632,9 +632,11 @@
 "0043bdb0": {
 "module": "agent_logic",
 "file": "match/manifests/game/agent/agent_logic.nonmatching.txt",
-"verdict": "WEAK",
-"category": "weak",
-"size": 3079
+"verdict": "PROVEN-O",
+"category": "proven_o",
+"size": 3079,
+"tested": "WEAK",
+"proof": "region L1 assuming O,T,I"
 },
 "0043c9c0": {
 "module": "agent_logic",
@@ -1203,9 +1205,11 @@
 "00479980": {
 "module": "scene_container_grid",
 "file": "match/manifests/game/mission/scene_container_grid.nonmatching.txt",
-"verdict": "WEAK",
-"category": "weak",
-"size": 928
+"verdict": "PROVEN-O",
+"category": "proven_o",
+"size": 928,
+"tested": "WEAK",
+"proof": "region L1 assuming O,T,I"
 },
 "00479e20": {
 "module": "scene_container_grid",
@@ -2656,5 +2660,5 @@
 "size": 1719
 }
 },
-"when_proofs": "2026-12-02T19:58:31-06:00"
+"when_proofs": "2026-12-03T10:22:01-06:00"
 }
