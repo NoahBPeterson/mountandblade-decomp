@@ -146,6 +146,7 @@ def main():
     ap.add_argument("--layers", default="rename,region")
     ap.add_argument("--mutants", type=int, default=6)
     ap.add_argument("--no-frame-model", action="store_true")
+    ap.add_argument("--timeout", type=float, help="seconds per layer run (prove.py's defaults otherwise: region 1800)")
     ap.add_argument("--record", metavar="WHY")
     ap.add_argument("--recheck", action="store_true")
     a = ap.parse_args()
@@ -178,7 +179,7 @@ def main():
     os.environ.setdefault("EQUIV_REMOTE", "0")
     layers = [x for x in a.layers.split(",") if x]
     res = P.run(src, va, sym, K.module_flags(src), None, a.mutants, layers=layers,
-                frame_model=not a.no_frame_model, ours_obj=fobj)
+                frame_model=not a.no_frame_model, ours_obj=fobj, timeout=a.timeout)
     print("%s  0x%08x  %s" % (res["verdict"], va, ("%s %s" % (res["level"], res["layer"])) if res["verdict"] in P.PROVED else ""))
     if res.get("detail"):
         print("  " + res["detail"][:800])
