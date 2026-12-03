@@ -115,9 +115,9 @@
 ],
 "summary": {
 "pass": 124,
-"proven": 28,
-"proven_o": 0,
-"weak": 162,
+"proven": 33,
+"proven_o": 1,
+"weak": 156,
 "fail": 0,
 "inputs": 4,
 "harness": 0,
@@ -127,9 +127,9 @@
 "notcode": 1,
 "not_run": 4,
 "pass_sz": 177862,
-"proven_sz": 21546,
-"proven_o_sz": 0,
-"weak_sz": 320802,
+"proven_sz": 29750,
+"proven_o_sz": 2117,
+"weak_sz": 310481,
 "fail_sz": 0,
 "inputs_sz": 6213,
 "harness_sz": 0,
@@ -780,9 +780,11 @@
 "00444370": {
 "module": "agent_logic",
 "file": "match/manifests/game/agent/agent_logic.nonmatching.txt",
-"verdict": "WEAK",
-"category": "weak",
-"size": 2117
+"verdict": "PROVEN-O",
+"category": "proven_o",
+"size": 2117,
+"tested": "WEAK",
+"proof": "region L1 assuming O,T,I"
 },
 "00444c50": {
 "module": "agent_logic",
@@ -1086,10 +1088,11 @@
 "0046bc70": {
 "module": "terrain_render",
 "file": "match/manifests/game/terrain/terrain_render.nonmatching.txt",
-"verdict": "WEAK",
-"category": "weak",
+"verdict": "PROVEN",
+"category": "proven",
 "size": 1096,
-"stale_proof": "stale proof: proof of 2026-11-18 is of an older build of src/game/terrain/terrain_render.cpp (build hash differs)"
+"tested": "WEAK",
+"proof": "region L1"
 },
 "0046c4f0": {
 "module": "terrain_render",
@@ -1459,9 +1462,11 @@
 "004915d0": {
 "module": "game_data_party_quest",
 "file": "match/manifests/game/campaign/game_data_party_quest.nonmatching.txt",
-"verdict": "WEAK",
-"category": "weak",
-"size": 760
+"verdict": "PROVEN",
+"category": "proven",
+"size": 760,
+"tested": "WEAK",
+"proof": "region L1"
 },
 "004918d0": {
 "module": "game_data_party_quest",
@@ -1810,9 +1815,11 @@
 "004c25e0": {
 "module": "options_dialog_and_module_tables",
 "file": "match/manifests/game/app/options_dialog_and_module_tables.nonmatching.txt",
-"verdict": "WEAK",
-"category": "weak",
-"size": 1331
+"verdict": "PROVEN",
+"category": "proven",
+"size": 1331,
+"tested": "WEAK",
+"proof": "region L1"
 },
 "004caa40": {
 "module": "poly_mesh_edge_face_ops",
@@ -1975,9 +1982,11 @@
 "004e85d0": {
 "module": "progress_bar_and_load_screens",
 "file": "match/manifests/game/ui/screens/progress_bar_and_load_screens.nonmatching.txt",
-"verdict": "WEAK",
-"category": "weak",
-"size": 330
+"verdict": "PROVEN",
+"category": "proven",
+"size": 330,
+"tested": "WEAK",
+"proof": "region L1"
 },
 "004e8720": {
 "module": "progress_bar_and_load_screens",
@@ -2350,9 +2359,11 @@
 "0051abd0": {
 "module": "map_panel",
 "file": "match/manifests/game/campaign/map_panel.nonmatching.txt",
-"verdict": "WEAK",
-"category": "weak",
-"size": 4687
+"verdict": "PROVEN",
+"category": "proven",
+"size": 4687,
+"tested": "WEAK",
+"proof": "region L1"
 },
 "0051c5a0": {
 "module": "game_state_load",
@@ -2644,5 +2655,6 @@
 "category": "weak",
 "size": 1719
 }
-}
+},
+"when_proofs": "2026-12-02T19:58:31-06:00"
 }
