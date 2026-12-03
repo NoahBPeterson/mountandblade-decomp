@@ -807,6 +807,16 @@ again with every layer; `--record` writes the result back (or removes a row that
 tools/equiv/record_sweep.py records the EQUIVALENT rows of a sweep (tools/equiv/sweep.py), re-proving any whose
 build changed since.
 
+**c2force + proof (tier C2FORCE-PROVEN).** `prove.run(..., ours_obj=PATH)` (`prove.py --ours-obj OBJ --symbol SYM`, never
+recorded there) proves a ready object as "ours" (func.our_func(obj=)) instead of compiling the source with the stock
+cl; tools/matching/c2force_prove.py passes the c2force-forced object of a row and records the result apart from
+docs/equiv_proofs.json: docs/c2force_proofs.json (`rows`: va -> {src, symbol, tier "C2FORCE-PROVEN", layer, level,
+frame_model, assumes, directives (count), directive_file, directive_sha1, build (of the forced object), flags, bundle,
+proved}) and the bundle docs/c2force_proofs/<va>.json (the usual bundle plus `directives` (the lines the proof used),
+`directive_sha1`, `forced_obj_sha1`, `c2force_build`). The claim is about our source under those directives, not the
+stock build (docs/matching.md "c2force + proof"). `verdicts.py --apply-proofs` and `prove.py --recheck-all` do not read
+these rows.
+
 A proof only counts for the build it proved. Every row's `build` is the fingerprint; `prove.current_proofs()` compiles
 each row's function as it is today (the compile cache) and compares `func.build_hash` (code with relocated fields
 zeroed, plus each relocation's offset and symbol). `verdicts.py --apply-proofs` and `sweep.py --skip-proven` use only

@@ -236,6 +236,30 @@ laptop server's c2trace.dll may predate the force code), about 1 min per row.
 **Workflow (finding and deriving a row).** See `docs/c2force_guide.md`. For what c2force cannot force, and the tool
 for the source fix instead, see c2scope's `../vs2005-cpp/release/AGENTS.md` (symptom table and c2force section).
 
+## c2force + proof (tier C2FORCE-PROVEN)
+
+A near-miss row whose c2force-forced object gets close to the original but not to its bytes cannot be
+c2force-equivalent. It can still be **c2force + proof** (the user approved the kind on 2026-12-02): the best forced
+object of the row is proved equivalent to the original with the static prover (tools/equiv, the rename and region
+layers, the frame model allowed, the mutant self-test over mutants of the forced object). With the frame slots, scratch
+picks and orders forced, nearly everything lock-steps and the solver has only the leftover differences.
+
+The claim is that OUR SOURCE, compiled with the recorded directives, is equivalent to the original (the trust of a
+c2force-equivalent row, which forced bytes already carry). It says nothing about today's stock build, and it is not a
+match. Such rows are counted apart from byte-exact, PASS, PROVEN, PROVEN-O and c2force-equivalent rows.
+
+```sh
+.venv/bin/python tools/matching/c2force_prove.py src/<module>.cpp <va> --directives <file> [--record "why"]
+.venv/bin/python tools/matching/c2force_prove.py <va> --recheck        # from the recorded directive file
+```
+`c2force_prove.py` forces the source with the directive file (refused or not-reached lines are dropped; every recorded
+directive is applied), checks c2force_chk.py's check 3 (the traced unforced object equals the stock compile), then calls
+`prove.py`'s `run(ours_obj=...)` (`prove.py --ours-obj OBJ --symbol SYM` does the same for any ready object, never
+recording). `--record` writes `match/c2force/<va>.c2force` (not in `forced.txt`, which is for byte-exact forced rows and
+is checked by c2force_chk.py), `docs/c2force_proofs.json` and the bundle `docs/c2force_proofs/<va>.json`; these never
+enter `docs/equiv_proofs.json` or `verdicts.py --apply-proofs`. The directive file's sha1 and the forced object's build
+hash are in the row.
+
 ## Writing matchable source
 - Calling convention from the epilogue: `ret N` with ECX as `this` = member function (declare a stub class);
   `ret N` without ECX = `__stdcall`; ECX+EDX = `__fastcall`; plain `ret` = `__cdecl`.
