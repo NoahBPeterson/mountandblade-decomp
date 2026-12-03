@@ -1,6 +1,6 @@
 {
-"when": "2026-12-02T13:04:19-06:00",
-"commit": "40e9b0b7",
+"when": "2026-12-03T11:36:42-06:00",
+"commit": "800af36a",
 "sources": [
 "work/sweep_1105",
 "work/sweep_bm4",
@@ -117,7 +117,7 @@
 "pass": 124,
 "proven": 33,
 "proven_o": 3,
-"weak": 154,
+"weak": 155,
 "fail": 0,
 "inputs": 4,
 "harness": 0,
@@ -125,11 +125,11 @@
 "comdatdiff": 6,
 "funclet": 1,
 "notcode": 1,
-"not_run": 4,
+"not_run": 3,
 "pass_sz": 177862,
 "proven_sz": 29750,
 "proven_o_sz": 6124,
-"weak_sz": 306474,
+"weak_sz": 307076,
 "fail_sz": 0,
 "inputs_sz": 6213,
 "harness_sz": 0,
@@ -137,7 +137,7 @@
 "comdatdiff_sz": 480,
 "funclet_sz": 176,
 "notcode_sz": 1,
-"not_run_sz": 1777
+"not_run_sz": 1175
 },
 "rows": {
 "00403c50": {
@@ -304,8 +304,8 @@
 "00419e90": {
 "module": "resource_manager",
 "file": "match/manifests/engine/resource/resource_manager.nonmatching.txt",
-"verdict": null,
-"category": "not_run",
+"verdict": "UNSUPPORTED",
+"category": "weak",
 "size": 602
 },
 "0041a6b0": {
@@ -2659,6 +2659,5 @@
 "category": "weak",
 "size": 1719
 }
-},
-"when_proofs": "2026-12-03T10:22:01-06:00"
+}
 }
