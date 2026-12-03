@@ -149,9 +149,8 @@ def main():
     sym = a.func or marker_symbol(src, va)
     keep = os.path.abspath(a.keep) if a.keep else os.path.join(ROOT, "work", "c2force_derive", "%08x" % va)   # c2force runs in ../vs2005-cpp
     os.makedirs(keep, exist_ok=True)
-    import slice as S
-    sobj, _ = S.compile_obj(src, K.module_flags(src))
-    st0 = K.compare(sobj, sym, va, src)[0] if sobj else "no stock object"
+    sobj = stock_obj(src)
+    st0 = K.compare(sobj, sym, va, src)[0]
     print("%08x %s  stock: %s" % (va, sym, st0))
     if st0 == "MATCH":
         print("stock cl matches: a real match (manifest row), no directives needed")
@@ -192,7 +191,9 @@ def main():
             break
         best = (score(st, out), dst, out, st)
     final = prune(directive_lines(best[1]), best[2]) if os.path.exists(best[1]) else []   # nothing derived: no file
-    print("best: %s with %d directive(s) (%s)" % (show(best[3], best[2]), len(final), best[1]))
+    vs = re.findall(r"^# verdict: .*$", best[2], re.M)      # c2force's own verdict line (it prints it without -v too)
+    print("best: %s with %d directive(s) (%s)%s" % (show(best[3], best[2]), len(final), best[1],
+                                                   "  " + vs[-1] if vs else ""))
     print("\n".join("  " + x for x in final))
     if best[3] == "MATCH" and len(final) < len(directive_lines(best[1])):
         # the refused lines did not contribute: confirm the pruned set alone
@@ -215,10 +216,22 @@ def main():
     return 0 if best[3] == "MATCH" else 1
 
 
+def stock_obj(src):
+    """The stock cl object of src; a failed compile exits with cl's error lines (not a traceback on None; F34)."""
+    import slice as S
+    obj, log = S.compile_obj(src, K.module_flags(src))
+    if not obj or not os.path.exists(obj):
+        err = [x for x in (log or "").splitlines() if "error C" in x or "error D" in x or "fatal error" in x
+               or "No space left" in x]
+        sys.exit("c2force_derive: the stock compile of %s failed:\n%s" % (src, "\n".join(err[-6:]) or (log or "")[-2000:]
+                                                                         or "(no compiler output)"))
+    return obj
+
+
 def marker_symbol(src, va):
     """The decorated name of the function after `// @ 0x<va>` (chk.py's pairing of a compiled object)."""
-    import chk, slice as S
-    obj, _ = S.compile_obj(src, K.module_flags(src))
+    import chk
+    obj = stock_obj(src)
     from cmpobj import parse_coff
     _secs, syms = parse_coff(obj)
     names = chk.marker_syms(src, va, list(syms))

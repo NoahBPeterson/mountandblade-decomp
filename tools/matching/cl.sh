@@ -32,8 +32,14 @@ tmp=$(mktemp "${TMPDIR:-/tmp}/clsh.XXXXXX")
 # the lock files are the same. Without them five lanes' builds ran ~65 cl.exe at once on 10 cores and a full
 # recompile took 47 min instead of a few; a waiting compile costs nothing. lockf -t 0 exits 75 (EX_TEMPFAIL) when
 # the slot is held; cl.exe itself returns 0 or 2.
-slots=${MB_CL_SLOTS:-$(sysctl -n hw.ncpu 2>/dev/null || echo 8)}
+slots=${MB_CL_SLOTS:-$(sysctl -n hw.ncpu 2>/dev/null || nproc 2>/dev/null || echo 8)}
 locks="$root/work/locks"; mkdir -p "$locks"
+# a compile slot: BSD lockf on the Mac; util-linux flock on Linux (RunPod pods have no lockf). Both exit 75 when the
+# slot is busy, which the loop below reads as "try the next slot".
+if command -v lockf >/dev/null 2>&1; then slotlock="lockf -t 0 -k"
+elif command -v flock >/dev/null 2>&1; then slotlock="flock -n -E 75"
+else echo "cl.sh: neither lockf nor flock is installed" >&2; rm -f "$tmp"; exit 2
+fi
 # The Windows laptop's compile server comes FIRST (tools/remote/rcl.py: native cl.exe, 36 slots, 0.3-2 s a compile against
 # several seconds under wine here; a batch of 30 compiles took 3.9 s there and 760 s queued here; docs/remote_worker.md).
 # rcl.py exits 75 when the laptop is busy or unreachable (quick: 1 s connect timeout, then a 30 s "down" marker) and 76
@@ -72,7 +78,7 @@ while :; do
     fi
     i=1
     while [ "$i" -le "$slots" ]; do
-        lockf -t 0 -k "$locks/cl.$i" wine "$tc/bin/cl.exe" "$@" </dev/null >"$tmp" 2>&1
+        $slotlock "$locks/cl.$i" wine "$tc/bin/cl.exe" "$@" </dev/null >"$tmp" 2>&1
         rc=$?
         [ "$rc" -ne 75 ] && break 2
         i=$((i + 1))
