@@ -511,6 +511,7 @@ def plot_history(path):
 TREE_CATS = (("byte-exact", "Byte-exact", "#0072B2"),                    # blue
              ("equivalent", "Equivalent: STRONG pass or proven", "#009E73"),   # bluish green
              ("equivalent_o", "Proven under assumption O (per-object frame model; conditional)", "#9ADBC5"),  # pale green
+             ("c2force", "Equivalent: c2force (forced choices give the original's bytes; match/c2force)", "#5FD3B0"),  # --plot's band
              ("weak", "Weak: some branch never taken", "#E69F00"),        # orange
              ("fail", "FAIL: a mismatch", "#D55E00"),                     # vermillion
              ("inputs", "Untestable: random inputs invalid", "#CC79A7"),  # reddish purple
@@ -590,6 +591,8 @@ def _tree_rows():
             cat = "excluded"
         elif a in exact:
             cat = "byte-exact"
+        elif a in c2forced:              # a subset of equiv (an equivalence FAIL already left it out): its own colour
+            cat = "c2force"
         elif a in equiv:
             cat = "equivalent"
         elif a in equiv_o:
