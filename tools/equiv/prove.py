@@ -126,13 +126,13 @@ def layer_mutant(name, fast, retail, m, lv, hints, timeout, frame_model=False, j
 
 
 def run(src, va, symbol=None, flags=None, level=None, k_mutants=6, frame_slots=True, log=print, timeout=None,
-        layers=LAYERS, hints=None, frame_model=None, judge=None):
+        layers=LAYERS, hints=None, frame_model=None, judge=None, ours_obj=None):
     """timeout: seconds per layer run (None: TIMEOUT per layer). hints: {layer: hints} (a recheck). frame_model: see
     run_funcs. judge: a directory (or file) of external pairing hints (--hints; tools/equiv/judge_hints.py), or the
     hints already loaded"""
     t0 = time.time()
     retail = FN.retail_func(va)
-    ours = FN.our_func(src, va, symbol, flags)
+    ours = FN.our_func(src, va, symbol, flags, obj=ours_obj)
     asm = asm_transcribed(ours.meta["src"], va)
     if asm:
         return {"verdict": "ERROR", "detail": "assembly transcription (%s): write it as C++ first" % asm}
@@ -430,6 +430,9 @@ def main():
     ap.add_argument("--hints", metavar="DIR", help="an external judge's pairing hints (<8-hex va>.json per function, "
                     "tools/equiv/judge_hints.py): candidate register / frame-slot / global pairs the region layer "
                     "tries where its own checks prove them; never trusted")
+    ap.add_argument("--ours-obj", metavar="OBJ", help="prove this ready object as ours (a c2force-forced build; needs "
+                    "--symbol) instead of compiling src with the stock cl; never recorded here: "
+                    "tools/matching/c2force_prove.py records it as tier C2FORCE-PROVEN")
     ap.add_argument("--json", action="store_true")
     ap.add_argument("--objpair", nargs=3, metavar=("OURS_OBJ", "RETAIL_OBJ", "SYMBOL"),
                     help="object-vs-object mode (tools/equiv/objpair.py): ours and the 'original' both from COFF "
@@ -511,10 +514,13 @@ def main():
     if not (a.src and a.va):
         ap.error("src and va are required")
     va = int(a.va, 16)
+    if a.ours_obj and (a.record or not a.symbol):
+        ap.error("--ours-obj needs --symbol and is never recorded here (tools/matching/c2force_prove.py)")
     t = time.time()
     layers = [x.replace("_layer", "") for x in a.layers.split(",") if x]
     res = run(a.src, va, a.symbol, a.flags.split() if a.flags else None, a.level, a.mutants,
-              frame_slots=not a.no_frame_slots, timeout=a.timeout, layers=layers, frame_model=fm, judge=a.hints)
+              frame_slots=not a.no_frame_slots, timeout=a.timeout, layers=layers, frame_model=fm, judge=a.hints,
+              ours_obj=os.path.abspath(a.ours_obj) if a.ours_obj else None)
     tag = "%s %s" % (res["level"], res["layer"]) if res["verdict"] in PROVED else ""
     print("%s  0x%08x  %s  (%.2fs)" % (res["verdict"], va, tag, time.time() - t))
     if res.get("detail"):

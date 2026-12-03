@@ -255,8 +255,13 @@ def ret64(symbol):
     return bool(symbol) and re.search(r"@@(?:Y[A-Z]|[A-Z][A-D][A-Z])_[JK]", symbol) is not None
 
 
-def our_func(src, va, symbol=None, flags=None):
-    obj, flags = compile_src(src, flags)
+def our_func(src, va, symbol=None, flags=None, obj=None):
+    """obj: a ready object of our source (a c2force-forced build, prove.py --ours-obj) used instead of compiling src
+    with the stock cl; flags are then only recorded (default_flags unless given)."""
+    if obj is not None:
+        flags = list(flags) if flags else default_flags(src)
+    else:
+        obj, flags = compile_src(src, flags)
     size = None
     try:
         lo, hi = image().func_extent(va)
