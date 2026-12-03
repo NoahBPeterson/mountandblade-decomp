@@ -27,6 +27,7 @@ LEDGER = os.path.join(ROOT, "docs", "tool_ledger.json")
 _C2S = r"(?:c2scope|c2trace|c2force)[ /]+(?:tools/)?"
 TOOLS = {
     "c2force_derive": [r"c2force_derive|c2force derive"],
+    "c2force-proof": [r"c2force[_-]prove|c2force[- ]proof|C2FORCE-PROVEN"],
     "c2force": [r"\bc2force\b(?![_-])(?!\.py)"],
     "regmap": [r"\bregmap\b|c2regmap|" + _C2S + r"regs\b"],
     "scratch": [r"c2scratch|" + _C2S + r"scratch\b|\bscratch picks?\b"],
