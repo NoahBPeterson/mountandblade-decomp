@@ -105,7 +105,7 @@ def bad_keys(out):
     """(kind, name) of every directive a c2force report refused or did not reach (a PARTLY order is kept)."""
     bad = set()
     for ln in out.splitlines():
-        m = re.match(r"^  (reg|slot|scratch|order) +(\S+)(?: +\S+)?\s+.*?(REFUSED|not reached)", ln)
+        m = re.match(r"^  (reg|slot|scratch|order|corder) +(\S+)(?: +\S+)?\s+.*?(REFUSED|not reached)", ln)
         if m:
             bad.add((m.group(1), m.group(2)))
     return bad
