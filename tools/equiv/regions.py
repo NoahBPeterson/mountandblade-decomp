@@ -827,6 +827,48 @@ class Side:
             a += i.size
         return out
 
+    def entry_regs_at(self):
+        """(frame model, F30) {address: the callee-saved registers (ebx, esi, edi, ebp) that hold the CALLER's value
+        on EVERY path from the entry to the instruction}: a forward must-analysis (meet = intersection) over the CFG,
+        a register is lost at any instruction that writes it (reg_rw; an instruction regs_access cannot describe
+        loses all four); a call keeps them (the ABI: the callee restores what it uses; the whole-function model's
+        trust). Instructions not reachable from the entry are absent."""
+        full = frozenset(("ebx", "esi", "edi", "ebp"))
+        at = {self.base: full}
+        work = [self.base]
+        while work:
+            a = work.pop()
+            i = self.by.get(a)
+            if i is None:
+                continue
+            cur = at[a]
+            rw = reg_rw(i)
+            out = frozenset() if rw is None else cur - (rw[1] | rw[2])
+            for t in self.succ.get(a, []):
+                if t not in self.by:
+                    continue
+                new = out if t not in at else at[t] & out
+                if t not in at or new != at[t]:
+                    at[t] = new
+                    work.append(t)
+        return at
+
+    def mid_saves(self):
+        """(frame model, F30) the addresses of every `push r` (r: ebx, esi, edi, ebp) that saves the CALLER's r, wherever
+        it is: cl pushes a callee-saved register where the register is first needed, not only in the prologue's
+        straight line (`push ebx; push ebp; push eax; call [edx+0x10]` after a few calls; `push edi` in the second
+        block), and pops it in the epilogue. Rule: r is popped somewhere in the function and r holds the caller's
+        value on every path to the push (entry_regs_at), so the word pushed is the caller's saved r. Superset of
+        prologue_saves. Used (a) to take such a push out of the bytes pushed for an indirect call (`_pops`), where
+        the assumption it feeds (assumption C) is CHECKED by check_pops (every ret at depth 0 on both sides), and (b)
+        for the saved words of saved_slots (no C object lives in a save word; the whole-function model's trust that
+        callees do not touch their caller's saved registers)."""
+        popped = {i.op_str for i in self.ins if i.mnemonic == "pop"}
+        at = self.entry_regs_at()
+        return {i.address for i in self.ins
+                if i.mnemonic == "push" and i.op_str in ("ebx", "esi", "edi", "ebp") and i.op_str in popped
+                and i.op_str in at.get(i.address, ())}
+
     def call_pushes(self):
         """(frame model stage 2) {call address: bytes pushed right before it}: walking back from the call through
         its straight-line block, the pushes before it up to the first instruction that writes esp otherwise (or a
@@ -864,31 +906,16 @@ class Side:
         """(frame model stage 2) the frame words where the prologue saves the caller's callee-saved registers:
         walking the straight-line code from the entry (up to the first branch, call or return), a `push r` of ebx,
         esi, edi or ebp that this code has not written yet, and that the function pops back into r somewhere,
-        saves the caller's r in the word E - (dep + 4) (dep: the depth before the push). No C object lives there,
+        saves the caller's r in the word E - (dep + 4) (dep: the depth before the push; F30: a push of the caller's r
+        anywhere in the function counts, not only the prologue's: mid_saves). No C object lives there,
         so a callee given a frame address cannot reach it (the whole-function model's trust: callees do not write
         their caller's saved registers). -> sorted [o] (the word E - o .. E - o + 3)."""
-        from capstone import x86_const as X
-        popped = {i.reg_name(i.operands[0].reg) for i in self.ins if i.mnemonic == "pop" and i.operands and
-                  i.operands[0].type == X.X86_OP_REG}
-        out, written, a = [], set(), self.base
-        while a in self.by:
-            i = self.by[a]
-            if self.kind.get(a) or i.mnemonic.startswith("j"):
-                break
+        out = []
+        for a in sorted(self.mid_saves() | self.prologue_saves()):
             st = prov.get(a)
             dep = st[2] if st else None
-            if dep is None:
-                break
-            ops = i.operands
-            if i.mnemonic == "push" and ops and ops[0].type == X.X86_OP_REG:
-                r = i.reg_name(ops[0].reg)
-                if r in ("ebx", "esi", "edi", "ebp") and r not in written and r in popped:
-                    out.append(dep + 4)
-            rw = reg_rw(i)
-            if rw is None:
-                break
-            written |= rw[1] | rw[2]
-            a = i.address + i.size
+            if dep is not None:
+                out.append(dep + 4)
         return sorted(out)
 
 
@@ -1603,7 +1630,9 @@ def prove(retail, ours, level, hints=None, timeout=1800.0, jobs=None, log=None, 
         PO = O.provenance(_pops(O, D.bij, "ours", _paired_targets(retail, ours, O, job), indirect=True), lea_nop=True)
         # the original's __chkstk through the job's pairing too (its size differs with the frame: the walk diverges
         # at its `mov eax, N` and never pairs the call)
-        PR = R.provenance(_pops(R, D.bij, "retail", facts_=job.get("facts"), indirect=True), lea_nop=True)
+        imp_r = {r: ours.relocs[o][1] for r, o in job.get("bij") or () if r in retail.relocs and o in ours.relocs
+                 and ours.relocs[o][0] == "sym"}
+        PR = R.provenance(_pops(R, D.bij, "retail", facts_=job.get("facts"), indirect=True, imp=imp_r), lea_nop=True)
         why = None if os.environ.get("EQUIV_NO_CHECK_POPS") else (check_pops(R, PR) or check_pops(O, PO))
         if why:
             return res("unknown", "region (frame model): " + why)
@@ -1612,7 +1641,7 @@ def prove(retail, ours, level, hints=None, timeout=1800.0, jobs=None, log=None, 
         # the frame-slot liveness per side, once for the whole function (the worker looks up any call/exit address):
         # "all" or a list of [lo, hi) offset intervals below the entry esp, plus the addresses with a dead frame
         # on their far side (where the correspondence may be relaxed)
-        lr, dr = R.frame_liveness(PR, _pops(R, D.bij, "retail", facts_=job.get("facts"), indirect=True))
+        lr, dr = R.frame_liveness(PR, _pops(R, D.bij, "retail", facts_=job.get("facts"), indirect=True, imp=imp_r))
         lo_, do_ = O.frame_liveness(PO, _pops(O, D.bij, "ours", indirect=True))
         job["frame_r"], job["frame_dead_r"] = _frame_live_job(lr), ["%x" % a for a in sorted(dr)]
         job["frame_o"], job["frame_dead_o"] = _frame_live_job(lo_), ["%x" % a for a in sorted(do_)]
@@ -1907,7 +1936,7 @@ def _paired_targets(retail, ours, O, job):
     return tgt
 
 
-def _pops(side, bij, which, target=None, facts_=None, indirect=False):
+def _pops(side, bij, which, target=None, facts_=None, indirect=False, imp=None):
     """pops(call insn) for Side.provenance: the bytes the callee removes. The original's callee from its own code
     (facts.callee_pop: every reachable `ret N` the same), __chkstk / __alloca_probe from the `mov eax, N` before it
     (negative: it allocates), an indirect call: unknown."""
@@ -1917,7 +1946,7 @@ def _pops(side, bij, which, target=None, facts_=None, indirect=False):
     nxt = {i.address: i for i in side.ins}
     leaders = side.leaders
 
-    saves = side.prologue_saves() if indirect else set()
+    saves = (side.prologue_saves() | side.mid_saves()) if indirect else set()   # F30: mid-function saves too
 
     def pushed_bytes(i):
         """the bytes pushed right before the call i in its straight-line block: the pushes back to the first other
@@ -1949,16 +1978,58 @@ def _pops(side, bij, which, target=None, facts_=None, indirect=False):
             return None
         n = pushed_bytes(i)
         nx = nxt.get(i.address + i.size)
+        if nx is not None and n > 0:
+            # (F30) a cdecl callee through a register or pointer (`call edi; add esp, 8`): the compiler's cleanup right
+            # after the call removes exactly the bytes pushed for it, so the callee pops nothing. Only when the amount
+            # is the pushed bytes (a different amount may be a merged cleanup of an earlier cdecl call: unknown);
+            # recorded as an assumed `ret 0` and verified by check_pops like every assumed cleanup
+            k_ = None
+            if nx.mnemonic == "add" and nx.op_str.startswith("esp, ") and nx.operands[1].type == 2:
+                k_ = nx.operands[1].imm
+            elif nx.mnemonic == "pop" and nx.op_str in ("ecx", "edx"):
+                k_ = 4
+            if k_ == n:
+                side.assumed_pops[i.address] = 0
+                return 0
         if nx is None or (nx.mnemonic == "add" and nx.op_str.startswith("esp,")) or \
                 (nx.mnemonic == "pop" and nx.op_str in ("ecx", "edx")):
             return None
         side.assumed_pops[i.address] = n
         return n
 
+    def import_pop(i):
+        """(F30) `call dword ptr [__imp__Name@N]`: an import through its pointer (an absolute memory operand, no
+        register). The import's decorated name carries the callee's argument bytes (the Windows stdcall decoration, a
+        fact about the DLL function, not a guess about this function's code): it removes N. The name is ours' own
+        symbol (its relocation), or for the original the name of the symbol the walk paired with that pointer
+        address. No `@N`, no register or index in the operand, or no pairing: unknown, as before."""
+        o = i.operands[0] if i.operands else None
+        if o is None or side.kind.get(i.address) != "call" or o.type != 3 or o.mem.base or o.mem.index or \
+                i.size < 6:
+            return None
+        if which == "ours":
+            tok = side.relocs.get(i.address - side.base + i.size - 4)
+            nm = tok[1] if tok and tok[0] == "sym" else None
+        else:
+            # the original's field is named by the job's checked pairing (`imp`: its relocation offset -> the paired
+            # import symbol of ours), else by what the lock-step walk committed
+            nm = (imp or {}).get(i.address - side.base + i.size - 4)
+            if nm is None:
+                k = bij.inv.get(o.mem.disp & 0xffffffff)
+                nm = k[1] if k and k[0] == "sym" else None
+        m = re.fullmatch(r"__imp__[A-Za-z0-9_$?]+@(\d+)", nm or "")
+        if m:
+            side.assumed_pops[i.address] = int(m.group(1))      # assumption C: check_pops verifies it (every ret at 0)
+        return int(m.group(1)) if m else None
+
     def pops(i):
         t = side.call_target(i)
         if t is None and target is not None:
             t = target(i)
+        if indirect:
+            n_ = import_pop(i)
+            if n_ is not None:
+                return n_
         tok = side.relocs.get(i.address - side.base + i.size - 4) if which == "ours" else None
         nm = tok[1] if tok and tok[0] == "sym" else None
         if nm is None and t is not None and which == "retail":
@@ -1981,6 +2052,20 @@ def _pops(side, bij, which, target=None, facts_=None, indirect=False):
             n = facts.callee_pop(t)
             if n is None and indirect:
                 n = thunk_pop(t)
+            if n is None and indirect:
+                # (F30) an import thunk (`jmp dword ptr [__imp__X@N]`, the callee's code is one indirect jump): the
+                # decorated stdcall name of the symbol the pairing gives it carries the argument bytes (the Windows
+                # decoration of the DLL function, `_X@N`): the callee removes N
+                try:
+                    import func as FN_
+                    code_ = bytes(FN_.image().read(t, 6)) if FN_.image().in_text(t) else b""
+                except Exception:
+                    code_ = b""
+                nm2 = nm or (imp or {}).get(i.address - side.base + i.size - 4)
+                m2 = re.fullmatch(r"_[A-Za-z0-9_$]+@(\d+)", nm2 or "")
+                if code_[:2] == b"\xff\x25" and m2:
+                    n = int(m2.group(1))
+                    side.assumed_pops[i.address] = n            # assumption C: check_pops verifies it
             if n is None and indirect:
                 # (frame model) a callee whose own code does not tell (SEH epilogue elsewhere, import): the
                 # compiler's cleanup right after the call (`add esp, k` / `pop ecx`) is a cdecl callee's, it pops 0

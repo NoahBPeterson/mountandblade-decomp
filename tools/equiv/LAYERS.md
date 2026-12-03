@@ -597,6 +597,47 @@ model, the third behind its own flag because it strengthens O:
   with the other version's; a callee that returns a pointer into the frame which is dereferenced; the zero register
   (`xor ebp,ebp` on one side only) is not carried across cuts (a constant relation in pi would do it).
 
+**Lane F30 (2026-12-02; re-sweep of the WEAK rows under stage 3).** Four additions, each a choice among already-proved
+facts or a fact read from the original's own code; none adds an assumption to O, T or I.
+- *Mid-function saves* (regions.py `Side.entry_regs_at`, `Side.mid_saves`; used by `_pops.pushed_bytes` and
+  `Side.saved_slots`). cl pushes a callee-saved register where it is first needed (`push ebx; push ebp; push eax; call
+  [edx+0x10]`, `push edi` in the second block), not only in the prologue's straight line, so the static depth took the
+  save for an argument of the indirect call (assumption C then ran the ret at depth -8: 0x404140). A `push r` (ebx,
+  esi, edi, ebp) counts as a save when r is popped somewhere and r holds the CALLER's value on EVERY path to the push
+  (a forward must-analysis over the CFG: a write to r loses it, a call keeps it: the ABI trust of the whole-function
+  model). Soundness: the push is then the caller's saved r, a word no C object occupies (the argument of `saved_slots`
+  for prologue saves); and assumption C stays CHECKED by check_pops (every ret at depth 0), so a push taken for a save
+  that was an argument shifts a ret off depth 0 and the run is unknown. Tests: test_frame_depth.py `_midsave`
+  (the save is no argument; a write before the push makes it one; the extra argument).
+- *Constructors return `this`* (angr_layer.py `callee_returns_ecx`, `prepare` -> facts `ret_ecx`, `do_call`). A forward
+  must-analysis over the original callee's code (jumps followed, calls kill eax/ecx/edx, any other write to a register
+  removes it, `mov r32, r32` copies membership): when every `ret` is reached with eax equal to the ENTRY ecx
+  (`mov eax, ecx` ... `ret N`, cl's `return this`), eax after a call to it is the ecx the call was made with, instead of
+  a fresh symbol, and ecx is added to the call's reads. Both versions call the same original code (the pairing), so
+  the fact is the same for both. Rejects (unit test): xor eax, a call clobbering eax, ecx overwritten before the copy,
+  one path returning 0, tail calls (indirect or leaving the function), rep strings. Why needed: ours keeps the pointer
+  from `operator new` in edi and uses it after the constructor, the original uses the constructor's eax; the two are
+  equal only through this fact. Tests: test_angr_layer.py `test_callee_returns_ecx_cases`, `test_ctor_return_this_*`
+  (proves only with the fact; a wrong value, a dropped argument and the cleanup mutants are not proved; the mutate.py
+  mutant `mov eax, esi` -> another register is equivalent under the fact, so such a function fails the self-test:
+  that only costs the proof).
+- *Call reads from the callee's code* (angr_layer.py region mode, `prepare` -> `entry_reads`). A direct callee whose
+  name gives no convention (`??2@YAPAXI@Z`, operator new) was assumed to read eax, ecx, edx; now it reads what
+  `facts.retail_entry` finds in its own code (read before written, transitively; unreadable code still gives eax, ecx,
+  edx). Same trust as the lock-step walk's call rule and `facts.same`; the difference stays `guess` (assumed reads: no
+  refutation). Tests: test_regions.py `test_call_reads_*` (proves with a callee that reads only ecx; does not when it
+  reads eax, when its code is unknown, when ecx differs; mutants).
+- *Which equal register a stop pairs* (angr_layer.py `_match_exit`, `_stop_reads`). When ours holds the original's
+  value in two registers (`mov edi, eax`) the stop pair now takes the one the code from the stop reads (looking
+  ahead over straight-line code and unconditional jumps to the first branch), not the same-named register. A choice
+  among registers proved equal: every pair of pi' is as proved as before.
+Audit note (coordinator question on Terrain::init_map 0x4e85d0): both builds run the same x87 sequence; the proof is a
+reordering of integer stores around it (the `mov [eax+8], -1` moved across `fld [eax+4]; fadd [eax]`). The "original
+`0 + x` via fadd, ours an integer copy" of lane P1-C's report describes an older build of ours (it has the fadd now).
+The layer cannot hide such a difference: a region needs the same x87 instruction sequence on both sides, float
+stores are F64toF32 terms. Must-not-prove tests: test_regions.py `test_x87_*` (fadd against an integer copy, a
+float32 spill on one side, a double spill against a float one, a store aliasing the loaded word).
+
 **Stage 1 (implemented, same flag).** F is carried in the cut key (x, y, pi, F) with g = 0 (esp equal at cuts):
 - *F at a stop* (angr_layer `_frame_exit_diffs`): memory at and above E equal at the same addresses; the frame words
   [esp, E) live at the stop on either side (frame_liveness, "all" at a call) are compared at the same address

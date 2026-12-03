@@ -482,3 +482,98 @@ def test_calls_stops_are_the_instructions_after_calls():
     after = {i.address + i.size for i in Rs.ins if i.mnemonic == "call"}
     assert after <= ex and len(after) == 2
     assert RG.fine_stops(Rs, Rs.base, set(), "none") == set()
+
+
+# (F30) a direct callee with no convention in its name: the registers its own code reads (facts.retail_entry, taken
+# in prepare) are the ones a call compares, instead of eax, ecx, edx. Ours sets eax to another value before the call.
+def _entry_pair(eax_o=2, ecx_o="8b4c2404"):
+    a = H("8b4c2404" "b801000000" "e8") + (0x2000 - (RVA + 14)).to_bytes(4, "little", signed=True) + H("c3")
+    b = H(ecx_o) + H("b8") + eax_o.to_bytes(4, "little") + H("e800000000" "c3")
+    return R(a, {10: ("abs", 0x2000)}), O(b, {10: ("sym", "fn_unnamed", 0x14, 0)})
+
+
+def _patch_entry(monkeypatch, regs):
+    import facts
+    monkeypatch.setattr(facts, "retail_entry", lambda va, _stack=frozenset(): frozenset(regs))
+
+
+def test_call_reads_from_callee_code_proved(monkeypatch):
+    _patch_entry(monkeypatch, {"ecx"})
+    assert prove(*_entry_pair())["status"] == "proved"            # eax differs at the call; the callee reads ecx only
+
+
+def test_call_reads_eax_read_by_callee_not_proved(monkeypatch):
+    _patch_entry(monkeypatch, {"eax", "ecx"})
+    assert prove(*_entry_pair())["status"] == "unknown"
+
+
+def test_call_reads_unknown_callee_keeps_all_volatile(monkeypatch):
+    import facts
+    monkeypatch.setattr(facts, "retail_entry", lambda va, _stack=frozenset(): facts._UNKNOWN_ENTRY)
+    assert prove(*_entry_pair())["status"] == "unknown"
+
+
+def test_call_reads_wrong_ecx_not_proved(monkeypatch):
+    _patch_entry(monkeypatch, {"ecx"})
+    assert prove(*_entry_pair(ecx_o="8b4c2408"))["status"] == "unknown"   # the register it does read differs
+
+
+def test_call_reads_mutants_rejected(monkeypatch):
+    _patch_entry(monkeypatch, {"ecx"})
+    a, b = _entry_pair()
+    r = prove(a, b)
+    assert r["status"] == "proved"
+    for desc, m in mutate.mutants(b, 6, seed=1, covered=r["covered"]):
+        if "mov eax" in desc:               # eax is not read by the callee: changing it is an equivalent mutant
+            continue
+        assert prove(a, m)["status"] != "proved", desc
+
+
+# (F30, lane brief: Terrain::init_map 0x4e85d0) x87 code. The region layer lock-steps identical instruction streams and
+# runs angr regions only where the compilers reordered; a region also requires both versions to run the SAME x87
+# instruction sequence on every path pair, and float stores are F64toF32 terms, never the identity. So a proof can
+# neither hide a float32 rounding point (a spill through `fstp/fld dword` on one side only) nor `0 + x` done by fadd
+# against an integer copy (-0 differs); what it can prove is a reordering of integer stores around the same x87 ops.
+X87_HEAD = H("8b4c2404" "8b442408")
+ST4_0 = H("c7400400000000")                                  # mov dword ptr [eax+4], 0
+ST8_M1 = H("c74008ffffffff")                                 # mov dword ptr [eax+8], -1
+FLD4_FADD0_FSTP = H("d94004" "d800" "d919")                  # fld [eax+4]; fadd [eax]; fstp [ecx]
+
+
+def _x87(r, o):
+    return prove(R(X87_HEAD + r + H("c3")), O(X87_HEAD + o + H("c3")))
+
+
+def test_x87_same_sequence_store_reordered_proved():
+    r = _x87(ST4_0 + ST8_M1 + FLD4_FADD0_FSTP, ST4_0 + H("d94004" "d800") + ST8_M1 + H("d919"))
+    assert r["status"] == "proved"
+
+
+def test_x87_store_aliasing_the_load_not_proved():
+    # ours stores -1 over the word the fld reads (eax+4) instead of eax+8
+    bad = H("c74004ffffffff")
+    assert _x87(ST4_0 + ST8_M1 + FLD4_FADD0_FSTP, ST4_0 + bad + FLD4_FADD0_FSTP)["status"] != "proved"
+    # ... or over the fadd's operand
+    bad2 = H("c700ffffffff")
+    assert _x87(ST4_0 + ST8_M1 + FLD4_FADD0_FSTP, ST4_0 + bad2 + H("d94004" "d800") + ST8_M1 + H("d919")
+                )["status"] != "proved"
+
+
+def test_x87_fadd_against_integer_copy_not_proved():
+    # 0 + x by fadd (turns -0 into +0 and rounds) against an integer copy of x
+    r = H("d9ee" "d800" "d919")                              # fldz; fadd dword [eax]; fstp dword [ecx]
+    o = H("8b10" "8911")                                     # mov edx,[eax]; mov [ecx],edx
+    assert _x87(r, o)["status"] != "proved"
+
+
+def test_x87_float32_spill_on_one_side_not_proved():
+    a = H("d900" "d800" "d919")                              # fld [eax]; fadd [eax]; fstp [ecx]  (no spill)
+    b = H("d900" "d919" "d901" "d800" "d919")                # fld [eax]; fstp [ecx]; fld [ecx]; fadd [eax]; fstp [ecx]
+    assert _x87(a, b)["status"] != "proved"
+    assert _x87(b, a)["status"] != "proved"
+
+
+def test_x87_double_spill_vs_float_spill_not_proved():
+    f = H("d900" "d800" "d95004" "d94004" "d919")            # fstp dword [eax+4] ... reload dword
+    d = H("d900" "d800" "dd5004" "dd4004" "d919")            # the same through a qword (no float32 rounding)
+    assert _x87(f, d)["status"] != "proved"
