@@ -36,3 +36,4 @@
 ../src/game/app/winmain_and_menu_screens.cpp  ?make_slider@@YAPAUUiB@@PAUMissionUi@@MMM@Z  004dfd50  /O2 /MT /Gy /TP
 ../src/game/ui/hud/agent_hud.cpp  ?camera_to@Mission@@QAEXPBUmatrix@rgl@@PBM@Z  004fa790  /O2 /MT /Gy /TP
 ../src/game/mission/mission_hud_and_orders.cpp  ?update_marks@MissionBlocker@@QAEXXZ  00529130  /O2 /MT /Gy /TP
+../src/game/input/input_device.cpp  ?decode_utf8@@YAXPBUtstring@@PAH1PBH@Z  00487b00  /O2 /MT /Gy /TP

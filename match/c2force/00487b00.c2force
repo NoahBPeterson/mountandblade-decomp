@@ -1,0 +1,4 @@
+# c2force directives (../vs2005-cpp docs/c2/c2force.md), cl 13.10.3052: ?decode_utf8@@YAXPBUtstring@@PAH1PBH@Z 0x487b00.
+# A build forced with them is never a match (docs/matching.md "c2force-equivalent"); check: tools/matching/c2force_chk.py --filter 00487b00
+# decode_utf8: Color pop order (prio cnt before out_len); stock DIFF 247 bytes
+prio ?decode_utf8@@YAXPBUtstring@@PAH1PBH@Z cnt before:out_len
