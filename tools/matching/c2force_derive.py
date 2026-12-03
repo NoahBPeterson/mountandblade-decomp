@@ -39,7 +39,9 @@ def run(src, sym, va, keep, dfile=None, derive=None, write=None, minimize=False)
     if minimize and write:
         cmd += ["--minimize"]          # c2force minimizes when the forced code is the original's (given lines too)
     # c2force's lines as they come (it flushes per line): with -v echoed live, so a 3..25 minute round shows progress
-    p = subprocess.Popen(cmd + ["--"] + K.cl_args(K.module_flags(src)), cwd=K.VS, env=K.env(), stdout=subprocess.PIPE,
+    env = K.env()
+    env.setdefault("C2FORCE_SLIM", "1")    # c2force drops each trial's c2trace.log/.pdb once read (F34: k* dirs filled a pod disk)
+    p = subprocess.Popen(cmd + ["--"] + K.cl_args(K.module_flags(src)), cwd=K.VS, env=env, stdout=subprocess.PIPE,
                          stderr=subprocess.STDOUT, text=True)
     lines = []
     for ln in p.stdout:
@@ -51,6 +53,9 @@ def run(src, sym, va, keep, dfile=None, derive=None, write=None, minimize=False)
             sys.stderr.flush()
     p.wait(timeout=3600)
     out = "".join(lines)
+    if p.returncode == 28:     # c2force's disk guard (C2_MIN_FREE_GB): not a row verdict; a batch driver stops on exit 28
+        sys.stderr.write("c2force_derive: disk full (c2force exit 28):\n%s" % "".join(x for x in lines if x.startswith("# ERROR")))
+        sys.exit(28)
     if p.returncode in (1, 2) or p.returncode not in (0, 3, 4, 5, 6, 7):     # 1 usage, 2 a failed compile (c2force prints `# ERROR ...`); 3 PAD, 4 NOT_ELIGIBLE, 5 STUCK, 6 TARGET, 7 REVIEW are verdicts the score reads
         err = [x for x in lines if x.startswith("# ERROR") or "error C" in x or "error D" in x]
         sys.exit("c2force_derive: c2force failed (exit %d):\n%s" % (p.returncode, "".join(err[-4:]) or out[-2000:]))
