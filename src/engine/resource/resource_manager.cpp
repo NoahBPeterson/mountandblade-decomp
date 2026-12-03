@@ -385,9 +385,14 @@ resmgr::~resmgr()
     }
     for (std::vector<mesh*>::iterator it = meshes.begin(); it < meshes.end(); ++it)
         (*it)->res = 0;
-    // each block is a `new T[n]` of one resource class; the original deletes it through the base pointer, which MSVC
-    // dispatches to the dynamic type's vector deleting destructor (vtable slot 0, flags 3). Standard C++ deletes an
-    // array only through its own element type, so the block's type id picks it.
+    // each block is a `new T[n]` of one resource class. The original deletes it through the base pointer: under the
+    // MSVC ABI `delete[]` on a class with a virtual destructor calls the dynamic type's vector deleting destructor
+    // (vtable slot 0, flags 3), which knows the real element type and count. Standard C++ leaves that undefined, so
+    // other compilers (the port) delete each block through its own element type, picked by its type id.
+#if defined(_MSC_VER) && !defined(__clang__)
+    for (std::list<named_object*>::iterator it = blocks.begin(); it != blocks.end(); ++it)
+        delete[] *it;
+#else
     for (std::list<named_object*>::iterator it = blocks.begin(); it != blocks.end(); ++it) {
         named_object* b = *it;
         if (b == 0)
@@ -403,6 +408,7 @@ resmgr::~resmgr()
         case 10: delete[] static_cast<effect_set*>(b); break;
         }
     }
+#endif
 }
 
 // ---- the 0xdc-byte bone record ----------------------------------------------------------------------------------------

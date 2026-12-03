@@ -24,3 +24,4 @@
 ../src/game/app/options_dialog_and_module_tables.cpp  ?advance_piece@music_player@@QAEXXZ  004c25e0  /O2 /MT /Gy /TP
 ../src/game/campaign/map_panel.cpp  ?set_label@CampaignScreen@@QAEXH@Z  0051a420  /O2 /MT /Gy /TP
 ../src/game/agent/agent_queries.cpp  ?walk@cell_grid@rgl@@QAEXPBM0PAY01HPAH@Z  00437290  /O2 /MT /Gy /TP
+../src/engine/resource/resource_manager.cpp  ??1resmgr@@QAE@XZ  00419e90  /O2 /MT /Gy /TP

@@ -1,0 +1,4 @@
+# c2force directives (../vs2005-cpp docs/c2/c2force.md), cl 13.10.3052: ??1resmgr@@QAE@XZ 0x419e90.
+# A build forced with them is never a match (docs/matching.md "c2force-equivalent"); check: tools/matching/c2force_chk.py --filter 00419e90
+# c2 inlines ~mesh_list into ~lod_mesh at depth 4 (cost model yes); the original keeps the call (c2inline score 73 vs 74); noinline in mesh.h breaks entity::clear 0x420960, which inlines it
+inline ??1resmgr@@QAE@XZ ??1mesh_list@rgl@@QAE@XZ no
