@@ -261,7 +261,8 @@ def record_verdicts():
     except (OSError, ValueError, KeyError):
         return
     if when in hist:
-        print("verdicts: the treemap uses the sweep at %s" % when)
+        wp = v.get("when_proofs")
+        print("verdicts: the treemap uses the sweep at %s%s" % (when, " plus the proofs applied at %s" % wp if wp and wp > when else ""))
         return
     hist[when] = dict(summ, when=when)
     hist[when].update({c + "_in": icat.get(c, 0) for c, _ in EV_CATS})     # instructions per category (--plot's unit)
