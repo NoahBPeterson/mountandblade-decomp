@@ -1978,6 +1978,19 @@ def _pops(side, bij, which, target=None, facts_=None, indirect=False, imp=None):
             return None
         n = pushed_bytes(i)
         nx = nxt.get(i.address + i.size)
+        if nx is not None and n > 0:
+            # (F30) a cdecl callee through a register or pointer (`call edi; add esp, 8`): the compiler's cleanup right
+            # after the call removes exactly the bytes pushed for it, so the callee pops nothing. Only when the amount
+            # is the pushed bytes (a different amount may be a merged cleanup of an earlier cdecl call: unknown);
+            # recorded as an assumed `ret 0` and verified by check_pops like every assumed cleanup
+            k_ = None
+            if nx.mnemonic == "add" and nx.op_str.startswith("esp, ") and nx.operands[1].type == 2:
+                k_ = nx.operands[1].imm
+            elif nx.mnemonic == "pop" and nx.op_str in ("ecx", "edx"):
+                k_ = 4
+            if k_ == n:
+                side.assumed_pops[i.address] = 0
+                return 0
         if nx is None or (nx.mnemonic == "add" and nx.op_str.startswith("esp,")) or \
                 (nx.mnemonic == "pop" and nx.op_str in ("ecx", "edx")):
             return None

@@ -61,9 +61,27 @@ def test_unbalanced_stack_after_indirect_call_refused():
     assert RG.check_pops(s, P) is not None
 
 
-def test_cdecl_cleanup_after_indirect_call_is_not_assumed():
-    # call [eax+8]; add esp,8: the cleanup after the call is a cdecl callee's: unknown here (no assumption)
+def test_cdecl_cleanup_after_indirect_call_pops_nothing():
+    # call [eax+8]; add esp,8 after two pushes: the cleanup is a cdecl callee's, the callee pops 0 (F30; recorded
+    # as an assumed ret 0 and verified by check_pops: every ret at depth 0)
     c = H("8b0424" "50" "50" "ff5008" "83c408" "c3")
+    s, pops, P = _depths(c)
+    call = [i for i in s.ins if s.kind[i.address] == "call"][0]
+    assert pops(call) == 0 and s.assumed_pops == {call.address: 0}
+    assert RG.check_pops(s, P) is None
+
+
+def test_cdecl_cleanup_of_another_size_is_not_assumed():
+    # two pushes, add esp,4: not this call's own cleanup (a merged cleanup of an earlier call?): unknown, as before
+    c = H("8b0424" "50" "50" "ff5008" "83c404" "c3")
+    s, pops, P = _depths(c)
+    call = [i for i in s.ins if s.kind[i.address] == "call"][0]
+    assert pops(call) is None and not s.assumed_pops
+
+
+def test_cdecl_cleanup_smaller_than_the_pushes_is_not_assumed():
+    # three pushes, add esp,8: the cleanup is not this call's alone: unknown (the depth is lost, nothing is proved)
+    c = H("8b0424" "50" "50" "50" "ff5008" "83c408" "c3")
     s, pops, P = _depths(c)
     call = [i for i in s.ins if s.kind[i.address] == "call"][0]
     assert pops(call) is None and not s.assumed_pops
