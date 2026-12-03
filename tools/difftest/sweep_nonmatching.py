@@ -190,15 +190,43 @@ def cached_obj(src, flags):
 _HARNESS = None
 
 
+def harness_modules(entry="equiv.py"):
+    """The tools/difftest modules a verdict can depend on: entry and every module of this directory it imports,
+    transitively (any `import x` / `from x import ...`, at top level or inside a function). A standalone tool
+    (snap_compact.py, ...) or a test file that equiv.py never imports cannot change a verdict, so it is left out."""
+    import ast
+    here = os.path.dirname(os.path.abspath(__file__))
+    seen, work = set(), [entry]
+    while work:
+        f = work.pop()
+        if f in seen or not os.path.exists(os.path.join(here, f)):
+            continue
+        seen.add(f)
+        try:
+            tree = ast.parse(open(os.path.join(here, f), "rb").read())
+        except SyntaxError:
+            continue
+        for n in ast.walk(tree):
+            names = [a.name for a in n.names] if isinstance(n, ast.Import) else \
+                [n.module] if isinstance(n, ast.ImportFrom) and n.module and not n.level else []
+            for m in names:
+                c = m.split(".")[0] + ".py"
+                if c not in seen and os.path.exists(os.path.join(here, c)):
+                    work.append(c)
+    return sorted(seen)
+
+
 def harness_hash():
-    """Hash of tools/difftest/*.py (the same set equiv.py's own result-cache key hashes): a verdict recorded under an
-    older harness must not be reused, so it is part of every fn_cache key."""
+    """Hash of the harness modules a verdict depends on (harness_modules: equiv.py and what it imports from
+    tools/difftest): a verdict recorded under an older harness must not be reused, so it is part of every fn_cache
+    key. Until 2026-12-03 this hashed every tools/difftest/*.py, so a new standalone tool or test re-marked all rows."""
     global _HARNESS
     if _HARNESS is None:
         import hashlib
         h = hashlib.sha1()
-        for f in sorted(glob.glob(os.path.join(os.path.dirname(os.path.abspath(__file__)), "*.py"))):
-            h.update(open(f, "rb").read())
+        here = os.path.dirname(os.path.abspath(__file__))
+        for f in harness_modules():
+            h.update(open(os.path.join(here, f), "rb").read())
         _HARNESS = h.hexdigest()[:16]
     return _HARNESS
 
