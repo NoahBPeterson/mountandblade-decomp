@@ -1,0 +1,6 @@
+# c2force directives (../vs2005-cpp docs/c2/c2force.md), cl 13.10.3052: ?build_light_frame@world@rgl@@QAEXPAUmatrix@2@PAUvector4@2@@Z 0x470c00.
+# A build forced with them is never a match (docs/matching.md "c2force-equivalent"); check: tools/matching/c2force_chk.py --filter 00470c00
+# three issue swaps (stock DIFF 12 bytes)
+swap ?build_light_frame@world@rgl@@QAEXPAUmatrix@2@PAUvector4@2@@Z 43
+swap ?build_light_frame@world@rgl@@QAEXPAUmatrix@2@PAUvector4@2@@Z 45
+swap ?build_light_frame@world@rgl@@QAEXPAUmatrix@2@PAUvector4@2@@Z 55

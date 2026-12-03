@@ -25,3 +25,14 @@
 ../src/game/campaign/map_panel.cpp  ?set_label@CampaignScreen@@QAEXH@Z  0051a420  /O2 /MT /Gy /TP
 ../src/game/agent/agent_queries.cpp  ?walk@cell_grid@rgl@@QAEXPBM0PAY01HPAH@Z  00437290  /O2 /MT /Gy /TP
 ../src/engine/resource/resource_manager.cpp  ??1resmgr@@QAE@XZ  00419e90  /O2 /MT /Gy /TP
+../src/engine/physics/collision_shapes.cpp  ?transform@face@@UAEXPBUmatrix@rgl@@@Z  00408bd0  /O2 /MT /Gy /TP
+../src/engine/scene/entity_render.cpp  ?extend_box@aabb@rgl@@QAEXPBU12@PBUmatrix@2@@Z  004201b0  /O2 /MT /Gy /TP
+../src/engine/scene/strategic_entity.cpp  ?build_shadow_frame@strategic_entity@rgl@@QAEXPAUmatrix@2@PAUvector4@2@@Z  0042aaf0  /O2 /MT /Gy /TP
+../src/game/agent/agent_queries.cpp  ?camera_params@Agent@@QAEXPAUcapsule@@@Z  00435c10  /O2 /MT /Gy /TP
+../src/game/agent/agent_logic.cpp  ?dust_vertices@@YAXPAUmesh@rgl@@PBUmatrix@2@PBM22PBUvector4@2@@Z  00451710  /O2 /MT /Gy /TP
+../src/game/terrain/poly_mesh.cpp  ?build_light_frame@world@rgl@@QAEXPAUmatrix@2@PAUvector4@2@@Z  00470c00  /O2 /MT /Gy /TP
+../src/game/mission/mesh_vertex_ops.cpp  ?set_color@mesh@rgl@@QAEXUvector4@2@@Z  0047af30  /O2 /MT /Gy /TP
+../src/game/ui/widgets/widget_base.cpp  ?sort_sel@ItemRef@@QAEXH@Z  00489090  /O2 /MT /Gy /TP
+../src/game/app/winmain_and_menu_screens.cpp  ?make_slider@@YAPAUUiB@@PAUMissionUi@@MMM@Z  004dfd50  /O2 /MT /Gy /TP
+../src/game/ui/hud/agent_hud.cpp  ?camera_to@Mission@@QAEXPBUmatrix@rgl@@PBM@Z  004fa790  /O2 /MT /Gy /TP
+../src/game/mission/mission_hud_and_orders.cpp  ?update_marks@MissionBlocker@@QAEXXZ  00529130  /O2 /MT /Gy /TP

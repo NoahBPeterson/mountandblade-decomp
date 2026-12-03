@@ -1,0 +1,8 @@
+# c2force directives (../vs2005-cpp docs/c2/c2force.md), cl 13.10.3052: ?build_shadow_frame@strategic_entity@rgl@@QAEXPAUmatrix@2@PAUvector4@2@@Z 0x42aaf0.
+# A build forced with them is never a match (docs/matching.md "c2force-equivalent"); check: tools/matching/c2force_chk.py --filter 0042aaf0
+# two register picks and four issue swaps (stock DIFF 36 bytes)
+reg ?build_shadow_frame@strategic_entity@rgl@@QAEXPAUmatrix@2@PAUvector4@2@@Z o#2 ecx
+swap ?build_shadow_frame@strategic_entity@rgl@@QAEXPAUmatrix@2@PAUvector4@2@@Z 154
+swap ?build_shadow_frame@strategic_entity@rgl@@QAEXPAUmatrix@2@PAUvector4@2@@Z 157
+swap ?build_shadow_frame@strategic_entity@rgl@@QAEXPAUmatrix@2@PAUvector4@2@@Z 160
+swap ?build_shadow_frame@strategic_entity@rgl@@QAEXPAUmatrix@2@PAUvector4@2@@Z 165

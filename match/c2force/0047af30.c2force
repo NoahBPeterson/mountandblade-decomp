@@ -1,0 +1,4 @@
+# c2force directives (../vs2005-cpp docs/c2/c2force.md), cl 13.10.3052: ?set_color@mesh@rgl@@QAEXUvector4@2@@Z 0x47af30.
+# A build forced with them is never a match (docs/matching.md "c2force-equivalent"); check: tools/matching/c2force_chk.py --filter 0047af30
+# one issue order chain (stock DIFF 392 bytes)
+order ?set_color@mesh@rgl@@QAEXUvector4@2@@Z 19 1 < 2

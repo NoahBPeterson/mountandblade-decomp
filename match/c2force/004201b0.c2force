@@ -1,0 +1,5 @@
+# c2force directives (../vs2005-cpp docs/c2/c2force.md), cl 13.10.3052: ?extend_box@aabb@rgl@@QAEXPBU12@PBUmatrix@2@@Z 0x4201b0.
+# A build forced with them is never a match (docs/matching.md "c2force-equivalent"); check: tools/matching/c2force_chk.py --filter 004201b0
+# issue order of one instruction pair (2 swaps; stock DIFF 8 bytes)
+swap ?extend_box@aabb@rgl@@QAEXPBU12@PBUmatrix@2@@Z 156
+swap ?extend_box@aabb@rgl@@QAEXPBU12@PBUmatrix@2@@Z 157

@@ -1,0 +1,5 @@
+# c2force directives (../vs2005-cpp docs/c2/c2force.md), cl 13.10.3052: ?transform@face@@UAEXPBUmatrix@rgl@@@Z 0x408bd0.
+# A build forced with them is never a match (docs/matching.md "c2force-equivalent"); check: tools/matching/c2force_chk.py --filter 00408bd0
+# issue order of two instruction pairs differs (2 swaps; stock DIFF 311 bytes)
+swap ?transform@face@@UAEXPBUmatrix@rgl@@@Z 188
+swap ?transform@face@@UAEXPBUmatrix@rgl@@@Z 190

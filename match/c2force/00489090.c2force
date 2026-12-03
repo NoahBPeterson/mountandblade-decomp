@@ -1,0 +1,4 @@
+# c2force directives (../vs2005-cpp docs/c2/c2force.md), cl 13.10.3052: ?sort_sel@ItemRef@@QAEXH@Z 0x489090.
+# A build forced with them is never a match (docs/matching.md "c2force-equivalent"); check: tools/matching/c2force_chk.py --filter 00489090
+# eight register picks (stock DIFF 46 bytes)
+reg ?sort_sel@ItemRef@@QAEXH@Z k ebx

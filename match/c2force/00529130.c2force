@@ -1,0 +1,4 @@
+# c2force directives (../vs2005-cpp docs/c2/c2force.md), cl 13.10.3052: ?update_marks@MissionBlocker@@QAEXXZ 0x529130.
+# A build forced with them is never a match (docs/matching.md "c2force-equivalent"); check: tools/matching/c2force_chk.py --filter 00529130
+# one issue order chain (stock DIFF 3 bytes)
+order ?update_marks@MissionBlocker@@QAEXXZ 0 21 < 4
