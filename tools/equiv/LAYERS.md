@@ -730,6 +730,76 @@ rerun (the others are reused from a per-process cache keyed by cut, bijection an
 "joins"}}}` (`cut` absent: `none`, the bundles before fine cuts); a recheck re-walks (deterministic), requires every
 angr region it needs to be named in the hints and runs each under its recorded variant only.
 
+**Lane F33 (2026-12-03; three rules of the region layer).** All three only add work the proof was already entitled to
+do; none adds an assumption to O, T or I beyond the ones named. Tests: test_dse.py, test_alloc.py, test_fold.py.
+- *Rule 1, dead frame stores* (regions.py `Side.dead_frame_stores`, `prove` -> `_prove1`; frame model only, so its
+  proofs are PROVEN-O). A store to the function's OWN frame that nothing reads is taken out (replaced by nops) of the
+  side that has it, and the pair is proved again. Candidates are `mov [esp+d], r|imm` and the non-popping x87 store
+  `fst m32|m64 [esp+d]` at a known stack depth whose bytes all lie below the entry esp (not the return address, not an
+  argument: those are the caller's). It is dead when, under the ptr_safe frame liveness (`frame_use_def(ptr_safe=True)`,
+  the existing backward byte-offset analysis with one refinement), no later read of a byte of it happens before it
+  is overwritten or the function returns on ANY path. Unchanged from the existing analysis (so conservative): every
+  call reads every frame byte (outgoing arguments, an escaped pointer), `rep`/string instructions, indirect jumps,
+  `leave`/`pop [m]`, segment overrides, an esp read at an unknown depth, a size the access range cannot be trusted for
+  (fnsave, fldenv, fbld ...) all make everything live. The refinement: a read through registers that the provenance
+  pass lists as holding no frame address (not computed from esp, not loaded or returned after a frame address
+  escaped), or at an absolute address, is no read of the frame (before it, every non-esp read made everything live, so
+  `mov eax, [esi+0x560c]` after the store kept it alive: update_aim_error 0x43bdb0). An alias read (a register computed
+  from esp, a register loaded after an escape) still makes everything live. For `fst`, additionally no reader of the
+  x87 status word (fnstsw, fnstenv, ...) may follow before a compare (fcom*, fucom*, ftst, fxam) rewrites the condition
+  codes (`fst` leaves C0, C2, C3 undefined and sets C1); calls and returns end that search (no convention passes the
+  condition codes). x87 exceptions are assumed masked and the sticky exception flags unread: the x87 model's existing
+  assumption. Capstone reports the memory operand of every x87 STORE (fst, fstp, fist ...) as a read: the analysis
+  therefore never counts them as kills, which only loses completeness. *Why sound*: removing a store whose value no read
+  can observe leaves every read reading the same value (a read of a byte reads the last store before it on its path; were
+  that store dead it would not be read) and every x87 stack effect (`fst` does not pop) and event unchanged; removing
+  all dead stores at once is the same argument (a dead store is dead whatever else is removed, since removal changes no
+  read). So retail ~ retail' and ours ~ ours', and the region layer proves retail' ~ ours'. The proof's hints carry the
+  taken-out offsets (`"dse": {"r": [offset], "o": [offset]}`); a recheck or a mutant run takes out exactly those the
+  analysis still finds dead (found again by a probe run of the same prelude on the unmodified code; an offset it no
+  longer finds is left in: less is proved, never more). The pair is first tried as it is, and only when that is not
+  proved with the dead stores out, so a proof that needs no rule is never changed. EQUIV_NO_DSE=1 turns the rule off.
+  Tests: dead store only in retail / only in ours proves; read later through esp, through an alias (lea), a byte inside
+  the slot, a callee given the slot's address, an argument-area store, `fst` followed by fnstsw, a popping fstp: not taken
+  out / not proved; an overwritten store is dead; the mutants of a proof are rejected; recorded hints replay and an
+  offset that names a live store is ignored.
+- *Rule 2, allocator results are fresh* (regions.py `Side.alloc_call`, `ALLOCATORS`). A direct call whose original
+  callee address is the symbols file's entry for operator new (`??2@YAPAXI@Z`), new[] (`??_U@YAPAXI@Z`), `_malloc` or
+  `_calloc` returns the address of a block that no other live object overlaps, and the function's stack frame is not heap
+  memory: eax after the call is NOT in the provenance pass's "may hold a frame address" set even after a frame address
+  escaped (before, every call result after an escape was). The registers a callee scratches (ecx, edx) stay in it. The
+  region entry assumption (an address of clean provenance does not point into the frame zone) then holds for the
+  register: a load through it no longer observes the region's frame stores, and a store through it does not clobber the
+  frame (rgl::world::build_faces 0x479980: `mov edx,[ebp]` against `mov [esp+0x6c], ecx` after the original's struct had
+  escaped in an earlier loop round; ebp is the result of operator new). *The brief's own formulation was left out*: "a
+  frame slot whose address was never computed is not aliased by an outside pointer" is unsound for the INTERIOR of an
+  object: a struct whose base address is taken (`lea eax,[esp+0x30]` passed to a callee) has fields that the code
+  accesses by `[esp+0x6c]` and whose address no instruction computes, yet a pointer derived from the base reaches them.
+  The slot of build_faces is exactly that (the struct at esp+0x30 after `add esp,4`). Without object extents only the
+  O-up assumption (slots below the lowest taken address, EQUIV_FRAME_OUP) says anything about such slots. Rows
+  that need it are left unproved. Tests: test_alloc.py (store and load through the allocator's result commute; the same
+  pair with a callee the symbols file does not list as an allocator, a pointer loaded after the escape, another callee's
+  result, a frame address in eax: not proved).
+- *Rule 3, folded helpers* (regions.py `same_function`, `fold_checker`). The many-to-one pairing of the walk already
+  accepted a second callee of ours at an address another one holds when the symbols file puts it there, when its body
+  equals the original's bytes with relocated fields masked, or when it is the same member function and signature of
+  another class. New: when ours' object defines BOTH callees and they are the same function: byte-identical code (the
+  implicit addends of the relocated fields included) with relocated fields at the same offsets, of the same type,
+  whose targets are the same symbol, or, for the target of a call, two functions that are themselves the same
+  (recursively; a pair already being compared is assumed equal, as mutual recursion of identical bodies must be).
+  *Sound*: two such functions have the same instructions and the same effects at every step, so a call to either is the
+  same call; the pairing of the first one with the original's function is the trust every layer places in it. A
+  function ours' object does not define, a different data target, a different relocation type or one differing byte:
+  not folded. *Class of rows*: the 20 F30 rows whose detail says "hint bijection rejected" were all examined
+  (tools: scratchpad diag3.py): NONE is a folded helper. Their two keys at one address are different functions of ours
+  (`push_back` and `mesh::clone`, `render_scene` and `draw`, `update_placement` and `update_editor`, `_Xlen` and
+  operator new ...): the positional proposal paired a call site of ours with a retail site holding the address that the
+  symbols file gives another symbol of ours (the file does not know the first one), or two named globals / a literal
+  constant share one original address (`g_half` and `__real@3f000000`, data never folds), or one global is paired with
+  two bases (`g_bit`, `g_keyboard`). The rule is in and tested but proves none of them; fixing the proposal needs its own
+  change (drop a positional pair that the symbols file contradicts). Note on the existing clause (2) of `fold_checker`
+  (ours' body against the original's bytes): it masks the relocated fields without comparing what they point at.
+
 ## Judge hints (M&B, 2026-11-20; tools/equiv/judge_hints.py)
 
 `prove.py --hints DIR` / `sweep.py --hints DIR` read an external static judge's pairings (vs2005-cpp

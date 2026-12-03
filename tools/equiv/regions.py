@@ -345,6 +345,14 @@ class Side:
         return use, df
 
     # ---------------------------------------------------------------- provenance (for the entry-pointer assumption)
+    def alloc_call(self, i):
+        """(rule F33-2) is the direct call i one to an ALLOCATOR (operator new, new[], malloc, calloc: its address, or the
+        original's address of the callee ours is paired with, is the symbols file's entry for one of ALLOCATORS)? Such
+        a call returns the address of a block no other live object overlaps: the function's own stack frame is not
+        heap memory, so the result is no frame address even after a frame address escaped."""
+        t = self.call_target(i)
+        return t is not None and t in _alloc_addrs()
+
     def provenance(self, pops, lea_nop=False):
         """(see _provenance) in the frame model (lea_nop) two passes: the first, without the stack-argument load rule,
         gives the depths the rule's side condition (_args_clean) needs; the second applies the rule"""
@@ -427,6 +435,8 @@ class Side:
                 pf -= {"eax", "ecx", "edx"}
                 if esc:
                     pf |= {"eax", "ecx", "edx"}
+                    if self.alloc_call(i):
+                        pf.discard("eax")    # (rule F33-2) a fresh heap block: no frame address, whatever escaped
             else:
                 if stores and src_pf:
                     if to_frame:
@@ -512,8 +522,10 @@ class Side:
     # ---------------------------------------------------------------- frame-slot liveness (the frame model)
     FRAME_CAP = 0x1000       # frames deeper than this: give up (everything live)
 
-    def frame_use_def(self, i, prov):
-        """(use, def, all) over FRAME byte-offsets below the ENTRY esp for one instruction. off = dep - disp (dep:
+    def frame_use_def(self, i, prov, ptr_safe=False):
+        """(use, def, all) over FRAME byte-offsets below the ENTRY esp for one instruction. ptr_safe (rule F33-1, the
+        dead-store analysis only): a read through registers that the provenance pass says hold no frame address, or at
+        an absolute address, is no read of the frame (see _ptr_clear); everything else as without it. off = dep - disp (dep:
         bytes esp is below entry esp here). all=True means every frame byte is used (a conservative fallback: an
         escape, an unknown pointer read, an unknown esp depth, an ebp-relative access): then nothing can be proved
         dead. Returns (set, set, bool)."""
@@ -556,8 +568,13 @@ class Side:
                 # may be touched. A read of an unknown frame address makes everything live; a write we cannot
                 # localise, so it kills nothing (it adds no def).
                 if o.access & 1:
+                    if ptr_safe and self._ptr_clear(i, o, st):
+                        continue
                     return set(), set(), True
                 continue
+            if ptr_safe and (o.size not in (1, 2, 4, 8, 10, 16) or m0 in self.ODD_MEM):
+                if o.access & 1:
+                    return set(), set(), True       # a size (or a state block) the use range cannot be trusted for
             # byte k of the access is at esp + disp + k = E - (dep - disp - k): offsets off - k
             off = dep - m.disp
             sz = o.size or 4
@@ -568,7 +585,32 @@ class Side:
                 dfn |= set(rng)                      # a full store kills the slot (read-modify keeps it a use)
         return use, dfn, False
 
-    def frame_liveness(self, prov, pops):
+    # instructions whose memory access is wider than the operand's size says, or implicit (rule F33-1 reads them as
+    # "may read the whole frame")
+    ODD_MEM = frozenset(("frstor", "fldenv", "fxrstor", "fbld", "fnsave", "fsave", "fnstenv", "fstenv", "fxsave",
+                         "xsave", "xrstor", "xlat", "xlatb", "cmpxchg8b", "enter", "leave"))
+    STRING_MEM = ("movs", "cmps", "lods", "scas", "stos", "ins", "outs", "rep")
+
+    def _ptr_clear(self, i, o, st):
+        """(ptr_safe) can the memory operand o of i not be in the function's own frame? Only when it has no segment
+        override and every register of its address (base, index) is neither esp nor a register the provenance state
+        st = (pf, esc, depth, fst) before i lists as possibly holding a frame address or a value of unknown
+        provenance (a register computed from esp, or loaded / returned after a frame address escaped); an absolute
+        address (no register) is in the module image or a global, and the stack is not inside the image. The
+        entry-pointer assumption of the angr layer (an address computed only from the entry state never points into
+        the function's own frame) is what makes a register outside pf a non-frame pointer. Implicit memory operands
+        (string instructions) are never clear."""
+        if st is None or o.mem.segment or i.mnemonic.startswith(self.STRING_MEM) or i.mnemonic in self.ODD_MEM:
+            return False
+        for r in (o.mem.base, o.mem.index):
+            if not r:
+                continue
+            f = FAM.get(i.reg_name(r))
+            if f is None or f == "esp" or f in st[0]:
+                return False
+        return True
+
+    def frame_liveness(self, prov, pops, ptr_safe=False):
         """-> {addr: "all" | frozenset(live frame byte-offsets below entry esp entering addr)}. A sound backward
         dataflow dual to register liveness. "all" = the analysis gave up here (everything live): an escape, an
         unknown pointer/depth/ebp access, or a frame deeper than FRAME_CAP. The frame model compares only the slots
@@ -578,7 +620,7 @@ class Side:
         if maxd > self.FRAME_CAP or maxd < 0:
             return {a: "all" for a in self.by}, set()      # give up: everything live, nothing dead_after
         FULL = frozenset(range(0, maxd + 4))
-        ud = {a: self.frame_use_def(self.by[a], prov) for a in self.by}
+        ud = {a: self.frame_use_def(self.by[a], prov, ptr_safe) for a in self.by}
         pred = {}
         for a, ss in self.succ.items():
             for b in ss:
@@ -616,6 +658,83 @@ class Side:
             if ss and all(live.get(s, "all") == frozenset() for s in ss):
                 dead_after.add(a)
         return live, dead_after
+
+    # ---------------------------------------------------------------- dead frame stores (rule F33-1)
+    X87_STATUS_DEF = ("fcom", "fucom", "ftst", "fxam")
+    X87_STATUS_USE = ("fnstsw", "fstsw", "fnstenv", "fstenv", "fnsave", "fsave")
+
+    def _status_unread(self, a):
+        """no instruction reachable from the successors of a reads the x87 status word (fnstsw, fnstenv, ...) before a
+        compare (fcom*, fucom*, ftst, fxam) rewrites its condition codes; calls and returns end the search (no
+        convention passes the x87 condition codes). A store `fst` leaves C0, C2, C3 undefined and sets C1, so a
+        later reader must not see them."""
+        seen, work = set(), list(self.succ.get(a, []))
+        while work:
+            b = work.pop()
+            if b in seen:
+                continue
+            seen.add(b)
+            j = self.by.get(b)
+            if j is None:
+                return False                  # leaves the decoded code: unknown
+            mn = j.mnemonic
+            if mn.startswith(self.X87_STATUS_DEF):
+                continue
+            if mn.startswith(self.X87_STATUS_USE):
+                return False
+            if self.kind[b] in ("call", "ret", "tail", "trap"):
+                continue
+            work.extend(self.succ.get(b, []))
+        return True
+
+    def dead_frame_stores(self, prov):
+        """(rule F33-1) the addresses of stores to the function's OWN frame that nothing reads: `mov [esp+d], r|imm` and
+        the non-popping x87 store `fst m32|m64 [esp+d]`, at a known stack depth, whose bytes all lie below the entry esp
+        (no return address, no argument) and are dead on every path after the store under the ptr_safe frame
+        liveness: no later read of a byte of them before it is overwritten or the function returns, no call
+        (every frame byte is live at a call: its outgoing arguments, an escaped pointer), no read through an unknown
+        pointer or a register that may hold a frame address, no indirect jump / string instruction; for `fst` also no
+        later read of the x87 status word before a compare. Removing every such store at once leaves each read of
+        the frame reading the value it read before (a read of a byte reads the last store before it on its path; if that
+        store were dead it would not be read), so the function's behaviour is unchanged. -> sorted [address]"""
+        from capstone import x86_const as X
+        live, _dead = self.frame_liveness(prov, None, ptr_safe=True)
+        out = []
+        for a, i in self.by.items():
+            m = i.mnemonic
+            if self.kind[a] != "" or m not in ("mov", "fst") or a not in prov or not i.operands:
+                continue
+            o = i.operands[0]
+            if o.type != X.X86_OP_MEM or o.mem.segment or not o.mem.base or o.mem.index or \
+                    i.reg_name(o.mem.base) != "esp":
+                continue
+            if m == "mov" and not (len(i.operands) == 2 and o.access & 2 and not o.access & 1 and
+                                   i.operands[1].type in (X.X86_OP_REG, X.X86_OP_IMM)):
+                continue
+            if m == "fst" and not (len(i.operands) == 1 and o.size in (4, 8)):
+                continue
+            if self.relocs and any(self.base + r < a + i.size and a < self.base + r + 4 for r in self.relocs):
+                continue                       # carries a relocated field: not a plain frame store
+            dep = prov[a][2]
+            if dep is None or o.size not in (1, 2, 4, 8):
+                continue
+            off = dep - o.mem.disp
+            rng = set(range(off - o.size + 1, off + 1))
+            if min(rng) < 1:
+                continue                       # reaches the return address or the arguments
+            outs, ok = set(), True
+            for b in self.succ.get(a, []):
+                lb = live.get(b)
+                if lb is None or lb == "all":
+                    ok = False
+                    break
+                outs |= lb
+            if not ok or outs & rng:
+                continue
+            if m == "fst" and not self._status_unread(a):
+                continue
+            out.append(a)
+        return sorted(out)
 
     def unwritten_at_calls(self, prov, noesc):
         """(frame model stage 2) {call address: [o]}: the frame words E - o .. E - o + 3 that NO path from the entry
@@ -924,6 +1043,21 @@ class Side:
 # (unrelated). R(x, y, pi) relates exactly those pairs (plus esp, DF, the x87 stack and memory, always).
 PI_REGS = GPR7 + ["flags"]
 PI0 = tuple(PI_REGS)
+
+
+ALLOCATORS = ("??2@YAPAXI@Z", "??_U@YAPAXI@Z", "_malloc", "_calloc")
+_ALLOC = []
+
+
+def _alloc_addrs():
+    """the original's addresses of the allocators (symbols file); empty when it cannot be read"""
+    if not _ALLOC:
+        try:
+            db = AL._symdb()
+            _ALLOC.append(frozenset(a for n in ALLOCATORS for a in db.mangled.get(n, ())))
+        except BaseException:
+            return frozenset()              # not cached: a later call may find the image
+    return _ALLOC[0]
 
 
 def pi_get(pi, r):
@@ -1364,13 +1498,67 @@ def fold_checker(ours, symdb=None, img=None):
                 mask = {o + q for o in rel for q in range(4)}
                 if all(rc[p] == body[p] for p in range(len(body)) if p not in mask):
                     return True
+        other = bij.inv.get(v)
+        if other and other[0] == "sym" and other[2] == 0 and same_function(ours, other[1], nm):
+            return True                     # (rule F33-3) ours' two callees are one function: identical code and targets
         if db is not None:
             mine = member(nm)
-            other = bij.inv.get(v)
             if mine and other and other[0] == "sym" and member(other[1]) == mine:
                 return True
         return False
     return ok
+
+
+def _our_parts(ours, nm):
+    """(rule F33-3) (code, {offset of a relocated field: (type, target symbol name)}) of a function ours' object
+    defines (the bytes include the implicit addends of the relocated fields), else None"""
+    obj = (ours.meta or {}).get("obj")
+    if not obj:
+        return None
+    try:
+        sys.path.insert(0, os.path.join(ROOT, "tools", "difftest"))
+        from coff import Coff
+        c = _COFF.get(obj) or _COFF.setdefault(obj, Coff(obj))
+        sym = c.by_name.get(nm)
+        if sym is None or not sym.defined or not sym.is_func:
+            return None
+        sec, f0, f1 = c.func_extent(sym)
+        code = bytes(sec.data[f0:f1]).rstrip(b"\xcc")           # (the last function of a section keeps its padding)
+        rel = {v - f0: (t, c.syms[si].name) for v, si, t in sec.relocs if f0 <= v < f0 + len(code)}
+        return code, rel
+    except Exception:
+        return None
+
+
+def same_function(ours, a, b, _assumed=None, _depth=0):
+    """(rule F33-3) are the functions a and b, both defined in ours' object, the SAME function: byte-identical code
+    (the implicit addends of relocated fields included) with relocated fields at the same offsets of the same type, whose
+    targets are the same symbol, or, for the target of a call (REL32), two functions that are themselves the same
+    (recursively; a pair already under comparison is assumed equal: mutual recursion of identical bodies)?
+    Two such functions compute the same results and make the same calls, so a caller may call either: the original's
+    linker folded them (/OPT:ICF) or ours' source names one function twice. Anything else, a function that is not
+    defined in the object, a different data target, a differing byte: False."""
+    if a == b:
+        return True
+    assumed = set() if _assumed is None else _assumed
+    key = frozenset((a, b))
+    if key in assumed:
+        return True
+    if _depth > 16:
+        return False
+    pa, pb = _our_parts(ours, a), _our_parts(ours, b)
+    if pa is None or pb is None or pa[0] != pb[0] or set(pa[1]) != set(pb[1]):
+        return False
+    assumed.add(key)
+    for off, (ta, na) in pa[1].items():
+        tb, nb = pb[1][off]
+        if ta != tb:
+            return False
+        if na == nb:
+            continue
+        if ta != 0x14 or not same_function(ours, na, nb, assumed, _depth + 1):
+            return False
+    return True
 
 
 def _our_body(ours, nm):
@@ -1565,8 +1753,60 @@ def _decided(detail):
         not UNDECIDED.search(detail)
 
 
+def _nop_stores(f, offs):
+    """a copy of the Func f with the instructions at the function offsets `offs` replaced by nops"""
+    import dataclasses
+    code = bytearray(f.code)
+    ins = {j.address: j for j in AL.decode(f.code, 0)}
+    for o in offs:
+        code[o:o + ins[o].size] = b"\x90" * ins[o].size
+    return dataclasses.replace(f, code=bytes(code))
+
+
 def prove(retail, ours, level, hints=None, timeout=1800.0, jobs=None, log=None, per_region=None, fast=None,
           frame_model=None, judge=None):
+    """LAYERS.md API: the region mode as a layer of its own ("region" in prove.py). With the frame model, a pair that
+    does not prove is tried once more with the DEAD FRAME STORES of either side taken out (Side.dead_frame_stores,
+    rule F33-1); such a proof's hints carry them ("dse": {"r": [offset], "o": [offset]}) and a recheck or a mutant run
+    given them takes out exactly those that the analysis still finds dead (an offset it no longer finds is simply not
+    taken out: less is proved, never more).
+    """
+    if frame_model is None:
+        frame_model = os.environ.get("EQUIV_FRAME_MODEL") == "1"
+    log = log or (lambda s: None)
+    kw = dict(timeout=timeout, jobs=jobs, log=log, per_region=per_region, frame_model=frame_model, judge=judge)
+    fh = (fast or {}).get("hints") or None
+    want = (hints or fh or {}).get("dse") if (hints or fh) else None
+    if not frame_model or os.environ.get("EQUIV_NO_DSE"):
+        return _prove1(retail, ours, level, hints, fast=fast, **kw)
+    if want is not None:
+        # a recheck / a mutant run of a proof that took dead stores out: find them again (a probe run stops after the
+        # analysis) and take out those the proof took out that are still dead
+        probe = {}
+        _prove1(retail, ours, level, None, fast=None, dse_probe=probe, dse_stop=True, **kw)
+        pr = [a - retail.va for a in probe.get("r", []) if a - retail.va in set(want.get("r", []))]
+        po = [a - retail.va for a in probe.get("o", []) if a - retail.va in set(want.get("o", []))]
+        if not pr and not po:
+            return _prove1(retail, ours, level, hints, fast=fast, **kw)
+        return _prove1(_nop_stores(retail, pr), _nop_stores(ours, po), level, hints, fast=fast,
+                       dse_done={"r": pr, "o": po}, **kw)
+    probe = {}
+    r = _prove1(retail, ours, level, hints, fast=fast, dse_probe=probe, **kw)
+    if r["status"] == "proved" or hints is not None or fh is not None or not (probe.get("r") or probe.get("o")):
+        return r
+    log("region: dead frame stores: retail %s, ours %s: trying again without them" % (
+        ["%x" % a for a in probe.get("r", [])], ["%x" % a for a in probe.get("o", [])]))
+    pr, po = [a - retail.va for a in probe.get("r", [])], [a - retail.va for a in probe.get("o", [])]
+    r2 = _prove1(_nop_stores(retail, pr), _nop_stores(ours, po), level, None, fast=None,
+                 dse_done={"r": pr, "o": po}, **kw)
+    if r2["status"] == "proved":
+        return r2
+    r["detail"] += " | without dead frame stores: " + r2["detail"][:300]
+    return r
+
+
+def _prove1(retail, ours, level, hints=None, timeout=1800.0, jobs=None, log=None, per_region=None, fast=None,
+            frame_model=None, judge=None, dse_probe=None, dse_stop=False, dse_done=None):
     """LAYERS.md API: the region mode as a layer of its own ("region" in prove.py). fast: prove_mutant's mode.
     frame_model (EQUIV_FRAME_MODEL=1, OFF by default): the per-object frame correspondence (LAYERS.md "The
     per-object frame model") — the exit/call memory obligation compares corresponding live frame slots instead of
@@ -1636,6 +1876,12 @@ def prove(retail, ours, level, hints=None, timeout=1800.0, jobs=None, log=None, 
         why = None if os.environ.get("EQUIV_NO_CHECK_POPS") else (check_pops(R, PR) or check_pops(O, PO))
         if why:
             return res("unknown", "region (frame model): " + why)
+        if dse_probe is not None:
+            # (rule F33-1) the dead frame stores of each side, under the same provenance and depths as the regions
+            dse_probe["r"], dse_probe["o"] = R.dead_frame_stores(PR), O.dead_frame_stores(PO)
+            if dse_stop:
+                return res("unknown", "dead-store probe")
+        job["dse"] = dse_done
         job["pops_r"] = {"%x" % a: n for a, n in sorted(R.assumed_pops.items())}
         job["pops_o"] = {"%x" % a: n for a, n in sorted(O.assumed_pops.items())}
         # the frame-slot liveness per side, once for the whole function (the worker looks up any call/exit address):
@@ -1887,6 +2133,8 @@ def _prove_loop(retail, ours, level, hints, timeout, jobs, log, per_region, keep
     hints_out = {"v": 1, "mode": "region", "bij": job["bij"], "folds": job["folds"],
                  "regions": {_hint_key(retail, *k): _region_hint(v)
                              for k, v in sorted(done.items(), key=lambda kv: str(kv[0]))}}
+    if job.get("dse"):
+        hints_out["dse"] = job["dse"]
     if jb is not None and info["judge"]["used"]:
         # a recheck must rebuild the same S: the pi' / F' the hints helped find depend on them (they are checked
         # again there, as here)
