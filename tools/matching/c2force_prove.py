@@ -48,7 +48,9 @@ def force(src, sym, va, dfile, keep):
 def applied_all(out):
     m = re.search(r"^# ((?:\d+ [\w ]+(?:, )?)+)$", out, re.M)
     counts = dict((k, int(n)) for n, k in re.findall(r"(\d+) ([\w ]+?)(?:,|$)", m.group(1))) if m else {}
-    return bool(counts) and all(k == "applied" for k in counts), (m.group(1) if m else "no report")
+    # "partly" (an order chain c2force could only follow as far as the DAG allows) is a legal compile: the scheduler
+    # picked what it could; the report line is recorded in the bundle. refused / not reached never are
+    return bool(counts) and all(k in ("applied", "partly") for k in counts), (m.group(1) if m else "no report")
 
 
 def forced_object(src, sym, va, dfile, keep):
@@ -66,7 +68,7 @@ def forced_object(src, sym, va, dfile, keep):
         ok, what = applied_all(out)
         if not ok:
             sys.exit("not every directive applies after pruning (%s):\n%s" % (what, out[-1500:]))
-    return fobj, bobj, lines, out
+    return fobj, bobj, lines, out, what
 
 
 def stock_is_traced(src, sym, va, bobj):
@@ -105,10 +107,10 @@ def save(doc):
     os.replace(tmp, PROOFS)
 
 
-def record(va, src, sym, lines, res, fobj, why):
+def record(va, src, sym, lines, res, fobj, why, report=""):
     import prove as P, func as FN
     b = dict(res["bundle"])
-    b.update(tier=TIER, c2force=True, directives=lines, c2force_build=K.BUILD)
+    b.update(tier=TIER, c2force=True, directives=lines, c2force_build=K.BUILD, c2force_report=report)
     dpath = K.directives_for(va)
     os.makedirs(K.DIR, exist_ok=True)
     hdr = ["# c2force directives (../vs2005-cpp docs/c2/c2force.md), cl %s: %s 0x%x." % (K.BUILD, sym, va),
@@ -163,8 +165,9 @@ def main():
     sym = a.func or D.marker_symbol(src, va)
     keep = os.path.abspath(a.keep) if a.keep else os.path.join(ROOT, "work", "c2force_prove", "%08x" % va)
     os.makedirs(keep, exist_ok=True)
-    fobj, bobj, lines, out = forced_object(src, sym, va, os.path.abspath(a.directives), keep)
-    print("%08x %s: %d directive(s), all applied; forced object %s" % (va, sym, len(lines), K.compare(fobj, sym, va, src)[0]))
+    fobj, bobj, lines, out, report = forced_object(src, sym, va, os.path.abspath(a.directives), keep)
+    print("%08x %s: %d directive(s), c2force: %s; forced object %s" % (va, sym, len(lines), report,
+                                                                    K.compare(fobj, sym, va, src)[0]))
     traced, sts = stock_is_traced(src, sym, va, bobj)
     print("check 3 (traced unforced == stock compile): %s (stock: %s)" % ("OK" if traced else "FAILED", sts))
     if not traced:
@@ -180,7 +183,7 @@ def main():
     if res.get("detail"):
         print("  " + res["detail"][:800])
     if res["verdict"] in P.PROVED and a.record:
-        record(va, src, sym, lines, res, fobj, a.record)
+        record(va, src, sym, lines, res, fobj, a.record, report)
     return 0 if res["verdict"] in P.PROVED else 1
 
 
