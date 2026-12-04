@@ -720,7 +720,9 @@ void push_back_elem(OpenIt first, OpenIt last, node_gt comp)
 void Event::bind_host()
 {
     face1 = g_game->find_at(&pos.x);
-    z = face1->w[0].z - ((pos.x - face1->w[0].x) * face1->normal.x + (pos.y - face1->w[0].y) * face1->normal.y) / face1->normal.z;
+    float xx = pos.x;   // read once into the FP register before the plane height, as the original does
+    pos.x = xx;
+    z = face1->w[0].z - ((xx - face1->w[0].x) * face1->normal.x + (pos.y - face1->w[0].y) * face1->normal.y) / face1->normal.z;
     born.restamp();
     next_simulation_time = 1.0f;
     f44 = -10000.0f;

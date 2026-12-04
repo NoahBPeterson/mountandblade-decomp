@@ -23,6 +23,7 @@
 ../src/game/party/party_map.cpp  ??$_Uninit_copy@PAUTrackRec@@PAU1@V?$allocator@UTrackRec@@@std@@@std@@YAPAUTrackRec@@PAU1@00AAV?$allocator@UTrackRec@@@0@U_Nonscalar_ptr_iterator_tag@0@@Z  004b2670  /O2 /MT /Gy /TP
 ../src/game/party/party_map.cpp  ?_Ufill@?$vector@Unav_node@@V?$allocator@Unav_node@@@std@@@std@@IAEPAUnav_node@@PAU3@IABU3@@Z  004b26e0  /O2 /MT /Gy /TP
 ../src/game/party/party_map.cpp  ?push_back_elem@@YAXViterator@?$vector@Unav_node@@V?$allocator@Unav_node@@@std@@@std@@0Unode_gt@@@Z  004b2710  /O2 /MT /Gy /TP
+../src/game/party/party_map.cpp  ?bind_host@Event@@QAEXXZ  004b2770  /O2 /MT /Gy /TP
 ../src/game/party/party_map.cpp  ?set_order_pos@Party@@QAEXABUVec2@@@Z  004b2970  /O2 /MT /Gy /TP
 ../src/game/party/party_map.cpp  ?clear_map_flag@Party@@QAEXXZ  004b32f0  /O2 /MT /Gy /TP
 ../src/game/party/party_map.cpp  ??$_Uninit_fill_n@PAUTrackRec@@IU1@V?$allocator@UTrackRec@@@std@@@std@@YAXPAUTrackRec@@IABU1@AAV?$allocator@UTrackRec@@@0@U_Nonscalar_ptr_iterator_tag@0@@Z  004b3350  /O2 /MT /Gy /TP
