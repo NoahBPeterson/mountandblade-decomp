@@ -131,7 +131,8 @@ def orig_listing(va, path):
         os.makedirs(os.path.dirname(path), exist_ok=True)
         data = RA.Original().read(va, func_size(va))
         md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
-        part = "%s.%d.part" % (path, os.getpid())      # per process: parallel derives of one row raced on one .part
+        md.skipdata = True      # disasm() otherwise stops silently at the first undecodable byte (data inside a body)
+        part ="%s.%d.part" % (path, os.getpid())      # per process: parallel derives of one row raced on one .part
         with open(part, "w") as f:
             for i in md.disasm(data, va):
                 f.write("%08x %s %s\n" % (i.address, i.mnemonic, i.op_str))
