@@ -105,7 +105,21 @@ def func_size(va):
         pass
     nxt = min((a for a in _SIZES if a > va and a not in merged), default=None)
     if not merged & set(a for a in _SIZES if va < a < (nxt or va)):
-        return _SIZES[va]                         # not a merged row: Ghidra's size, as before
+        size = _SIZES[va]
+        # Ghidra ends a function after a call it thinks never returns (ExitProcess...): WinMain 0x4d9450 stopped at
+        # 937 of its 1001 bytes, and the derive's listing lost the last 4 calls, a jl and the second ret (c2scope,
+        # 2026-12-04). When the extent ends on a call and code (not int3 padding) follows before the next start, the
+        # listing runs to that start, less padding. (The verdict never used this size: compare_row takes our symbol's.)
+        if nxt and nxt - va > size:
+            import capstone
+            body = bytes(RA.Original().read(va, nxt - va))
+            last = None
+            for i in capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32).disasm(body[:size], va):
+                last = i
+            tail = body[size:].rstrip(b"\xcc")
+            if last is not None and last.mnemonic == "call" and last.address + last.size == va + size and tail:
+                return size + len(tail)
+        return size                               # not a merged row: Ghidra's size, as before
     data = RA.Original().read(va, nxt - va)       # merged row: up to the next real start (chk.py's bounds), less padding
     return len(data.rstrip(b"\xcc")) if isinstance(data, bytes) else len(bytes(data).rstrip(b"\xcc"))
 
