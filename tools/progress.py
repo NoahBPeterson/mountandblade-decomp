@@ -249,8 +249,66 @@ if rows:
 sys.stdout = _report
 
 
+def fold_new_results():
+    """Fold equivalence results written since the last verdicts update into docs/equiv_verdicts.json, so --treemap and
+    --plot never need a manual `verdicts.py --add` (user, 2026-12-04: "a better way to keep the treemap sweep updated
+    than me prodding you"). New = a result dir under work/equiv_results/ that is not yet a source, or a source dir
+    holding a result newer than the file's "when". Older work/sweep_* dirs that are not sources stay out: they were left
+    out on purpose. verdicts.py's own guards (dirs outside the repo, a rebuild losing most rows) still apply."""
+    try:
+        cur = json.load(open(W("docs", "equiv_verdicts.json")))
+        when, srcs = cur["when"], cur.get("sources", [])
+    except (OSError, ValueError, KeyError):
+        return
+    def newest(d):
+        fs = glob.glob(W(d, "*.json"))
+        return max(datetime.datetime.fromtimestamp(os.path.getmtime(f)).astimezone().isoformat(timespec="seconds")
+                   for f in fs) if fs else ""
+    cand = [os.path.relpath(d, ROOT).rstrip("/") for d in sorted(glob.glob(W("work", "equiv_results", "*", "")))]
+    add = [d for d in cand if d not in srcs and newest(d) > when] + [d for d in srcs if os.path.isdir(W(d)) and newest(d) > when]
+    if not add:
+        return
+    print("verdicts: folding in results newer than %s: %s" % (when, ", ".join(add)))
+    p = subprocess.run([sys.executable, W("tools", "difftest", "verdicts.py"), "--add"] + add, cwd=ROOT,
+                       capture_output=True, text=True)
+    if p.returncode:
+        print("verdicts: the update failed, the treemap keeps the old sweep: %s" % (p.stderr or p.stdout).strip()[-300:])
+
+
+def changed_since_verdicts():
+    """VAs (int) of functions whose source lines changed since docs/equiv_verdicts.json was built (its "commit"),
+    committed or not: their recorded verdict describes older code, so they show as "pending" until a re-run of changed
+    rows. A changed line belongs to the function of the nearest `// @ 0x` marker at or above it. Header edits are not
+    traced (a header change that alters a function's code is caught by the next sweep, not here)."""
+    try:
+        base = json.load(open(W("docs", "equiv_verdicts.json")))["commit"]
+    except (OSError, ValueError, KeyError):
+        return set()
+    run = lambda *a: subprocess.run(["git", "-C", ROOT] + list(a), capture_output=True, text=True).stdout
+    out = set()
+    for f in run("diff", "--name-only", base, "--", "src").split():
+        if not f.endswith(".cpp") or not os.path.exists(W(f)):
+            continue
+        hunks = []
+        for m in re.finditer(r"^@@ -\S+ \+(\d+)(?:,(\d+))? @@", run("diff", "-U0", base, "--", f), re.M):
+            s, n = int(m.group(1)), int(m.group(2) or 1)
+            hunks.append((s, s + max(n, 1) - 1))
+        marks = []
+        for i, l in enumerate(open(W(f), errors="replace"), 1):
+            m = re.search(r"//.*@ 0x([0-9a-fA-F]{5,8})\b", l)
+            if m:
+                marks.append((i, int(m.group(1), 16)))
+        for s, e in hunks:
+            for k, (ln, va) in enumerate(marks):
+                nxt = marks[k + 1][0] if k + 1 < len(marks) else 1 << 30
+                if ln <= e and nxt > s:          # the marker's span [ln, next marker) overlaps the hunk
+                    out.add(va)
+    return out
+
+
 def record_verdicts():
     """Make the sweep behind docs/equiv_verdicts.json a point in docs/equiv_history.json (verdicts.py writes it too)."""
+    fold_new_results()
     try:
         hist = json.load(open(W("docs", "equiv_history.json")))
     except (OSError, ValueError):
@@ -520,6 +578,7 @@ TREE_CATS = (("byte-exact", "Byte-exact", "#0072B2"),                    # blue
              ("comdatdiff", "COMDAT differs (symbol-less fragment)", "#000000"),   # black
              ("funclet", "Symbol-less, not COMDAT-checked", "#999999"),
              ("not_run", "Not run: hit the time limit", "#F0E442"),       # yellow
+             ("pending", "Changed since its equivalence check: verdict pending", "#B9A6D8"),   # lilac (progress.py changed_since_verdicts)
              ("notcode", "Not code: the index listed an address the sweep found is not a function", "#D5D3CC"),
              ("excluded", "Byte-exact library code: the real VC7.1 CRT/STL (excluded from the totals)", "#8FB1C8"),
              ("nosource", "No source yet", "#FFFFFF"))
@@ -568,6 +627,9 @@ def _tree_rows():
     after 0x5342a6 are neither game code nor library code (6-byte jmp stubs, no source by design), so they are not
     drawn; `game` is the tier table's denominator and `lib` is the excluded CRT/STL the link takes from VC7.1."""
     files, verd = _files_by_function(), _verdict_data()
+    pending = changed_since_verdicts() - exact
+    if pending:
+        print("verdicts: %d function(s) changed since that sweep show as pending (re-run changed rows to settle them)" % len(pending))
     rows = []
     for a in sorted(set(game)):          # the CRT/STL (`lib`) is not drawn: it is linked from VC7.1, not decompiled
         rel = files.get(a)
@@ -593,6 +655,8 @@ def _tree_rows():
             cat = "byte-exact"
         elif a in c2forced:              # a subset of equiv (an equivalence FAIL already left it out): its own colour
             cat = "c2force"
+        elif a in pending:               # its code changed after its verdict: the old verdict no longer describes it
+            cat = "pending"
         elif a in equiv:
             cat = "equivalent"
         elif a in equiv_o:
