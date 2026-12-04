@@ -260,7 +260,7 @@ void dynamic_entity::resolve()
 void dynamic_entity::integrate(float t)
 {
     resolve();
-    std::vector<Contact>().swap(contacts);
+    contacts.clear();
     if (vel.length() < 0.2f && angvel.length() < 0.2f && grounded)
         asleep = true;
     matrix m = local;
