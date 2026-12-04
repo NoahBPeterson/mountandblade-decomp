@@ -6726,33 +6726,35 @@ void rgl::mesh::transform(mat4 m)
         ta.z = m.u.z * p->a.z + m.f.z * p->a.y + m.s.z * p->a.x + m.o.z;
         p->a = ta;
         p = &(&*points.begin())[i];
-        tb.x = m.u.x * p->b.z + m.f.x * p->b.y + m.s.x * p->b.x + m.o.x;
+        vector4& pb = p->b;
+        tb.x = m.u.x * pb.z + m.f.x * pb.y + m.s.x * pb.x + m.o.x;
         // the original sums y and z as (f*by + u*bz) + s*bx (0x44f44a..0x44f4e8); MSVC reorders a commutative
         // chain written in one expression, so the order is pinned with a running sum
-        float ty = m.f.y * p->b.y;
-        ty = ty + m.u.y * p->b.z;
-        ty = ty + m.s.y * p->b.x;
+        float ty = m.f.y * pb.y;
+        ty = ty + m.u.y * pb.z;
+        ty = ty + m.s.y * pb.x;
         tb.y = ty + m.o.y;
-        float tz = m.f.z * p->b.y;
-        tz = tz + m.u.z * p->b.z;
-        tz = tz + m.s.z * p->b.x;
+        float tz = m.f.z * pb.y;
+        tz = tz + m.u.z * pb.z;
+        tz = tz + m.s.z * pb.x;
         tb.z = tz + m.o.z;
-        p->b = tb;
+        pb = tb;
     }
     for (i = 0; i < vertices.size(); i++) {
         vector4 tb;
         vertex60* v = &(&*vertices.begin())[i];
+        vector4& vn = v->normal;
         // the original sums (s*nx + f*ny) + u*nz (0x44f538..0x44f5a1); pinned with a running sum, see above
-        float nx = m.s.x * v->normal.x;
-        nx = nx + m.f.x * v->normal.y;
-        tb.x = nx + m.u.x * v->normal.z;
-        float ny = m.s.y * v->normal.x;
-        ny = ny + m.f.y * v->normal.y;
-        tb.y = ny + m.u.y * v->normal.z;
-        float nz = m.s.z * v->normal.x;
-        nz = nz + m.f.z * v->normal.y;
-        tb.z = nz + m.u.z * v->normal.z;
-        v->normal = tb;
+        float nx = m.s.x * vn.x;
+        nx = nx + m.f.x * vn.y;
+        tb.x = nx + m.u.x * vn.z;
+        float ny = m.s.y * vn.x;
+        ny = ny + m.f.y * vn.y;
+        tb.y = ny + m.u.y * vn.z;
+        float nz = m.s.z * vn.x;
+        nz = nz + m.f.z * vn.y;
+        tb.z = nz + m.u.z * vn.z;
+        vn = tb;
     }
     slots[0].f28 = 1;
     compute_bounds();
