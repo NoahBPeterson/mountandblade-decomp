@@ -2837,7 +2837,7 @@ bool Agent::any_hostile_near()
         if (o->state == 1) {
             bool friendly = false;
             if (team >= 0 && team < 8 && o->team >= 0 && o->team < 8)
-                friendly = g_mission->teams[team].relation[o->team] == 1;
+                friendly = m->teams[team].relation[o->team] == 1;
             if (!friendly && !(char)is_neutral(o) && o->kind != 1 && o->pool_id != pool_id && o->pool_id != horse) {
                 vector4 d;
                 d.x = o->pos.x - pos.x;
@@ -3406,7 +3406,7 @@ void Agent::on_wield_changed()
                 weapon_flags |= 0x1000;
             } else if (t == itp_type_polearm) {
                 weapon_flags |= 8;
-            } else if (t == itp_type_one_handed_wpn || t == itp_type_two_handed_wpn) {
+            } else if (t == itp_type_one_handed_wpn || (ik->type_flags & 0xff) == itp_type_two_handed_wpn) {
                 weapon_flags |= 2;
             }
         }
