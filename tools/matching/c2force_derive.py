@@ -16,7 +16,7 @@ order / slot line) that makes the forced code worse, and its WARNING lines are e
 --land writes match/c2force/<va>.c2force (header + the final directives) and the match/c2force/forced.txt row, only
 when the forced object is the original's bytes and every directive applied; run c2force_chk.py on it afterwards.
 Compiles run locally (traced 13.10.3052, ../vs2005-cpp or $C2SCOPE), ~1 min per c2force run."""
-import argparse, os, re, subprocess, sys
+import argparse, os, re, shutil, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
@@ -28,7 +28,15 @@ FLOW_ARGS = []        # --flow-cap N / --flow-time SEC, passed to c2force
 
 
 def run(src, sym, va, keep, dfile=None, derive=None, write=None, minimize=False):
-    cmd = ["uv", "run", "tools/c2force.py", "--c2", K.BUILD, src, "--func", sym, "--asm-vs",
+    # A run must never be scored from an earlier run's leftovers: the keep dir (its forced/*.obj) and the written
+    # directive file are cleared first, so a round that writes nothing reads as "no result". (2026-12-04, c2scope: WinMain
+    # 0x4d9450's round 2 wrote no r2.c2force and no k2/forced, and the wrapper scored the Nov 29 object and file, compiled
+    # against older headers, as a MATCH.)
+    if os.path.isdir(keep):
+        shutil.rmtree(keep)
+    if write and os.path.exists(write):
+        os.remove(write)
+    cmd =["uv", "run", "tools/c2force.py", "--c2", K.BUILD, src, "--func", sym, "--asm-vs",
            K.orig_listing(va, os.path.join(ROOT, "work", "c2force_derive", "orig", "%08x.s" % va)), "--keep", keep]
     if dfile:
         cmd += ["--directives", dfile]
