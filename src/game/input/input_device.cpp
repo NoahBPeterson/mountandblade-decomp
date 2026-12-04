@@ -113,6 +113,14 @@ int Slot::is_ready(int i)
     return 0;
 }
 
+// the decay factor never drops below 0.2 (inlined at both uses in Slot::update)
+static inline float decay_clamp(float x)
+{
+    if (0.2f > x)
+        x = 0.2f;
+    return x;
+}
+
 // @ 0x487930
 void Slot::update(float dt)
 {
@@ -122,15 +130,9 @@ void Slot::update(float dt)
         prev[i] = down[i];
     read_keys();
     read_state();
-    float f = 1.0f - dt * 0.14f;
-    float fc = f;
-    if (0.2f > fc)
-        fc = 0.2f;
-    float g = f818 * fc;
+    float g = f818 * decay_clamp(1.0f - dt * 0.14f);
     f818 = g;
-    if (0.2f > f)
-        f = 0.2f;
-    f81c *= f;
+    f81c *= decay_clamp(1.0f - dt * 0.14f);
     if (axis[0] != 0.0f || axis[1] != 0.0f) {
         f818 = g * 0.5f + axis[0];
         f81c = f81c * 0.5f + axis[1];
