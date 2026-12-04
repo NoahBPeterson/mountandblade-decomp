@@ -6619,9 +6619,9 @@ void rgl::mesh::append_skinned(mesh* other, const mat4* m, int bone, unsigned co
     new ((void*)&tint) vector4(rgl::unpack_color(&col));   // constructed in place: the hidden return pointer is &tint
     for (unsigned i = 0; i < vs.size(); i++) {
         const vector4& n = vs[i].pos;
-        vertex60 v = vs[i];
         vector4 t;
         t.x = n.x * m->s.x + (m->f.x * n.y + m->u.x * n.z);
+        vertex60 v = vs[i];
         t.y = m->f.y * n.y + (m->u.y * n.z + n.x * m->s.y);
         t.z = m->f.z * n.y + (m->u.z * n.z + n.x * m->s.z);
         v.pos = t;
@@ -7268,8 +7268,8 @@ void Agent::apply_blood(const float* center, float amount)
         for (int s = 0; s < n; s++) {
             rgl::lod_mesh* L = shapes[s];
             if (L && L->mask && L->ready()) {
-                int cur = L->cur;
                 for (int k = 0; k < L->count; k++) {
+                    int cur = L->cur;
                     std::vector<mesh*>& list = L->lists[k];
                     for (unsigned j = 0; j < list.size(); j++) {
                         mesh** slot = &(&*list.begin())[j];
@@ -7868,8 +7868,8 @@ void Agent::shield_hit(int damage)
                     int mod = it->b.mod;
                     kind = 7;
                     g_mission->add_placed(&kind, &it->item, &mod, (rgl::matrix*)&M, &pool_id);
-                    if (((g_mission_templates[g_mission->mode].flags >> 1) & 1) && old >= 0 &&
-                        g_mission->player_id == pool_id && old < 10 && slot_flag[old]) {
+                    if (((unsigned char)(g_mission_templates[g_mission->mode].flags >> 1) & 1) && old >= 0 &&
+                        pool_id == g_mission->player_id && old < 10 && slot_flag[old]) {
                         ItemRef* s = &pairs[old];
                         if (s->item >= 0 && (g_items[s->item].type_flags & 0xff) == itp_type_shield) {
                             unsigned bits;
