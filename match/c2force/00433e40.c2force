@@ -1,4 +1,4 @@
 # c2force directives (../vs2005-cpp docs/c2/c2force.md), cl 13.10.3052: ?get_carry_pos@ItemKind@@QAEXPAUmatrix@rgl@@PAH1@Z 0x433e40.
 # A build forced with them is never a match (docs/matching.md "c2force-equivalent"); check: tools/matching/c2force_chk.py --filter 00433e40
-# get_carry_pos: pop edi order in the weight-offset tail
-order ?get_carry_pos@ItemKind@@QAEXPAUmatrix@rgl@@PAH1@Z 4 1 < 2 < 19 < 3
+# pop edi issued one slot later in the shared weight-offset tail (one order line)
+order ?get_carry_pos@ItemKind@@QAEXPAUmatrix@rgl@@PAH1@Z 4 2 < 19
