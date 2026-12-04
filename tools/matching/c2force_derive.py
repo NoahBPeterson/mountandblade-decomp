@@ -162,7 +162,12 @@ def main():
         return 0
     cur = os.path.join(keep, "r1.c2force")
     if a.directives:
-        open(cur, "w").write("\n".join(directive_lines(a.directives)) + "\n")
+        # read before writing: --directives may be this dir's own r1.c2force, which open(cur, "w") would empty first
+        # (2026-12-04: Agent::any_hostile_near's derived lines were lost that way and the --land wrote 0 directives)
+        lines = directive_lines(a.directives)
+        if not lines:
+            sys.exit("c2force_derive: %s holds no directive lines" % a.directives)
+        open(cur, "w").write("\n".join(lines) + "\n")
         given = cur.replace(".c2force", ".in.c2force")
         open(given, "w").write(open(cur).read())
         out, st = run(src, sym, va, os.path.join(keep, "k1"), dfile=given, write=cur, minimize=bool(a.land),

@@ -1066,18 +1066,17 @@ int Agent::update_nav_face()
     if (d.y * d.y + (d.z * d.z + d.x * d.x) > 0.001f) {
         nav_pos = pos;
         if (nav_face != -1) {
-            if (g_mission->scene->nav->inside(&nav_face, &pos.x))
-                return nav_face;
-            if (nav_face != -1) {
-                int mode = 2;
-                nav_face = g_mission->scene->locate_near(&pos, &nav_face, &mode);
-                if (nav_face != -1)
-                    return nav_face;
-                nav_face = g_mission->scene->nearest_face(&pos.x);
-                return nav_face;
+            if (!g_mission->scene->nav->inside(&nav_face, &pos.x)) {
+                if (nav_face != -1) {
+                    int mode = 2;
+                    nav_face = g_mission->scene->locate_near(&pos, &nav_face, &mode);
+                    if (nav_face == -1)
+                        nav_face = g_mission->scene->nearest_face(&pos.x);
+                } else
+                    nav_face = g_mission->scene->nearest_face(&pos.x);
             }
-        }
-        nav_face = g_mission->scene->nearest_face(&pos.x);
+        } else
+            nav_face = g_mission->scene->nearest_face(&pos.x);
     }
     return nav_face;
 }
@@ -2844,10 +2843,12 @@ bool Agent::any_hostile_near()
                 d.y = o->pos.y - pos.y;
                 d.z = o->pos.z - pos.z;
                 float len = d.normalize();
-                if (!(300.0f < len) && line_of_sight(i, 0))
-                    return true;
-                m = g_mission;
-                t = &m->agents;
+                if (!(300.0f < len)) {
+                    if (line_of_sight(i, 0))
+                        return true;
+                    m = g_mission;
+                    t = &m->agents;
+                }
             }
         }
         t->next_used(&i);

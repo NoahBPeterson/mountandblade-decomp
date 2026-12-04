@@ -1,0 +1,5 @@
+# c2force directives (../vs2005-cpp docs/c2/c2force.md), cl 13.10.3052: ?any_hostile_near@Agent@@QAE_NXZ 0x443020.
+# A build forced with them is never a match (docs/matching.md "c2force-equivalent"); check: tools/matching/c2force_chk.py --filter 00443020
+# register assignment of i and m (edi/ebx) and the issue order of the loop's first block; the source now matches the original's control flow
+reg ?any_hostile_near@Agent@@QAE_NXZ m ebx
+prio ?any_hostile_near@Agent@@QAE_NXZ i before:m
