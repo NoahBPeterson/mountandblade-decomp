@@ -1,5 +1,5 @@
 # c2force directives (../vs2005-cpp docs/c2/c2force.md), cl 13.10.3052: ?make_slider@@YAPAUUiB@@PAUMissionUi@@MMM@Z 0x4dfd50.
 # A build forced with them is never a match (docs/matching.md "c2force-equivalent"); check: tools/matching/c2force_chk.py --filter 004dfd50
-# two color splits (stock DIFF 16 bytes)
-csplit ?make_slider@@YAPAUUiB@@PAUMissionUi@@MMM@Z _n$149978
-csplit ?make_slider@@YAPAUUiB@@PAUMissionUi@@MMM@Z _n$149989
+# two color splits (stock DIFF 16 bytes) (re-derived 2026-12-04 after the dxframework header change)
+csplit ?make_slider@@YAPAUUiB@@PAUMissionUi@@MMM@Z _n$149948
+csplit ?make_slider@@YAPAUUiB@@PAUMissionUi@@MMM@Z _n$149959
