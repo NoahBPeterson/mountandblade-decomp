@@ -152,21 +152,22 @@ void gui_manager::set_font_mesh(const tstring* text, int arg)
         m1480.res = (skin*)g_resmgr.get_material(name);
     }
     m1480.clear_geometry();
-    if (text->len <= 0) {
+    if (text->len > 0) {
+        float   out[2];
+        vector4 pos;
+        float   scale[2];
+        float   xmax = 0.35f;
+        float   xmin = -0.35f;
+        unsigned color = arg;
+        scale[0] = 0.017f; scale[1] = 0.017f;
+        pos.x = -0.35f; pos.y = 0.0f; pos.z = 0.0f;
+        g_font->layout_text(out, text, &pos, scale, &m1480, &color, &xmin, &xmax, 0x100);
+        m1480.mask = 1;
+        m1220.mask = 1;
+    } else {
         m1480.mask = 0;
         m1220.mask = 0;
-        return;
     }
-    float   out[2];
-    vector4 pos;
-    float   scale[2];
-    float   xmin = -0.35f;
-    float   xmax = 0.35f;
-    pos.x = -0.35f; pos.y = 0.0f; pos.z = 0.0f;
-    scale[0] = 0.017f; scale[1] = 0.017f;
-    g_font->layout_text(out, text, &pos, scale, &m1480, (const unsigned*)&arg, &xmin, &xmax, 0x100);
-    m1480.mask = 1;
-    m1220.mask = 1;
 }
 
 
