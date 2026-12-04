@@ -38,8 +38,7 @@ void RagdollBone::load(TiXmlElement* e)
     }
     socket_dir.normalize();
 
-    TiXmlHandle hh = TiXmlHandle(e).FirstChild("Bodies").FirstChild();
-    TiXmlElement* elem = hh.Element();
+    TiXmlElement* elem = TiXmlHandle(e).FirstChild("Bodies").FirstChild().Element();
     while (elem) {
         bodies.push_back(CapDef());                   // ctor 0x4bc170 / load 0x4bc1f0 (config.cpp)
         bodies[bodies.size() - 1u].load(elem);
