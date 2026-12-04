@@ -461,8 +461,9 @@ void GameData::recruit(int id, int count, Party* dest)
                 if (pick < base) {
                     found = 1;
                     Stack* st = &mp->stacks[mp->find_worth(pick - prev, 0x134)];
-                    int hp = troops[st->troop].level + 10;
-                    if ((troops[st->troop].flags30 & 0x10) != 0)
+                    Troop* tp = &troops[st->troop];
+                    int hp = tp->level + 10;
+                    if ((tp->flags30 & 0x10) != 0)
                         hp += 10;
                     if ((float)(rand() % 0x3dc9) * (float)hp * 6.322312e-05f < 2.0f) {
                         if ((troops[st->troop].flags30 & 0x10) != 0) {
