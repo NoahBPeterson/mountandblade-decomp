@@ -11,3 +11,4 @@
 ../src/game/mission/scene_container_grid.cpp  ?resize@?$vector@UPhysRec@@V?$allocator@UPhysRec@@@std@@@std@@QAEXIUPhysRec@@@Z  0047a980  /O2 /MT /Gy /TP
 ../src/game/mission/scene_container_grid.cpp  ?insert@world@rgl@@QAEXHPBM0@Z  00478a10  /O2 /MT /Gy /TP
 ../src/game/mission/scene_container_grid.cpp  ?build@world@rgl@@QAEXPAUPolyMesh@@@Z  00478c50  /O2 /MT /Gy /TP
+../src/game/mission/scene_container_grid.cpp  ?build_interior@Mission@@QAEXHPAPAUmesh@rgl@@PAH@Z  0047a800  /O2 /MT /Gy /TP

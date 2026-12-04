@@ -706,13 +706,14 @@ void Mission::build_interior(int which, rgl::mesh** out, int* n)
     rgl::entity* e = scene->create_entity(9);
     *n = (int)meshes.size();
     for (int i = 0; i < *n; i++) {
-        rgl::mesh* m = meshes[i]->clone();
+        rgl::mesh* m = out[i] = meshes[i]->clone();
         e->meshes.push_back(m);
-        out[i] = m;
         e->recalc();
     }
-    float radius = 100000.0f;
-    e->set_fbc(&radius);
+    {
+        float radius = 100000.0f;
+        e->set_fbc(&radius);
+    }
 }
 
 // @ 0x47a980
