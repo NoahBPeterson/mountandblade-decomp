@@ -45,6 +45,17 @@ pipeline, the progress counts or the gates' view of our source.
 - `diag`: runtime diagnostics. `rootwatch.cpp` logs the GUI root-widget stack (g_gui's vector) to rootwatch.txt
   whenever it changes (found the dropdown list that never closed).
 
+- `fpscap`: a frame-rate cap drop-down on the launcher's Configure dialog, **opt-in** (`build.py --patches fpscap`).
+  **Changes behaviour on purpose.** Nothing in `src/` is replaced.
+  - `fpscap_launcher.cpp`: the Video tab's max-frame-rate edit box (0x448, 10..999) is hidden and a drop-down list takes
+    its place: 30, 60, 90, 120, 150, 180, 210, 240, Unlimited. It wraps the template-0xc1 dialog procedure through the
+    DialogBoxParamA import slot (as `gfx_launcher.cpp`; the live proc is `GameApp::config_proc` 0x4d0240, byte-exact).
+    The choice goes into `max_framerate` (the same field and rgl_config.txt key): the number, or 1000 for Unlimited
+    (never 0: the original exe would compute 1 / 0). A file value that is not a choice selects the nearest.
+  - `fpscap_unlimited.cpp`: `max_framerate >= 1000` sets `g_app_obj.m_fMinFrameTime = 0` (no wait in
+    `Render3DEnvironment`), from a SetActiveWindow import hook that runs after WinMain (a forced match, so not
+    replaced) set the field and before the first frame.
+
 - `perf`: behaviour-preserving load-time patches (record: `docs/patch_verdicts.json`). All replace byte-exact functions.
   - `stream_read_slots.cpp` replaces `mem_stream::r_int/r_i64/r_byte/r_tstr` (0x417b10/0x417b30/0x417af0/0x417a90): the
     binary reader's scalar read is one inline copy instead of forwarder -> slot -> `rgl::string::read` -> `memcpy`, and
