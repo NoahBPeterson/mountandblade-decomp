@@ -171,10 +171,9 @@ void gui_manager::draw_string(tstring* s, float height, int arg, char wrap)
                 n = n - d * g_ratio_a;
                 line_x = n;
                 widest = n * g_ratio_b;
-                rebuild();
-                return;
+            } else {
+                widest = w;
             }
-            widest = w;
             rebuild();
             return;
         }
