@@ -156,6 +156,27 @@ def main():
                 ended = top.get("type") == "idle"
                 now = time.time()
                 # the last line, not anywhere: a compaction summary quotes the brief's "end with ... WAVE-DONE"
+                err = (top.get("error") or {}).get("type", "") if ended and top.get("outcome") == "failed" else ""
+                if err == "provider.quota":
+                    # the provider refused for credit (G1, 2026-12-03: 18 quota turns were read as "the model
+                    # stopped" and nudged until 6 modules were abandoned): stop the whole wave, keep the sessions
+                    s["usage"] = usage(s["sid"])
+                    save()
+                    print(time.strftime("%H:%M:%S"), "STOP: provider quota/credit refused (%s): %s" %
+                          (k, (top.get("error") or {}).get("message", "")[:160]), flush=True)
+                    for k2, s2 in state.items():
+                        if s2["state"] == "running":
+                            api("POST", "/api/session/%s/interrupt" % s2["sid"], {})
+                    status(state)
+                    sys.exit(3)
+                if err.startswith("provider."):
+                    # a provider-side failure (content filter, invalid request, overload) is not the model ending its
+                    # work: count it, and log it under its own name, so the report can tell it from a real give-up
+                    s.setdefault("provider_errors", {})
+                    s["provider_errors"][err] = s["provider_errors"].get(err, 0) + (1 if s.get("last_err_id") != top.get("id") else 0)
+                    if s.get("last_err_id") != top.get("id"):
+                        print(time.strftime("%H:%M:%S"), "provider error", k, err, flush=True)
+                    s["last_err_id"] = top.get("id")
                 if ended and last is not None and text_of(last).strip().splitlines()[-1:] == [DONE]:
                     s["state"] = "done"
                     s["usage"] = usage(s["sid"])
