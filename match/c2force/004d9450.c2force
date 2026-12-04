@@ -1,4 +1,4 @@
 # c2force directives (../vs2005-cpp docs/c2/c2force.md), cl 13.10.3052: _WinMain@16 0x4d9450.
 # A build forced with them is never a match (docs/matching.md "c2force-equivalent"); check: tools/matching/c2force_chk.py --filter 004d9450
 # WinMain: the argument call hoisted into a local (HANDLE self = GetCurrentProcess()) is the one source change; the five frame colours (_pi2, _proc_mask, _t0, _pi, _sys_mask) sit in other slots than the original's (corder) 
-corder _WinMain@16 _pi2$135317 < _proc_mask$135298 < _t0$135306 < _pi$ < _sys_mask$135299
+corder _WinMain@16 _pi2$135287 < _proc_mask$135268 < _t0$135276 < _pi$ < _sys_mask$135269
