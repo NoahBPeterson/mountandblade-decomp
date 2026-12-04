@@ -1,0 +1,4 @@
+# c2force directives (../vs2005-cpp docs/c2/c2force.md), cl 13.10.3052: ?load_troop@CharSheet@@QAEXXZ 0x5094a0.
+# A build forced with them is never a match (docs/matching.md "c2force-equivalent"); check: tools/matching/c2force_chk.py --filter 005094a0
+# base/index operand order of the address sums (one swap line; c2scope 905a06d)
+swap ?load_troop@CharSheet@@QAEXXZ 103

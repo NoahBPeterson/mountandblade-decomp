@@ -1,0 +1,4 @@
+# c2force directives (../vs2005-cpp docs/c2/c2force.md), cl 13.10.3052: ?attach_party_center@GameData@@QAEHABUVec2@@HH@Z 0x49e9c0.
+# A build forced with them is never a match (docs/matching.md "c2force-equivalent"); check: tools/matching/c2force_chk.py --filter 0049e9c0
+# base/index operand order of the address sums (one swap line; c2scope 905a06d)
+swap ?attach_party_center@GameData@@QAEHABUVec2@@HH@Z 121
