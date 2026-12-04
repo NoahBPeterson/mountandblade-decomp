@@ -1451,11 +1451,14 @@ void Party::plan_order()
             d.x = dir.x;
             d.y = dir.y;
             float ang = ((float)(rand() % 15817) * 6.322312e-05f - 0.5f) * spread * 3.1415927f;
-            rot2(d, ang);
+            float c = cosf(ang);
+            float s = sinf(ang);
+            float rx = c * d.x - s * d.y;
+            d.y = c * d.y + s * d.x;
             float m2 = (float)(rand() % 15817) * 0.00012644623f + 1.0f;
             len = speed_factor() * m2;
             Vec2 w;
-            w.x = d.x * len;
+            w.x = rx * len;
             w.y = d.y * len;
             to.x = w.x + pos.x;
             to.y = w.y + pos.y;
