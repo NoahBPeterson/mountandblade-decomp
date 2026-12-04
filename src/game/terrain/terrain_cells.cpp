@@ -399,6 +399,21 @@ vector4* Terrain::ground_color(vector4* out, const float* pos)
     return out;
 }
 
+// the layer entry for ground type t (t < 0: just the type)
+static inline void fill_layer(TerrainLayer& l, int t)
+{
+    if (t >= 0) {
+        GroundType* gt = &g_ground_types[t];
+        l.type = t;
+        l.mat = gt->mat;
+        l.uv_scale = gt->uv_scale;
+        l.flags = gt->f1c;
+        l.path_bit = -1;
+    } else {
+        l.type = t;
+    }
+}
+
 // @ 0x464f10
 void Terrain::init_layers()
 {
@@ -458,26 +473,8 @@ void Terrain::init_layers()
         break;
     }
     // layer[1] is the "c" entry and layer[2] the "b" one; the tables are filled in that order, as in load_layer
-    if (c >= 0) {
-        GroundType* gt = &g_ground_types[c];
-        layer[1].type = c;
-        layer[1].mat = gt->mat;
-        layer[1].uv_scale = gt->uv_scale;
-        layer[1].flags = gt->f1c;
-        layer[1].path_bit = -1;
-    } else {
-        layer[1].type = c;
-    }
-    if (b >= 0) {
-        GroundType* gt = &g_ground_types[b];
-        layer[2].type = b;
-        layer[2].mat = gt->mat;
-        layer[2].uv_scale = gt->uv_scale;
-        layer[2].flags = gt->f1c;
-        layer[2].path_bit = -1;
-    } else {
-        layer[2].type = b;
-    }
+    fill_layer(layer[1], c);
+    fill_layer(layer[2], b);
     layer[3].type = 8;
     layer[3].mat = g_ground_types[8].mat;
     layer[3].uv_scale = g_ground_types[8].uv_scale;
