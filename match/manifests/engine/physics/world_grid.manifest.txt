@@ -1,5 +1,6 @@
 ../src/engine/physics/world_grid.cpp  ?insert@?$vector@PAUshape_base@@V?$allocator@PAUshape_base@@@std@@@std@@QAE?AViterator@12@V312@ABQAUshape_base@@@Z  00424010  /O2 /MT /Gy /TP
 ../src/engine/physics/world_grid.cpp  ?add_shape@strategic_entity@rgl@@UAEXPAUshape_base@@@Z  00424100  /O2 /MT /Gy /TP
+../src/engine/physics/world_grid.cpp  ?face_normal@@YA?AUvector4@rgl@@PBU12@00@Z  00424650  /O2 /MT /Gy /TP
 ../src/engine/physics/world_grid.cpp  ??0NavCell@@QAE@XZ  004246f0  /O2 /MT /Gy /TP
 ../src/engine/physics/world_grid.cpp  ??Hiterator@?$vector@UNavCell@@V?$allocator@UNavCell@@@std@@@std@@QBE?AV012@H@Z  00424720  /O2 /MT /Gy /TP
 ../src/engine/physics/world_grid.cpp  ?resize@?$vector@UNavVert@@V?$allocator@UNavVert@@@std@@@std@@QAEXIUNavVert@@@Z  00424740  /O2 /MT /Gy /TP

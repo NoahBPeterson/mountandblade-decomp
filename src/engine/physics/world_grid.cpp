@@ -106,10 +106,15 @@ int NavData::add(int n, const vector4* pts)
 // @ 0x424650: unit normal of the triangle (a, b, c); returns the vector4 by value (hidden pointer)
 vector4 face_normal(const vector4* a, const vector4* b, const vector4* c)
 {
-    float bx = b->x - a->x;
-    float by = b->y - a->y;
-    float bz = b->z - a->z;
+    // the locals get their symbol order here (by, d.x, bz): it decides which operand of each product is evaluated first
+    float by = 0;
     vector4 d;
+    d.x = 0;
+    float bz = 0;
+    float bx;
+    bx = b->x - a->x;
+    by = b->y - a->y;
+    bz = b->z - a->z;
     d.x = c->x - a->x;
     d.y = c->y - a->y;
     d.z = c->z - a->z;
