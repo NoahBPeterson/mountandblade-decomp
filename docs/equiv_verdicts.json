@@ -1,6 +1,6 @@
 {
-"when": "2026-12-03T11:36:42-06:00",
-"commit": "800af36a",
+"when": "2026-12-04T12:08:34-06:00",
+"commit": "1183355b",
 "sources": [
 "work/sweep_1105",
 "work/sweep_bm4",
@@ -111,27 +111,28 @@
 "work/sweep_1201_F21",
 "work/sweep_1201_F22",
 "work/equiv_results/2026-12-02-f26",
-"work/equiv_results/f28"
+"work/equiv_results/f28",
+"work/equiv_results/2026-12-04-s1"
 ],
 "summary": {
-"pass": 124,
+"pass": 119,
 "proven": 33,
-"proven_o": 3,
-"weak": 155,
+"proven_o": 1,
+"weak": 153,
 "fail": 0,
-"inputs": 4,
+"inputs": 3,
 "harness": 0,
 "comdat": 18,
 "comdatdiff": 6,
 "funclet": 1,
 "notcode": 1,
 "not_run": 3,
-"pass_sz": 177862,
+"pass_sz": 175143,
 "proven_sz": 29750,
-"proven_o_sz": 6124,
-"weak_sz": 307076,
+"proven_o_sz": 3079,
+"weak_sz": 308776,
 "fail_sz": 0,
-"inputs_sz": 6213,
+"inputs_sz": 5632,
 "harness_sz": 0,
 "comdat_sz": 1462,
 "comdatdiff_sz": 480,
@@ -399,13 +400,6 @@
 "category": "pass",
 "size": 1057
 },
-"00424650": {
-"module": "world_grid",
-"file": "match/manifests/engine/physics/world_grid.nonmatching.txt",
-"verdict": "PASS",
-"category": "pass",
-"size": 154
-},
 "004259a0": {
 "module": "rigid_body",
 "file": "match/manifests/engine/physics/rigid_body.nonmatching.txt",
@@ -496,13 +490,6 @@
 "verdict": "PASS",
 "category": "pass",
 "size": 235
-},
-"0042d5c0": {
-"module": "gui_manager",
-"file": "match/manifests/game/ui/gui_manager.nonmatching.txt",
-"verdict": "PASS",
-"category": "pass",
-"size": 604
 },
 "00432c40": {
 "module": "game_util",
@@ -782,11 +769,10 @@
 "00444370": {
 "module": "agent_logic",
 "file": "match/manifests/game/agent/agent_logic.nonmatching.txt",
-"verdict": "PROVEN-O",
-"category": "proven_o",
+"verdict": "WEAK",
+"category": "weak",
 "size": 2117,
-"tested": "WEAK",
-"proof": "region L1 assuming O,T,I"
+"stale_proof": "stale proof: proof of 2026-12-02 is of an older build of src/game/agent/agent_logic.cpp (build hash differs)"
 },
 "00444c50": {
 "module": "agent_logic",
@@ -879,8 +865,8 @@
 "0044eb00": {
 "module": "agent_logic",
 "file": "match/manifests/game/agent/agent_logic.nonmatching.txt",
-"verdict": "PASS",
-"category": "pass",
+"verdict": "WEAK",
+"category": "weak",
 "size": 1467
 },
 "0044f3c0": {
@@ -1004,13 +990,6 @@
 "verdict": "PASS",
 "category": "pass",
 "size": 335
-},
-"00464f10": {
-"module": "terrain_cells",
-"file": "match/manifests/game/terrain/terrain_cells.nonmatching.txt",
-"verdict": "WEAK",
-"category": "weak",
-"size": 468
 },
 "004650f0": {
 "module": "terrain_cells",
@@ -1202,15 +1181,6 @@
 "category": "pass",
 "size": 1628
 },
-"00479980": {
-"module": "scene_container_grid",
-"file": "match/manifests/game/mission/scene_container_grid.nonmatching.txt",
-"verdict": "PROVEN-O",
-"category": "proven_o",
-"size": 928,
-"tested": "WEAK",
-"proof": "region L1 assuming O,T,I"
-},
 "00479e20": {
 "module": "scene_container_grid",
 "file": "match/manifests/game/mission/scene_container_grid.nonmatching.txt",
@@ -1231,13 +1201,6 @@
 "verdict": "WEAK",
 "category": "weak",
 "size": 914
-},
-"0047a800": {
-"module": "scene_container_grid",
-"file": "match/manifests/game/mission/scene_container_grid.nonmatching.txt",
-"verdict": "WEAK",
-"category": "weak",
-"size": 384
 },
 "0047aa40": {
 "module": "mesh_vertex_ops",
@@ -1362,13 +1325,6 @@
 "category": "pass",
 "size": 529
 },
-"00487930": {
-"module": "input_device",
-"file": "match/manifests/game/input/input_device.nonmatching.txt",
-"verdict": "PASS",
-"category": "pass",
-"size": 457
-},
 "00487b00": {
 "module": "input_device",
 "file": "match/manifests/game/input/input_device.nonmatching.txt",
@@ -1459,8 +1415,8 @@
 "004910a0": {
 "module": "game_data_party_quest",
 "file": "match/manifests/game/campaign/game_data_party_quest.nonmatching.txt",
-"verdict": "WEAK",
-"category": "weak",
+"verdict": "PASS",
+"category": "pass",
 "size": 901
 },
 "004915d0": {
@@ -1529,13 +1485,6 @@
 "size": 306,
 "tested": "WEAK",
 "proof": "angr L1"
-},
-"0049b630": {
-"module": "script_support",
-"file": "match/manifests/game/script/script_support.nonmatching.txt",
-"verdict": "WEAK",
-"category": "weak",
-"size": 238
 },
 "0049b930": {
 "module": "script_support",
@@ -1658,13 +1607,6 @@
 "verdict": "UNSUPPORTED",
 "category": "weak",
 "size": 1910
-},
-"004b2770": {
-"module": "party_map",
-"file": "match/manifests/game/party/party_map.nonmatching.txt",
-"verdict": "PASS",
-"category": "pass",
-"size": 258
 },
 "004b2880": {
 "module": "party_map",
@@ -1854,14 +1796,6 @@
 "size": 2698,
 "stale_proof": "stale proof: proof of 2026-11-20 is of an older build of src/game/config/launcher_config_dialog.cpp (build hash differs)"
 },
-"004d3330": {
-"module": "ragdoll_models",
-"file": "match/manifests/game/data/ragdoll_models.nonmatching.txt",
-"verdict": "UNSUPPORTED",
-"category": "inputs",
-"size": 581,
-"reason": "only 0/800 inputs valid (discards: fault(read)=443, budget=357) [merged from 2 shards]"
-},
 "004d4140": {
 "module": "world_app",
 "file": "match/manifests/game/app/world_app.nonmatching.txt",
@@ -1949,8 +1883,8 @@
 "004e43e0": {
 "module": "progress_bar_and_load_screens",
 "file": "match/manifests/game/ui/screens/progress_bar_and_load_screens.nonmatching.txt",
-"verdict": "PASS",
-"category": "pass",
+"verdict": "WEAK",
+"category": "weak",
 "size": 680
 },
 "004e6050": {
@@ -2637,13 +2571,6 @@
 "verdict": "PASS",
 "category": "pass",
 "size": 1405
-},
-"00532de0": {
-"module": "mission_menu_and_exchange_screens",
-"file": "match/manifests/game/ui/screens/mission_menu_and_exchange_screens.nonmatching.txt",
-"verdict": "WEAK",
-"category": "weak",
-"size": 573
 },
 "00533070": {
 "module": "mission_menu_and_exchange_screens",
