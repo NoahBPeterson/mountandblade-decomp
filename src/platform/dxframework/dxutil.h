@@ -76,10 +76,13 @@ public:
 // Name: CValueList / CReferenceList
 // Desc: Typed views of a CArrayList (the same 0x14 bytes, no extra state): a
 //       list of T values (AL_VALUE) or of T pointers (AL_REFERENCE). Every
-//       call goes through the CArrayList functions at 0x407a70..0x407bc0.
+//       call goes through the CArrayList functions at 0x407a70..0x407bc0. The lists are heap-allocated
+//       as `static_cast<CValueList<T>*>(new CArrayList(AL_VALUE, sizeof(T)))` (d3denumeration.cpp): the original's
+//       new-expression is the base constructor's own call, whose returned this stays in eax; an inlined wrapper
+//       constructor keeps the result in a copy register (a mov edi, eax). The base is public for that cast.
 //-----------------------------------------------------------------------------
 template <class T>
-class CValueList : private CArrayList
+class CValueList : public CArrayList
 {
 public:
     CValueList( void ) : CArrayList( AL_VALUE, sizeof( T ) ) {}
@@ -91,7 +94,7 @@ public:
 };
 
 template <class T>
-class CReferenceList : private CArrayList
+class CReferenceList : public CArrayList
 {
 public:
     CReferenceList( void ) : CArrayList( AL_REFERENCE ) {}

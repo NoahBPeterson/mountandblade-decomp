@@ -467,12 +467,12 @@ HRESULT CD3DEnumeration::EnumerateDeviceCombos( D3DDeviceInfo* pDeviceInfo, CVal
                 pDeviceCombo = new D3DDeviceCombo;
                 if( pDeviceCombo == NULL )
                     return E_OUTOFMEMORY;
-                pDeviceCombo->pDepthStencilFormatList = new CValueList<D3DFORMAT>;
-                pDeviceCombo->pMultiSampleTypeList = new CValueList<D3DMULTISAMPLE_TYPE>;
-                pDeviceCombo->pMultiSampleQualityList = new CValueList<DWORD>;
-                pDeviceCombo->pDSMSConflictList = new CValueList<D3DDSMSConflict>;
-                pDeviceCombo->pVertexProcessingTypeList = new CValueList<VertexProcessingType>;
-                pDeviceCombo->pPresentIntervalList = new CValueList<UINT>;
+                pDeviceCombo->pDepthStencilFormatList = static_cast<CValueList<D3DFORMAT>*>(new CArrayList(AL_VALUE, sizeof(D3DFORMAT)));
+                pDeviceCombo->pMultiSampleTypeList = static_cast<CValueList<D3DMULTISAMPLE_TYPE>*>(new CArrayList(AL_VALUE, sizeof(D3DMULTISAMPLE_TYPE)));
+                pDeviceCombo->pMultiSampleQualityList = static_cast<CValueList<DWORD>*>(new CArrayList(AL_VALUE, sizeof(DWORD)));
+                pDeviceCombo->pDSMSConflictList = static_cast<CValueList<D3DDSMSConflict>*>(new CArrayList(AL_VALUE, sizeof(D3DDSMSConflict)));
+                pDeviceCombo->pVertexProcessingTypeList = static_cast<CValueList<VertexProcessingType>*>(new CArrayList(AL_VALUE, sizeof(VertexProcessingType)));
+                pDeviceCombo->pPresentIntervalList = static_cast<CValueList<UINT>*>(new CArrayList(AL_VALUE, sizeof(UINT)));
                 if( pDeviceCombo->pDepthStencilFormatList == NULL ||
                     pDeviceCombo->pMultiSampleTypeList == NULL ||
                     pDeviceCombo->pMultiSampleQualityList == NULL ||
@@ -538,7 +538,7 @@ HRESULT CD3DEnumeration::EnumerateDevices( D3DAdapterInfo* pAdapterInfo, CValueL
         pDeviceInfo = new D3DDeviceInfo;
         if( pDeviceInfo == NULL )
             return E_OUTOFMEMORY;
-        pDeviceInfo->pDeviceComboList = new CReferenceList<D3DDeviceCombo>;
+        pDeviceInfo->pDeviceComboList = static_cast<CReferenceList<D3DDeviceCombo>*>(new CArrayList(AL_REFERENCE));
         if( pDeviceInfo->pDeviceComboList == NULL )
         {
             delete pDeviceInfo;
@@ -605,11 +605,11 @@ HRESULT CD3DEnumeration::Enumerate()
     if( m_pD3D == NULL )
         return E_FAIL;
 
-    m_pAdapterInfoList = new CReferenceList<D3DAdapterInfo>;
+    m_pAdapterInfoList = static_cast<CReferenceList<D3DAdapterInfo>*>(new CArrayList(AL_REFERENCE));
     if( m_pAdapterInfoList == NULL )
         return E_OUTOFMEMORY;
 
-    m_pAllowedAdapterFormatList = new CValueList<D3DFORMAT>;
+    m_pAllowedAdapterFormatList = static_cast<CValueList<D3DFORMAT>*>(new CArrayList(AL_VALUE, sizeof(D3DFORMAT)));
     if( m_pAllowedAdapterFormatList == NULL )
         return E_OUTOFMEMORY;
     D3DFORMAT fmt;
@@ -634,8 +634,8 @@ HRESULT CD3DEnumeration::Enumerate()
         pAdapterInfo = new D3DAdapterInfo;
         if( pAdapterInfo == NULL )
             return E_OUTOFMEMORY;
-        pAdapterInfo->pDisplayModeList = new CValueList<D3DDISPLAYMODE>;
-        pAdapterInfo->pDeviceInfoList = new CReferenceList<D3DDeviceInfo>;
+        pAdapterInfo->pDisplayModeList = static_cast<CValueList<D3DDISPLAYMODE>*>(new CArrayList(AL_VALUE, sizeof(D3DDISPLAYMODE)));
+        pAdapterInfo->pDeviceInfoList = static_cast<CReferenceList<D3DDeviceInfo>*>(new CArrayList(AL_REFERENCE));
         if( pAdapterInfo->pDisplayModeList == NULL ||
             pAdapterInfo->pDeviceInfoList == NULL )
         {
