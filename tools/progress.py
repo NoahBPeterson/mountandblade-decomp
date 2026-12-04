@@ -319,8 +319,6 @@ def record_verdicts():
     except (OSError, ValueError, KeyError):
         return
     if when in hist:
-        wp = v.get("when_proofs")
-        print("verdicts: the treemap uses the sweep at %s%s" % (when, " plus the proofs applied at %s" % wp if wp and wp > when else ""))
         return
     hist[when] = dict(summ, when=when)
     hist[when].update({c + "_in": icat.get(c, 0) for c, _ in EV_CATS})     # instructions per category (--plot's unit)
@@ -628,8 +626,9 @@ def _tree_rows():
     drawn; `game` is the tier table's denominator and `lib` is the excluded CRT/STL the link takes from VC7.1."""
     files, verd = _files_by_function(), _verdict_data()
     pending = changed_since_verdicts() - exact
-    if pending:
-        print("verdicts: %d function(s) changed since that sweep show as pending (re-run changed rows to settle them)" % len(pending))
+    # an unchanged function's verdict is current whenever it was measured: the only stale ones are the changed ones
+    print("verdicts: current for every unchanged function; %s" % (
+        "%d changed since their check, drawn as pending" % len(pending) if pending else "none changed since its check"))
     rows = []
     for a in sorted(set(game)):          # the CRT/STL (`lib`) is not drawn: it is linked from VC7.1, not decompiled
         rel = files.get(a)
