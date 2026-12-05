@@ -1495,7 +1495,7 @@ void Camera::render(rgl::scene* a, float* pos, float* c, float* d)
     m.o = v;
     f->m = m;
     f->build_planes();
-    memcpy(&scene.fr, f, sizeof(rgl::frustum));
+    scene.fr = *f;
     *pos = *pos + 1.0f;
     ContainerBase::render(&scene, pos, c, d);
 }

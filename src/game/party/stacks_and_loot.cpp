@@ -702,12 +702,12 @@ void* widget_mgr::set_mesh_matrix(int idx, const void* src)
     rgl::matrix m;
     rgl::identity_pos(&m);
     memcpy(&m, src, sizeof(rgl::mat3));
-    if (widgets[idx]->tracks[0]) memcpy(&widgets[idx]->tracks[0]->local_frame, &m, sizeof(rgl::matrix));
-    if (widgets[idx]->tracks[2]) memcpy(&widgets[idx]->tracks[2]->local_frame, &m, sizeof(rgl::matrix));
-    if (widgets[idx]->tracks[1]) memcpy(&widgets[idx]->tracks[1]->local_frame, &m, sizeof(rgl::matrix));
-    if (widgets[idx]->tracks[3]) memcpy(&widgets[idx]->tracks[3]->local_frame, &m, sizeof(rgl::matrix));
+    if (widgets[idx]->tracks[0]) widgets[idx]->tracks[0]->local_frame = m;
+    if (widgets[idx]->tracks[2]) widgets[idx]->tracks[2]->local_frame = m;
+    if (widgets[idx]->tracks[1]) widgets[idx]->tracks[1]->local_frame = m;
+    if (widgets[idx]->tracks[3]) widgets[idx]->tracks[3]->local_frame = m;
     void* slot = &widgets[idx];
-    if (widgets[idx]->tracks[4]) memcpy(&widgets[idx]->tracks[4]->local_frame, &m, sizeof(rgl::matrix));
+    if (widgets[idx]->tracks[4]) widgets[idx]->tracks[4]->local_frame = m;
     return slot;
 }
 

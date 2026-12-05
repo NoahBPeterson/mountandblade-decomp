@@ -161,7 +161,7 @@ void CampaignScreen::init_screen()
 
     f30 = new MapWidget;
     f30->world = g_script.level;
-    memcpy(&f30->scene3d.fr, &cam, sizeof(rgl::frustum));
+    f30->scene3d.fr = cam;
     f30->move_a(V2(0.0f, 0.04f));
     f30->set_xy(V2(1.0f, 0.71f));
     ((kids_vec2&)overlay->kids).push((MissionUi*)f30);            // inlined in the original (0x4ec9b9): store or _Insert_n 0x4927d0

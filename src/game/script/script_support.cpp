@@ -385,7 +385,7 @@ void Mission::check_slot(int id, unsigned bits)
         int eax_, ebx_;
 
         // the unit's mark record (::Mission::recs, mission.h MarkRec): its current frame m from the copy m1, both counts cleared
-        memcpy(&recs[r->id].m, &recs[r->id].m1, sizeof(rgl::matrix));
+        recs[r->id].m = recs[r->id].m1;
         recs[r->id].cnt2 = 0;                           // r->id is re-read: the stores may alias it
         recs[r->id].cnt = 0;
         add_amount(id, bits);
