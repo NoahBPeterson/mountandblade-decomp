@@ -373,7 +373,7 @@ static inline tstring* display_name(Troop* rec)
     tstring* nm = g_strtable.find(&rec->key);
     if (nm)
         return nm;
-    return (tstring*)rec;
+    return &rec->name;
 }
 
 // a hero's hit points at full health: the level term of the (clamped) strength nibble
@@ -949,7 +949,7 @@ void PartyScreen::setup_skills()
         Troop* r = rec_of(members->stacks[mi].troop);      // the hero test reads the record (0x505edd)
         if ((r->flags & 0x10) == 0)
             continue;
-        tstring* nm = (tstring*)r;
+        tstring* nm = &r->name;
         tstring* tr = g_strtable.find(&r->key);
         if (tr)
             nm = tr;                  // 0x505f14: the record itself (esi), not its key
@@ -1245,11 +1245,11 @@ void PartyScreen::refresh_selection()
                 upgrade1->set_color(colour);
             }
         }
-        if (*(unsigned*)&rec->upgrade_troop[1] != 0) {
+        if ((unsigned)rec->upgrade_troop[1] != 0) {
             shown2 = true;
             {
                 tstring k("ui_upgrade_to_value");
-                sprintf(name_buf, g_strtable.lookup(k)->c_str(), g_game->chars[*(unsigned*)&rec->upgrade_troop[1]].display_name()->c_str());
+                sprintf(name_buf, g_strtable.lookup(k)->c_str(), g_game->chars[(unsigned)rec->upgrade_troop[1]].display_name()->c_str());
             }
             { tstring t(name_buf); STX(upgrade2, t); }
             {
@@ -1267,7 +1267,7 @@ void PartyScreen::refresh_selection()
         if (shown2) {
             upgrade2->show();
             upgrade2->flag2_set();
-            if (ready != 0 && PARTIES->get(p2)->find_or_add(*(unsigned*)&rec->upgrade_troop[1], 0, 0) != -1)
+            if (ready != 0 && PARTIES->get(p2)->find_or_add((unsigned)rec->upgrade_troop[1], 0, 0) != -1)
                 room2 = true;
         }
     }
@@ -1288,7 +1288,7 @@ void PartyScreen::refresh_selection()
             {
                 tstring k("ui_notification_no_slot_for_upgrade");
                 sprintf(name_buf, g_strtable.lookup(k)->c_str(),
-                        g_game->chars[*(unsigned*)&rec->upgrade_troop[1]].display_name()->c_str());
+                        g_game->chars[(unsigned)rec->upgrade_troop[1]].display_name()->c_str());
             }
             { tstring t(name_buf); STX(upgrade2, t); }
             {
@@ -1329,7 +1329,7 @@ void PartyScreen::refresh_selection()
 static inline tstring* troop_name(Troop* t)
 {
     tstring* n = g_strtable.find(&t->key);
-    return n ? n : (tstring*)t;
+    return n ? n : &t->name;
 }
 
 // @ 0x507310

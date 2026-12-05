@@ -143,7 +143,7 @@ void Rec1208::init_screen()
     window = new MapWidget;
     window->world = g_mission->scene;
     rgl::frustum* cam = &fr;
-    memcpy(&window->scene3d.fr, cam, 0x120);
+    memcpy(&window->scene3d.fr, cam, sizeof(rgl::frustum));
     window->move_a(V2(0.008f, 0.29f));
     V2 sz(0.289f, 0.453f);
     window->set_xy(sz);

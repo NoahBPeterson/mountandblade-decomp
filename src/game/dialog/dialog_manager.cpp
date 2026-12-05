@@ -98,7 +98,7 @@ tstring ScriptState::expand_token(const tstring& tok_)
         Troop* p = &g_game->chars[g_game->player];
         tstring* t = g_strtable.find(&p->key);
         if (!t)
-            t = (tstring*)p;
+            t = &p->name;
         mb_snprintf(buf, 0x10000, "%s", t->c_str());
     } else {
         int slash = -1;

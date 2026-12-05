@@ -134,7 +134,7 @@ void Mission::light_entities(mesh** list, int count)
             vector4 o(0.0f, 0.0f, 0.0f);
             mat3 ident;
             matrix frame;
-            memcpy(&frame, identity3(&ident), 0x30);
+            memcpy(&frame, identity3(&ident), sizeof(rgl::mat3));
             frame.o = o;
             ((rgl::world*)scene)->light_mesh(e, &frame, 1);
         }

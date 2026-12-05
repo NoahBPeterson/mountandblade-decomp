@@ -635,12 +635,12 @@ void GameData::weekly_report(bool)
             if ((troops[ids[j]].flags30 & 0x10) != 0) {   // the first use as an expression: the original builds tr with lea (SubsumePseudos would otherwise fold the add into it)
                 tstring* name = g_strtable.find(&tr->key);
                 if (name == 0)
-                    name = (tstring*)tr;
+                    name = &tr->name;
                 body.append(*name);
             } else {
                 tstring* name = g_strtable.find(&tr->key);
                 if (name == 0)
-                    name = (tstring*)tr;
+                    name = &tr->name;
                 char buf[4096];
                 sprintf(buf, "%d %s ", counts[j], name->c_str());
                 tstring part(buf);

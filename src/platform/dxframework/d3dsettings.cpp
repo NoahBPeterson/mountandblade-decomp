@@ -314,7 +314,7 @@ void CD3DSettingsDialog::WindowedFullscreenChanged( void )
 
         // Update adapter format combo box
         ComboBoxClear( IDC_ADAPTERFORMAT_COMBO );
-        ComboBoxAdd( IDC_ADAPTERFORMAT_COMBO, (void*)m_d3dSettings.Windowed_DisplayMode.Format,
+        ComboBoxAdd( IDC_ADAPTERFORMAT_COMBO, (void*)(INT_PTR)m_d3dSettings.Windowed_DisplayMode.Format,
             D3DUtil_D3DFormatToString( m_d3dSettings.Windowed_DisplayMode.Format ) );
         ComboBoxSelectIndex( IDC_ADAPTERFORMAT_COMBO, 0 );
         EnableWindow( GetDlgItem( m_hDlg, IDC_ADAPTERFORMAT_COMBO ), false );
@@ -361,11 +361,11 @@ void CD3DSettingsDialog::WindowedFullscreenChanged( void )
             D3DFORMAT adapterFormat = pDeviceCombo->AdapterFormat;
             if( !ComboBoxContainsText( IDC_ADAPTERFORMAT_COMBO, D3DUtil_D3DFormatToString( adapterFormat ) ) )
             {
-                ComboBoxAdd( IDC_ADAPTERFORMAT_COMBO, (void*)adapterFormat,
+                ComboBoxAdd( IDC_ADAPTERFORMAT_COMBO, (void*)(INT_PTR)adapterFormat,
                     D3DUtil_D3DFormatToString( adapterFormat ) );
                 if( adapterFormat == m_d3dSettings.Fullscreen_DisplayMode.Format )
                 {
-                    ComboBoxSelect( IDC_ADAPTERFORMAT_COMBO, (void*)adapterFormat );
+                    ComboBoxSelect( IDC_ADAPTERFORMAT_COMBO, (void*)(INT_PTR)adapterFormat );
                 }
             }
         }
@@ -443,10 +443,10 @@ void CD3DSettingsDialog::AdapterFormatChanged( void )
             if (!ComboBoxContainsText( IDC_BACKBUFFERFORMAT_COMBO,
                 D3DUtil_D3DFormatToString( pDeviceCombo->BackBufferFormat ) ) )
             {
-                ComboBoxAdd( IDC_BACKBUFFERFORMAT_COMBO, (void*)pDeviceCombo->BackBufferFormat,
+                ComboBoxAdd( IDC_BACKBUFFERFORMAT_COMBO, (void*)(INT_PTR)pDeviceCombo->BackBufferFormat,
                     D3DUtil_D3DFormatToString( pDeviceCombo->BackBufferFormat ) );
                 if (pDeviceCombo->BackBufferFormat == m_d3dSettings.BackBufferFormat() )
-                    ComboBoxSelect( IDC_BACKBUFFERFORMAT_COMBO, (void*)pDeviceCombo->BackBufferFormat );
+                    ComboBoxSelect( IDC_BACKBUFFERFORMAT_COMBO, (void*)(INT_PTR)pDeviceCombo->BackBufferFormat );
             }
         }
     }
@@ -543,10 +543,10 @@ void CD3DSettingsDialog::BackBufferFormatChanged( void )
                 for( UINT ifmt = 0; ifmt < pDeviceCombo->pDepthStencilFormatList->Count(); ifmt++ )
                 {
                     D3DFORMAT fmt = *(D3DFORMAT*)pDeviceCombo->pDepthStencilFormatList->GetPtr(ifmt);
-                    ComboBoxAdd( IDC_DEPTHSTENCILBUFFERFORMAT_COMBO, (void*)fmt,
+                    ComboBoxAdd( IDC_DEPTHSTENCILBUFFERFORMAT_COMBO, (void*)(INT_PTR)fmt,
                         D3DUtil_D3DFormatToString(fmt) );
                     if( fmt == m_d3dSettings.DepthStencilBufferFormat() )
-                        ComboBoxSelect( IDC_DEPTHSTENCILBUFFERFORMAT_COMBO, (void*)fmt );
+                        ComboBoxSelect( IDC_DEPTHSTENCILBUFFERFORMAT_COMBO, (void*)(INT_PTR)fmt );
                 }
                 if (!ComboBoxSomethingSelected( IDC_DEPTHSTENCILBUFFERFORMAT_COMBO ) &&
                     ComboBoxCount( IDC_DEPTHSTENCILBUFFERFORMAT_COMBO ) > 0)
@@ -565,9 +565,9 @@ void CD3DSettingsDialog::BackBufferFormatChanged( void )
             for( UINT ivpt = 0; ivpt < pDeviceCombo->pVertexProcessingTypeList->Count(); ivpt++ )
             {
                 VertexProcessingType vpt = *(VertexProcessingType*)pDeviceCombo->pVertexProcessingTypeList->GetPtr(ivpt);
-                ComboBoxAdd( IDC_VERTEXPROCESSING_COMBO, (void*)vpt, VertexProcessingTypeToString(vpt) );
+                ComboBoxAdd( IDC_VERTEXPROCESSING_COMBO, (void*)(INT_PTR)vpt, VertexProcessingTypeToString(vpt) );
                 if( vpt == m_d3dSettings.GetVertexProcessingType() )
-                    ComboBoxSelect( IDC_VERTEXPROCESSING_COMBO, (void*)vpt );
+                    ComboBoxSelect( IDC_VERTEXPROCESSING_COMBO, (void*)(INT_PTR)vpt );
             }
             if (!ComboBoxSomethingSelected( IDC_VERTEXPROCESSING_COMBO ) &&
                 ComboBoxCount( IDC_VERTEXPROCESSING_COMBO ) > 0)
@@ -625,9 +625,9 @@ void CD3DSettingsDialog::DepthStencilBufferFormatChanged( void )
         }
         if( !bConflictFound )
         {
-            ComboBoxAdd( IDC_MULTISAMPLE_COMBO, (void*)msType, MultisampleTypeToString(msType) );
+            ComboBoxAdd( IDC_MULTISAMPLE_COMBO, (void*)(INT_PTR)msType, MultisampleTypeToString(msType) );
             if( msType == m_d3dSettings.MultisampleType() )
-                ComboBoxSelect( IDC_MULTISAMPLE_COMBO, (void*)msType );
+                ComboBoxSelect( IDC_MULTISAMPLE_COMBO, (void*)(INT_PTR)msType );
         }
     }
     if (!ComboBoxSomethingSelected( IDC_MULTISAMPLE_COMBO ) &&

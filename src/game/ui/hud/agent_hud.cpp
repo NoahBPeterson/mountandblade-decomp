@@ -912,7 +912,7 @@ void Mission::apply_sun_light(const vector4* pos, const float* scale)
     float range = g_options.scale_z * area;
     Mission* vl = this;
     AgentTable* tbl = &agents;
-    int n = *(int*)tbl;
+    int n = tbl->count;
     unsigned i = 0;
     if (0 < n) {
         do {
@@ -921,7 +921,7 @@ void Mission::apply_sun_light(const vector4* pos, const float* scale)
             i++;
         } while ((int)i < n);
     }
-    if (i < *(unsigned*)tbl) {
+    if (i < (unsigned)tbl->count) {
         do {
             Agent* a = agents.pages[i >> 4] + (i & 0xf);
             if (a->body) {
@@ -944,12 +944,12 @@ void Mission::apply_sun_light(const vector4* pos, const float* scale)
                     a->body->set_fade(&v);
                 }
             }
-            int n2 = *(int*)tbl;
+            int n2 = tbl->count;
             for (i++; (int)i < n2; i++) {
                 if (tbl->get(i)->in_use)
                     break;
             }
-        } while (i < *(unsigned*)tbl);
+        } while (i < (unsigned)tbl->count);
     }
 }
 

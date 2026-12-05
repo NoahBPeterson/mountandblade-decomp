@@ -210,7 +210,7 @@ void GameData::add_inventory(int item, int amount)
             tstring key("ui_got_item_value");
             ItemKind* k = &g_items[item];
             tstring* nm = g_strtable.find(&k->key);
-            const char* name = (nm ? nm : (tstring*)k)->c_str();
+            const char* name = (nm ? nm : &k->name)->c_str();
             tstring* fmt = g_strtable.lookup(key);
             sprintf(buf, fmt->c_str(), name);
         }

@@ -39,7 +39,7 @@ void CharSheet::refresh_panels()
 
     if (name->f181 == 0) {
         tstring* n = g_strtable.find(&c->key);
-        if (n == 0) n = (tstring*)c;     // 0x4f08d6: mov eax, esi (the Troop itself, not its key at +0x20)
+        if (n == 0) n = &c->name;     // 0x4f08d6: mov eax, esi (the Troop itself, not its key at +0x20)
         tstring t(n->c_str());
         f_4c4->set_text(t);
     }

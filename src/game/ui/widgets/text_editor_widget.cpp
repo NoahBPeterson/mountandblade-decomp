@@ -81,13 +81,13 @@ char UiE::key(unsigned p)
     char b = 0;
     if (f180) {
         if (p == 0x1000) {
-            char buf[0x2000];
+            int buf[0x800];
             int out_len[2];
             int n;
             b = 1;
             int ch = g_gui.last_key;
             int maxn = 0x800;
-            decode_utf8(&name, out_len, (int*)buf, &maxn);
+            decode_utf8(&name, out_len, buf, &maxn);
             if (ch >= 0x20 && out_len[0] < (int)f184) {
                 char u[4];
                 if (ch < 0x80) {

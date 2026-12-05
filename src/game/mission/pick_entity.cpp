@@ -179,7 +179,7 @@ void MissionBlocker::pick_entity()
     if (s_kind.len) g_gui.draw_string(&s_kind, 0.03f, color_a, 1);
     if (s_info.len) g_gui.draw_string(&s_info, 0.027f, color_b, 1);
     if (s_info2.len) g_gui.draw_string(&s_info2, 0.027f, color_b, 1);
-    memcpy(&sc->sel_marker->local, &sel->frame, 64);
+    memcpy(&sc->sel_marker->local, &sel->frame, sizeof(rgl::matrix));
     select_entity(sc->sel_mesh, sel, 0x80229933);   // 0x4ea0c0
     if (!placement_adjusted && !g_game->f1a20c)
         sc->sel_marker->visible = 1;

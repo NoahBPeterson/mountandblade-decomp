@@ -697,7 +697,7 @@ void ItemRef::name(char* out)
     int mod = b.mod;
     ItemKind* it = &g_items[item];
     tstring* t = g_strtable.find(&it->key);
-    tstring nm(*(t ? t : (tstring*)it));
+    tstring nm(*(t ? t : &it->name));
     nm.underscores_to_spaces();
     if (mod != 0) {
         const char* s = nm.c_str();

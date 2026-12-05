@@ -184,10 +184,10 @@ stream_base& text_stream::r_stream(stream_base* o)
 // text_stream.cpp holds the out-of-line copy. rgl_string.h declares it out of line, so the body is repeated.
 static inline void read_from_inl(rgl::string& s, FILE* f, size_t n)
 {
-    s.reserve(n + 1);
+    s.reserve((unsigned)n + 1);
     size_t got = fread(s.buf, 1, n, f);
     s.buf[got] = 0;
-    s.len = got;
+    s.len = (unsigned)got;
 }
 
 // @ 0x415d60

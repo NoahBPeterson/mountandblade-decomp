@@ -36,9 +36,9 @@ Slot::Slot()
 // @ 0x4875e0
 char DialogBlock::play(int mode)
 {
-    char buf[128];
+    __int64 buf[16];
     int n = 0;
-    return emit(mode, 0, &n, (__int64*)buf, -1);    // 0x4b09e0
+    return emit(mode, 0, &n, buf, -1);    // 0x4b09e0
 }
 
 // @ 0x487620
