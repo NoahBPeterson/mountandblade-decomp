@@ -590,9 +590,6 @@ def build(root, jobs, views_json=None, quiet=False):
                     add(rk, 'raw_pad', f, line, s['func'], '%s viewed over %s::%s' % (to, rk, s['hname']),
                         'make %s::%s a %s' % (rk, s['hname'], to), s.get('text'), view=to)
                     continue
-                if s['func'] and s['func'].startswith(rk + '::') and re.search(
-                        r'\{\s*return\s+[^;]*(?:reinterpret_cast|\()[^;]*;\s*\}\s*(?://.*)?$', src_line(root, f, line) or ''):
-                    continue      # an accessor of the real class that is the one place its member storage is viewed as the shared record
                 bad = compare_view(L, to, rk, tu, base32)
                 what = '%s over %s::%s (+%#x)' % (to, rk, s['hname'], base32)
                 sug = 'make %s::%s a %s (or name its members)' % (rk, s['hname'], to)
