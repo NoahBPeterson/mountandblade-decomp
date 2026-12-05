@@ -45,16 +45,21 @@ pipeline, the progress counts or the gates' view of our source.
 - `diag`: runtime diagnostics. `rootwatch.cpp` logs the GUI root-widget stack (g_gui's vector) to rootwatch.txt
   whenever it changes (found the dropdown list that never closed).
 
-- `fpscap`: a frame-rate cap drop-down on the launcher's Configure dialog, **opt-in** (`build.py --patches fpscap`).
-  **Changes behaviour on purpose.** Nothing in `src/` is replaced.
-  - `fpscap_launcher.cpp`: the Video tab's max-frame-rate edit box (0x448, 10..999) is hidden and a drop-down list takes
-    its place: 30, 60, 90, 120, 150, 180, 210, 240, Unlimited. It wraps the template-0xc1 dialog procedure through the
-    DialogBoxParamA import slot (as `gfx_launcher.cpp`; the live proc is `GameApp::config_proc` 0x4d0240, byte-exact).
-    The choice goes into `max_framerate` (the same field and rgl_config.txt key): the number, or 1000 for Unlimited
-    (never 0: the original exe would compute 1 / 0). A file value that is not a choice selects the nearest.
+- `fpscap`: a frame-rate cap drop-down on the in-game Options screen, **opt-in** (`build.py --patches fpscap`).
+  **Changes behaviour on purpose.**
+  - `fpscap_options.cpp` replaces `Recd8::init_screen` (0x4de6f0) and `Recd8::frame_update` (0x4d5f20), both byte-exact
+    (the faithful bodies plus the marked "fpscap" lines). A "Max frame rate" drop-down (30, 60, 90 ... 240, Unlimited)
+    sits in the left column at x 0.23, y 0.505 (label "Max frame rate" at 0.05, 0.5), the free row between the
+    sound-volume and mouse-sensitivity sliders. It shows `g_cfg.max_framerate` (nearest choice; >= 1000 is Unlimited).
+    A change stores the number in `max_framerate` (1000 for Unlimited, never 0: the original exe reading rgl_config.txt
+    would compute 1 / 0), sets `g_app_obj.m_fMinFrameTime` (1 / v, 0 for Unlimited) at once, and writes rgl_config.txt
+    (`g_cfg.save`, as the Video Options page does). The pointer is a file-static (Recd8's layout is fixed). In game:
+    main menu or escape menu -> Options (the screen that opens first, not Video Options).
   - `fpscap_unlimited.cpp`: `max_framerate >= 1000` sets `g_app_obj.m_fMinFrameTime = 0` (no wait in
     `Render3DEnvironment`), from a SetActiveWindow import hook that runs after WinMain (a forced match, so not
-    replaced) set the field and before the first frame.
+    replaced) set the field and before the first frame (so a saved Unlimited holds after a restart).
+  - Not combinable with a set that replaces the same two functions.
+  - The earlier launcher drop-down (fpscap_launcher.cpp) was removed: the launcher keeps its original text box.
 
 - `perf`: behaviour-preserving load-time patches (record: `docs/patch_verdicts.json`). All replace byte-exact functions.
   - `stream_read_slots.cpp` replaces `mem_stream::r_int/r_i64/r_byte/r_tstr` (0x417b10/0x417b30/0x417af0/0x417a90): the

@@ -2,7 +2,7 @@
 //
 // CHANGES BEHAVIOUR on purpose. WinMain (0x4d9450, only a forced match, so not replaced) sets
 // g_app_obj.m_fMinFrameTime = 1 / max_framerate, and CD3DApplication::Render3DEnvironment busy-waits until that much
-// time has elapsed. With max_framerate >= 1000 (what the launcher's "Unlimited" stores, fpscap_launcher.cpp) this patch
+// time has elapsed. With max_framerate >= 1000 (what the in-game Options drop-down's "Unlimited" stores, fpscap_options.cpp) this patch
 // sets m_fMinFrameTime to 0, so the wait loop never runs. The wait itself is untouched.
 //
 // Where. WinMain sets the field, then plays the intro videos, then calls Create, and right after it
