@@ -820,7 +820,7 @@ void Party::set_order_agent(int* t)
             needs_repath = 1;
         }
         Party* lp = party_of(&g_game->parties, tgt_id);
-        *(__int64*)&tgt_seen_pos = *(__int64*)&lp->pos;
+        tgt_seen_pos = lp->pos.plane();
     }
 }
 
@@ -1252,7 +1252,7 @@ void Party::reissue_order()
     if (action == 9) {
         set_order_face(brec(target)->pos2, brec(target)->face2);
     } else if (action == 6) {
-        set_order_pos(*(const Vec2*)&order_pos);
+        set_order_pos(order_pos.plane());
     } else if (action == 4 || action == 1) {
         int t = target;
         if (t >= 0) {
