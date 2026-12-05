@@ -173,8 +173,8 @@ void psys::emit(particle* p, matrix* frame, mesh* out, const vector4* ref)
 
     if (src) {
         m->o = p->frame.o;
-        int npoints = out->points.size();
-        int nverts = out->vertices.size();
+        int npoints = (int)out->points.size();
+        int nverts = (int)out->vertices.size();
         std::vector<point20>& pts = src->local_points ? src->points : src->parent->get70_();
         for (unsigned i = 0; i < pts.size(); i++) {
             float k = size * p->scale;

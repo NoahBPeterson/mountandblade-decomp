@@ -275,7 +275,7 @@ void NavData::build()
                 e.a = v0;
                 e.b = v1;
                 edges.push_back(e);
-                unsigned idx = edges.size() - 1;
+                unsigned idx = (unsigned)edges.size() - 1;
                 if (counts[v1] < 0x20) {
                     lists[v1][counts[v1]] = idx;
                     counts[v1]++;

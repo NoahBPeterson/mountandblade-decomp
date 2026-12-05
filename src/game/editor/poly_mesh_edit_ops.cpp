@@ -73,10 +73,10 @@ bool PolyMesh::build_first_pass()
             e.v1 = faces[i].vid[2];
             nf.vid[2] = faces[i].vid[3];
             nf.vid[0] = a0;
-            nf.eid[0] = edges.size();
+            nf.eid[0] = (int)edges.size();
             nf.eid[1] = faces[i].eid[2];
             nf.eid[2] = faces[i].eid[3];
-            faces[i].eid[2] = edges.size();
+            faces[i].eid[2] = (int)edges.size();
         } else {
             nf.vid[1] = faces[i].vid[2];
             e.v0 = faces[i].vid[1];
@@ -86,9 +86,9 @@ bool PolyMesh::build_first_pass()
             nf.eid[0] = faces[i].eid[1];
             nf.vid[0] = a0;
             nf.eid[1] = faces[i].eid[2];
-            nf.eid[2] = edges.size();
+            nf.eid[2] = (int)edges.size();
             faces[i].vid[2] = faces[i].vid[3];
-            faces[i].eid[1] = edges.size();
+            faces[i].eid[1] = (int)edges.size();
             faces[i].eid[2] = faces[i].eid[3];
         }
 
@@ -107,7 +107,7 @@ bool PolyMesh::build_first_pass()
         }
 
         e.face[0] = (int)i;
-        e.face[1] = faces.size();
+        e.face[1] = (int)faces.size();
         edges.push_back(e);
         faces.push_back(nf);
         build_adjacency();
@@ -502,19 +502,19 @@ void PolyMesh::add_quad(const vector4* p)
     { vector4 t; t.x = x1; y1 = p->y + 3.0f; t.y = y1; t.z = z; cv.pos = t; }
     { vector4 t; t.x = x0; t.y = y1; t.z = z; d.pos = t; }
 
-    e0.v0 = verts.size(); e0.v1 = verts.size() + 1;
-    e1.v0 = verts.size() + 1; e1.v1 = verts.size() + 2;
-    e2.v0 = verts.size() + 2; e2.v1 = verts.size() + 3;
-    e3.v0 = verts.size() + 3; e3.v1 = verts.size();
+    e0.v0 = (int)verts.size(); e0.v1 = (int)verts.size() + 1;
+    e1.v0 = (int)verts.size() + 1; e1.v1 = (int)verts.size() + 2;
+    e2.v0 = (int)verts.size() + 2; e2.v1 = (int)verts.size() + 3;
+    e3.v0 = (int)verts.size() + 3; e3.v1 = (int)verts.size();
 
-    face.vid[0] = verts.size();
-    face.vid[1] = verts.size() + 1;
-    face.vid[2] = verts.size() + 2;
-    face.vid[3] = verts.size() + 3;
-    face.eid[0] = edges.size();
-    face.eid[1] = edges.size() + 1;
-    face.eid[2] = edges.size() + 2;
-    face.eid[3] = edges.size() + 3;
+    face.vid[0] = (int)verts.size();
+    face.vid[1] = (int)verts.size() + 1;
+    face.vid[2] = (int)verts.size() + 2;
+    face.vid[3] = (int)verts.size() + 3;
+    face.eid[0] = (int)edges.size();
+    face.eid[1] = (int)edges.size() + 1;
+    face.eid[2] = (int)edges.size() + 2;
+    face.eid[3] = (int)edges.size() + 3;
     face.n = 4;
 
     verts.push_back(a);

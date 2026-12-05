@@ -88,7 +88,7 @@ void GameData::track_parties(float dt)
     }
 
     float sf = skill_plus_8();
-    int last = tracks.size() - 1;
+    int last = (int)tracks.size() - 1;
     int i = 0;
     while (i <= last) {
         TrackRec* cur = &tracks[i];

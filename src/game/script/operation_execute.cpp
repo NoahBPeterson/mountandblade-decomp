@@ -1003,8 +1003,8 @@ void Elem::set_lvalue(__int64* locals, const __int64& value)
 {
     char buf[512];
     const int* v = (const int*)&value;
-    int k = ((int*)vals)[1];
-    int idx = ((int*)vals)[0];
+    int k = (int)(vals[0] >> 32);
+    int idx = (int)vals[0];
     if (((const __int64*)vals)[0] < 0) {        // 0x49d50c: test hi; jl; jg; test lo; jb (never) -- a signed 64-bit < 0
         sprintf(buf, "Illegal lvalue in statement; Opcode = %d", g_cur_opcode, g_cur_param);
         report(buf);
@@ -1495,7 +1495,7 @@ void Camera::render(rgl::scene* a, float* pos, float* c, float* d)
     m.o = v;
     f->m = m;
     f->build_planes();
-    memcpy(&scene.fr, f, 0x120);
+    memcpy(&scene.fr, f, sizeof(rgl::frustum));
     *pos = *pos + 1.0f;
     ContainerBase::render(&scene, pos, c, d);
 }
@@ -1750,7 +1750,7 @@ void spawn_party_scene(int party, int kind, int* frame, int* group, int* args)
     SceneObject* world = g_tableaus.worlds[g_tableaus.worlds.size() - 1];
 
     rgl::strategic_entity* e = (rgl::strategic_entity*)world->create_entity(9);
-    memcpy(&e->local, frame, 0x40);
+    memcpy(&e->local, frame, sizeof(rgl::smat));
 
     ItemRef s;
     s.item = kind;
@@ -2003,7 +2003,7 @@ inline __declspec(noinline) const char* tstring::c_str_out_of_line() const { ret
 #define HPMAX(t) ((t)->max_hit_points())     // Troop::max_hit_points 0x468770 (game/terrain/terrain_render.cpp)
 // GameData::count_troops 0x48f790 (game/party/party_members.cpp): party_count_members_of_type keeps params[1] / params[2] in esi / ebx
 // across both calls, store_troop_kind_count and 2180 likewise
-inline Party* si_party_at(PartyMgr* m, int k) { return (Party*)((k & 0xf) * sizeof(Party) + (char*)*(m->pages.begin() + (k >> 4))); }
+inline Party* si_party_at(PartyMgr* m, int k) { return (&*m->pages.begin())[k >> 4] + (k & 0xf); }
 inline Party* si_party_of(PartyMgr* m, int id) { return si_party_at(m, m->lookup(id)); }
 #define PARTY(id) si_party_of(&parties, id)
 int GameData::count_troops(int troop, int party, char prisoners)
@@ -4236,7 +4236,7 @@ char Operation::execute(__int64* locals, int* context, int* error)
         {
             int n = 0;
             if (check_party((int)params[1]))
-                n = ((std::vector<int>&)party((int)params[1])->attached).size();
+                n = (int)((std::vector<int>&)party((int)params[1])->attached).size();
             SET_LV((__int64)n);
         }
         break;
@@ -4247,7 +4247,7 @@ char Operation::execute(__int64* locals, int* context, int* error)
             if (check_party((int)params[1])) {
                 PartyMgr* pm = &g_game->parties;
                 int p = (int)params[1];
-                unsigned n = ((std::vector<int>&)((Party*)pm->get(p))->attached).size();
+                unsigned n = (unsigned)((std::vector<int>&)((Party*)pm->get(p))->attached).size();
                 if (params[2] < (__int64)n)
                     v = ((std::vector<int>&)((Party*)pm->get(p))->attached)[(int)params[2]];
             }

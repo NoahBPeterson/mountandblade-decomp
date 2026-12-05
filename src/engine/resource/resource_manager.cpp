@@ -245,18 +245,18 @@ stream_base* save_mesh(stream_base* s, mesh* m)
     else
         s->w_tstr(&m->res->name);
     int i;
-    int n = m->points.size();
+    int n = (int)m->points.size();
     s->w_int(&n);
     for (i = 0; i < n; i++) {
         point20* p = &m->points[i];
         s->w_float(&p->a.x).w_float(&p->a.y).w_float(&p->a.z);
     }
-    int n2 = m->influences.size();
+    int n2 = (int)m->influences.size();
     s->w_int(&n2);
     for (i = 0; i < n2; i++)
         save_elem14(s, &m->influences[i]);
     save_keyframes(s, &m->kf);
-    int n3 = m->vertices.size();
+    int n3 = (int)m->vertices.size();
     s->w_int(&n3);
     for (i = 0; i < n3; i++) {
         s->w_int(&m->vertices[i].index);
@@ -268,7 +268,7 @@ stream_base* save_mesh(stream_base* s, mesh* m)
             s->w_float(q).w_float(q + 1);
         }
     }
-    int n4 = m->faces.size();
+    int n4 = (int)m->faces.size();
     s->w_int(&n4);
     for (i = 0; i < n4; i++) {
         int* q = &m->faces[i].a;

@@ -53,7 +53,7 @@ frustum::frustum()
 // @ 0x41efd0
 void world::partition_items()
 {
-    live = emitters.size();
+    live = (int)emitters.size();
     int i = 0;
     while (i < live) {
         if (emitters[i]->spawn_left <= 0 && emitters[i]->particles.size() == 0) {

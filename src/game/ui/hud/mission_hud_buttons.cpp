@@ -104,7 +104,7 @@ bool PolyMesh::on_selection_changed()
         return false;
 
     char ok = 1;
-    unsigned nfaces = faces.size();
+    unsigned nfaces = (unsigned)faces.size();
     for (int i = 0; i < 3; i++) {
         if (cls[i] != 1)
             continue;

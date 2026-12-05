@@ -125,7 +125,7 @@ void Terrain::emit_cell(int x, int y)
             p->nmesh = 1;
             rgl::mesh* cm = cell_at(this, cx, cy)->meshes[0];
             p->meshes[0] = cm;
-            p->first[0] = cm->vertices.size();
+            p->first[0] = (int)cm->vertices.size();
             ptype* pt = &g_ptypes[p->type];
             p->anim = p->anim % pt->nframes;
             rgl::mesh* src = pt->boxes[p->anim].meshes[0];
@@ -133,7 +133,7 @@ void Terrain::emit_cell(int x, int y)
                 cm->transform(src, (const matrix*)&mm, color);
             else
                 cm->append_skinned(src, (const rgl::mat4*)&mm, -1, color, 0);
-            p->last[0] = cm->vertices.size();
+            p->last[0] = (int)cm->vertices.size();
         }
     }
     rgl::entity* o = cell_at(this, x, y);

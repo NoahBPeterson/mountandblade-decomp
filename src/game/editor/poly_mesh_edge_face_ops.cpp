@@ -93,7 +93,7 @@ again:
 // @ 0x4ca9b0
 void PolyMesh::remove_edge(int i)
 {
-    int last = edges.size() - 1;
+    int last = (int)edges.size() - 1;
     if (i != last) {
         edges[i] = edges[last];
         swap_poly_normals(last, i);
@@ -168,17 +168,17 @@ bool PolyMesh::combine()
         }
     }
     if (twice) {
-        swap_face_vertices(o, verts.size() - 1);
-        swap_poly_colors(o, verts.size() - 1);
-        swap_poly_normals(sel, edges.size() - 1);
+        swap_face_vertices(o, (int)verts.size() - 1);
+        swap_poly_colors(o, (int)verts.size() - 1);
+        swap_poly_normals(sel, (int)edges.size() - 1);
         MVert t = verts[o];
         verts[o] = verts[verts.size() - 1];
         verts[verts.size() - 1] = t;
         MEdge te = edges[sel];
         edges[sel] = edges[edges.size() - 1];
         edges[edges.size() - 1] = te;
-        o = verts.size() - 1;
-        sel = edges.size() - 1;
+        o = (int)verts.size() - 1;
+        sel = (int)edges.size() - 1;
         if (po) {
             verts[p[0]].pos = verts[o].pos;
         } else if (!pk) {
@@ -214,12 +214,12 @@ bool PolyMesh::combine()
     } else {
         if (!ek || !eo)
             return false;
-        swap_face_vertices(o, verts.size() - 1);
-        swap_poly_colors(o, verts.size() - 1);
+        swap_face_vertices(o, (int)verts.size() - 1);
+        swap_poly_colors(o, (int)verts.size() - 1);
         MVert t = verts[o];
         verts[o] = verts[verts.size() - 1];
         verts[verts.size() - 1] = t;
-        o = verts.size() - 1;
+        o = (int)verts.size() - 1;
         if (po) {
             verts[p[0]].pos = verts[o].pos;
         } else if (!pk) {
@@ -393,7 +393,7 @@ again:
 // @ 0x4cb940
 void PolyMesh::remove_face(int i)
 {
-    int last = faces.size() - 1;
+    int last = (int)faces.size() - 1;
     if (i != last)
         faces[i] = faces[faces.size() - 1];
     faces.pop_back();

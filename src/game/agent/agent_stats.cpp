@@ -1063,7 +1063,7 @@ void FxDef::all_groups(rgl::lod_mesh** out, int* n)
 tstring* StrTable::lookup(const tstring& key)
 {
     unsigned h = hash_string(&key);
-    unsigned n = keys[h].size();
+    unsigned n = (unsigned)keys[h].size();
     for (unsigned i = 0; (int)i < (int)n; i++) {
         if (keys[h][i].equals(key))
             return &vals[h][i];

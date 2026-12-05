@@ -519,7 +519,7 @@ void Skin::use_carry(lod_mesh* l, const float* w)
     unsigned i = 0;
     do {
         if (i >= (unsigned)v.size()) {
-            idx = v.size();
+            idx = (int)v.size();
             head_maps.resize(head_maps.size() + 1);
             copy_troop(&vat(head_maps, idx), (const rgl::lod_mesh*)l);
             break;
@@ -593,20 +593,20 @@ void Terrain::gen_set_init(particle_list* s)
                     nm->res = src->res;
                     nm->mask = 0x1ffff;
                     nm->flags |= 0x10000000;
-                    found = grid[cell].size();
+                    found = (unsigned)grid[cell].size();
                     grid[cell].push_back(nm);
                 }
             use:
                 if (mi < 4) {
                     pr->meshes[mi] = grid[cell][found];
-                    pr->first[mi] = grid[cell][found]->vertices.size();
+                    pr->first[mi] = (int)grid[cell][found]->vertices.size();
                 }
                 if ((ge->flags & 0x20000) == 0)
                     grid[cell][found]->append_skinned(src, (const rgl::matrix*)&mat, -1, -1, 0);
                 else
                     grid[cell][found]->transform(src, &mat, -1);
                 if (mi < 4) {
-                    pr->last[mi] = grid[cell][found]->vertices.size();
+                    pr->last[mi] = (int)grid[cell][found]->vertices.size();
                     mi = mi + 1;
                 }
             }

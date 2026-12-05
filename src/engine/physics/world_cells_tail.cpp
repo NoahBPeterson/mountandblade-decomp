@@ -81,7 +81,7 @@ void rgl::cell::add(shape_base* x)
         a.push_back(x);
     } else {
         a.resize(a.size() + 1, 0);
-        for (int j = a.size() - 1; j > (int)pos; j--)
+        for (int j = (int)a.size() - 1; j > (int)pos; j--)
             a[j] = a[j - 1];
         a[pos] = x;
     }

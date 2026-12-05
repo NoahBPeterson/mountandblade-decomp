@@ -139,10 +139,10 @@ int rgl::mesh::count(int kind)
 {
     if (kind == 1) {
         std::vector<rgl::face20>& f = local_faces ? faces : parent->get90();
-        return f.size() * 3;
+        return (int)f.size() * 3;
     }
     std::vector<rgl::vertex60>& v = local_points ? vertices : parent->get50();
-    return v.size();
+    return (int)v.size();
 }
 
 // ---- effect slot record ------------------------------------------------------------------------------------------------------
@@ -1852,9 +1852,9 @@ void render_batch::draw(rgl::scene* v)
         g_render.dev->SetTransform((D3DTRANSFORMSTATETYPE)0x100, (const D3DMATRIX*)&W);
 
         std::vector<rgl::face20>& fv = node->local_faces ? node->faces : node->parent->get90();
-        int nf = fv.size();
+        int nf = (int)fv.size();
         std::vector<rgl::vertex60>& vv = p->m->local_points ? p->m->vertices : p->m->parent->get50();
-        int nv = vv.size();
+        int nv = (int)vv.size();
         g_render.dev->DrawIndexedPrimitive(D3DPT_TRIANGLELIST, p->m->slots[0].f8, 0, nv, node->slots[1].f8, (nf * 3) / 3);
         p++;
     } while (p != v->queue.end());

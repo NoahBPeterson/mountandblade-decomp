@@ -665,7 +665,7 @@ void Animator::reset(PackedState* a, const PackedState* b)
     variant = -1;
 
     std::vector<int>& q = skin_vec[cur].face_textures[v].hair_materials;
-    int m = q.size();
+    int m = (int)q.size();
     if (m > 0) {
         int k = (m <= 1) ? 0 : rand() % m;
         variant = skin_vec[cur].face_textures[material].hair_materials[k];

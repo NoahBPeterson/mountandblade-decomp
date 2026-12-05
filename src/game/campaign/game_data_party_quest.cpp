@@ -1020,7 +1020,7 @@ template void std::deque<int>::_Growmap(size_t);
 // @ 0x492ee0
 void TableauTbl::pop_back_delete()
 {
-    unsigned _n = worlds.size();
+    unsigned _n = (unsigned)worlds.size();
     SceneObject* _Ptr = worlds[_n - 1];
     if (_Ptr != 0) {
         _Ptr->~SceneObject();                          // ~world 0x475d50
@@ -1153,7 +1153,7 @@ void DropDown::set15c(int v)
     if (cur < lo)
         v15c = lo;
     else if ((unsigned)cur > rows.size())
-        v15c = rows.size();
+        v15c = (unsigned)rows.size();
 
     set_text(rows[v15c]);
 }

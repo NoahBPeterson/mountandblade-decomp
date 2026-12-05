@@ -666,7 +666,7 @@ void resmgr::resolve_effect_sets(ID3DXEffect* fx)
 stream_base* save_key_clip(stream_base* s, key_clip* c)
 {
     s->w_tstr(&c->name);
-    unsigned n = c->tracks.size();
+    unsigned n = (unsigned)c->tracks.size();
     s->w_uint(&n);
     for (unsigned i = 0; i < c->tracks.size(); i++)
         w_key_array_yzwx(*s, &(&*c->tracks.begin())[i]);

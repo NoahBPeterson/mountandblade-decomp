@@ -132,8 +132,8 @@ void Agent::set_slot(int idx, int value)
 void Skin::apply_group(ArrSet* dst, int idx, rgl::mesh* obj)
 {
     rgl::mesh* base = head->lists[0][0];
-    int nbase = base->points.size();
-    int n = obj->get70_rec().size();
+    int nbase = (int)base->points.size();
+    int n = (int)obj->get70_rec().size();
     dst->cnt[idx] = n;
     dst->arr[idx] = new int[n];
     for (int i = 0; i < dst->cnt[idx]; i++) {

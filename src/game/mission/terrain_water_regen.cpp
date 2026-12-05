@@ -372,9 +372,9 @@ void Terrain::tessellate()
             for (int k = 0; k < 2; k++) {
                 triangle_corners(x, y, k, tri[k][0], tri[k][1], tri[k][2]);
                 vector4 cell[3];
-                { int ix = tri[k][0][0]; cell[0] = *(vector4*)&at(ix, tri[k][0][1]); }
-                cell[1] = *(vector4*)&at(tri[k][1][0], tri[k][1][1]);
-                cell[2] = *(vector4*)&at(tri[k][2][0], tri[k][2][1]);
+                { int ix = tri[k][0][0]; cell[0] = at(ix, tri[k][0][1]).pos; }
+                cell[1] = at(tri[k][1][0], tri[k][1][1]).pos;
+                cell[2] = at(tri[k][2][0], tri[k][2][1]).pos;
                 nrm[k] = tri_normal(cell);
             }
 
@@ -401,7 +401,7 @@ void Terrain::tessellate()
             }
 
             for (int qn = 0; qn < nquad; qn++) {
-                int vbase = g->cells.size();
+                int vbase = (int)g->cells.size();
                 float acc = 0.0f;
                 NavCell rec;                        // the constructor inlined (0x4246f0)
                 rec.kind = 0;                       // re-cleared here: this store, not the constructor's, is the one that survives (0x4819b3)
@@ -410,9 +410,9 @@ void Terrain::tessellate()
                 for (int k = 0; k < ncorner; k++) {
                     terrain_cell* c = &at(tri[qn][k][0], tri[qn][k][1]);
                     if (c->f14 == -1) {
-                        c->f14 = g->verts.size();
+                        c->f14 = (int)g->verts.size();
                         NavVert pt;
-                        *(vector4*)&pt = *(vector4*)c;
+                        pt.p = c->pos;
                         pt.level = 1.0f;
                         g->verts.push_back(pt);
                     }
@@ -770,7 +770,7 @@ void Terrain::emit_particle(int layerno, int blend, int cx, int cy, float z)
                     terrain_cell* c = &flat()[tri[k][0] * 251 + tri[k][1]];
                     if (c->f10 != -1)
                         continue;
-                    int pt = m->add_point((const vector4*)c);
+                    int pt = m->add_point(&c->pos);
                     unsigned col;
                     unsigned edi = 0xff;             // the cell colour level
                     unsigned balpha = 0xff;          // blend alpha
@@ -788,7 +788,7 @@ void Terrain::emit_particle(int layerno, int blend, int cx, int cy, float z)
                         Vec2 t(c->pos.x * 0.025f, c->pos.y * 0.025f);
                         uv = Vec2(t.x * s, t.y * s);
                     } else {
-                        vector4 pu = g_shadow_map.to_unit(*(const vector4*)c);
+                        vector4 pu = g_shadow_map.to_unit(c->pos);
                         const Vec2* q = (const Vec2*)&pu;     // the original keeps the second lane as a pointer, pushing &pu.y
                         uv = *q;
                     }

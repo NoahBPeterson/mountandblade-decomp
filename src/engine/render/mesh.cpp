@@ -368,7 +368,7 @@ void psys::update(const float* pdt, const matrix& frame)
     radius = (float)sqrt(maxd2);
 
     int i = 0;
-    unsigned n = particles.size();
+    unsigned n = (unsigned)particles.size();
     if (0 < (int)n) {
       do {
         if (particles[i].age >= 1.0f) {
@@ -500,7 +500,7 @@ mesh* scene::get_mesh(skin* r)
         i++;
         if (found != (unsigned)-1) return vat(cache, found);
     }
-    unsigned n = cache.size();
+    unsigned n = (unsigned)cache.size();
     mesh* m = new mesh;
     m->res = r;
     m->flags |= 0xa0000000;
@@ -709,7 +709,7 @@ int mesh::render(scene* sc, const matrix& frame)
         slots[0].f0 = r->shader->get_flags();
         unsigned f20 = r->shader->flags20;
         if (f20 & 0x80000000) {
-            unsigned n = get60().size();
+            unsigned n = (unsigned)get60().size();
             std::vector<vertex60>& w = get50();
             if (n < w.size())
                 ensure_skin();

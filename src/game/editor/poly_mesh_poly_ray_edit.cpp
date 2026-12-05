@@ -251,7 +251,7 @@ int PolyMesh::vertex_index(int index, const rgl::matrix& m)
             break;
         }
     }
-    int n = copy_verts.size();
+    int n = (int)copy_verts.size();
     MVert f;
     f.flag = 0;
     f.pos = m.transform_point_to_local(verts[index].pos);
@@ -276,7 +276,7 @@ int PolyMesh::edge_index(int index, const rgl::matrix& m)
         }
     }
     if (r < 0) {
-        int n = copy_edges.size();
+        int n = (int)copy_edges.size();
         MEdge e((raw_t()));
         e.face[0] = -10000;
         e.face[1] = -10000;
@@ -323,8 +323,8 @@ void PolyMesh::apply_copy(const rgl::matrix& m)
     if (copy_faces.size() == 0)
         return;
 
-    voff = verts.size();
-    eoff = edges.size();
+    voff = (int)verts.size();
+    eoff = (int)edges.size();
 
     for (i = 0; i < copy_verts.size(); i++) {
         MVert v;

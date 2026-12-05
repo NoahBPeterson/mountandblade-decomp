@@ -73,7 +73,7 @@ void rgl::world::reg_shape(shape_base* o)
 // @ 0x424220
 int NavData::add(int n, const vector4* pts)
 {
-    unsigned base = verts.size();
+    unsigned base = (unsigned)verts.size();
     {
         NavVert t;
         verts.resize(base + n, t);
@@ -89,7 +89,7 @@ int NavData::add(int n, const vector4* pts)
         sum.y += pts[i].y;
         sum.z += pts[i].z;
     }
-    unsigned idx = cells.size();
+    unsigned idx = (unsigned)cells.size();
     NavCell g;
     cells.resize(idx + 1, g);
     cells[idx].npts = n;

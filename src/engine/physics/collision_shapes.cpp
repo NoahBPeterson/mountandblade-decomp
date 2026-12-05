@@ -1090,13 +1090,13 @@ string manifold::type_name() const { return "manifold"; }
 // @ 0x40c6e0
 void manifold::save(stream_base* s)
 {
-    int n = verts.size();
+    int n = (int)verts.size();
     s->w_int(&n);
     for (int i = 0; i < n; i++) {
         float* p = &verts[i].x;
         s->w_float(p).w_float(p + 1).w_float(p + 2);
     }
-    int m = faces.size();
+    int m = (int)faces.size();
     s->w_int(&m);
     for (int i = 0; i < m; i++) {
         s->w_int(&faces[i].a);
@@ -1162,14 +1162,14 @@ vector4* manifold::get_max(vector4* out)
 void manifold::set_m8(int v)
 {
     m8 = v;
-    int n = faces.size();
+    int n = (int)faces.size();
     for (int i = 0; i < n; i++) faces[i].flags = v;
 }
 // @ 0x40cb00
 void manifold::or_m8(int v)
 {
     m8 |= v;
-    int n = faces.size();
+    int n = (int)faces.size();
     for (int i = 0; i < n; i++) faces[i].flags = faces[i].flags | v;
 }
 // @ 0x40cb50
@@ -1178,7 +1178,7 @@ shape_base* manifold::clone() { return build_composite(); }
 shape_base* manifold::build_composite()
 {
     composite* c = new composite;
-    c->count = faces.size();
+    c->count = (int)faces.size();
     c->bodies = new shape_base*[c->count];
     for (int i = 0; i < c->count; i++) {
         face* f = new face;
