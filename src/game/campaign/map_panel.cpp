@@ -526,7 +526,7 @@ vec2* MapWidget::project(vec2* out, const vector4* in)
         xy.x = -((invz * scene3d.fr.nearz) * p.x);
         xy.y = -((invz2 * scene3d.fr.nearz) * p.y);
     } else {
-        xy = *(vector2*)&p;
+        xy = p.plane();
     }
     xy.x = ((xy.x - scene3d.fr.left) * rect_max.x) / (scene3d.fr.right - scene3d.fr.left);
     xy.y = ((xy.y - scene3d.fr.bottom) * rect_max.y) / (scene3d.fr.top - scene3d.fr.bottom);

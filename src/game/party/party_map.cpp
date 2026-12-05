@@ -755,7 +755,7 @@ void Party::place_on_map()
     face* m = mesh;
     pos.z = m->w[0].z - ((p->y - m->w[0].y) * m->normal.y + (p->x - m->w[0].x) * m->normal.x) / m->normal.z;
     map_mask = nav_recs()[m->m4].mask();
-    Vec2 at = *(Vec2*)p;
+    Vec2 at = p->plane();
     dest = at;
     goal = at;
     face_id = -1;
@@ -2973,7 +2973,7 @@ void Party::tick(float dt)
                     }
                 }
                 if (ok) {
-                    *(Vec2*)&p = next;
+                    p.plane() = next;
                     mesh = node;
                     map_mask = nav_cell(node->m4).mask();
                     pos.z = node->plane_z(&pos.x);

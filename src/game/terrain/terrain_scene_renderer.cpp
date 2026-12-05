@@ -10,6 +10,7 @@
 //       Functions in ascending address order. Flags: /O2 /MT /Gy /TP.
 //-----------------------------------------------------------------------------
 #include "game/terrain/terrain_scene_renderer.h"
+#include "engine/render/d3dx_xform.h"
 #include "game/config/options.h"   // g_options
 #include "game/config/config_block.h"   // g_cfg
 #include "game/terrain/frustum.h"
@@ -285,11 +286,11 @@ void render_batch::render_scene(scene* sc)
     a.rot.s.w = 0.0f; a.rot.f.w = 0.0f; a.rot.u.w = 0.0f; a.o.w = 1.0f;
 
     sc->ambient.w = 1.0f;
-    g_effect->SetVector("vAmbientColor", (D3DXVECTOR4*)&sc->ambient);
+    g_effect->SetVector("vAmbientColor", as_d3dx4(&sc->ambient));
     vector4 camp;
     camp = sc->fr.m.o;
     camp.w = 0.0f;
-    g_effect->SetVector("vCameraPos", (D3DXVECTOR4*)&camp);
+    g_effect->SetVector("vCameraPos", as_d3dx4(&camp));
 
     D3DXMATRIX proj = sc->fr.projection();
     D3DXMATRIX view = sc->fr.view_matrix();
@@ -473,7 +474,7 @@ void render_batch::render_scene(scene* sc)
                     if (g_render.tex_factor != col) {
                         g_render.tex_factor = col;
                         vector4 c = rgl::unpack_color(&g_render.tex_factor);
-                        g_effect->SetVector("vMaterialColor", (D3DXVECTOR4*)&c);
+                        g_effect->SetVector("vMaterialColor", as_d3dx4(&c));
                     }
                 }
                 {
@@ -481,7 +482,7 @@ void render_batch::render_scene(scene* sc)
                     if (g_render.tex_factor2 != col) {
                         g_render.tex_factor2 = col;
                         vector4 c = rgl::unpack_color(&g_render.tex_factor2);
-                        g_effect->SetVector("vMaterialColor2", (D3DXVECTOR4*)&c);
+                        g_effect->SetVector("vMaterialColor2", as_d3dx4(&c));
                     }
                 }
                 it->m->setup_material();
@@ -576,14 +577,14 @@ void render_batch::render_scene(scene* sc)
                     w.rot.f = cross_ba(w.rot.u, w.rot.s);
                     ((vec4n&)w.rot.u).normalize_inl();
                     w.rot.s = cross_i(w.rot.f, w.rot.u);
-                    world = *(D3DXMATRIX*)&w;
+                    world = *as_d3dx(&w);
                 } else {
                     frame4 w;
                     w.o = it->m->world_frame.o;
                     w.rot.s = sc->fr.m.s;
                     w.rot.f = sc->fr.m.f;
                     w.rot.u = sc->fr.m.u;
-                    world = *(D3DXMATRIX*)&w;
+                    world = *as_d3dx(&w);
                 }
                 world._14 = 0.0f; world._24 = 0.0f; world._34 = 0.0f; world._44 = 1.0f;
                 D3DXMATRIX world2 = world;
@@ -603,22 +604,22 @@ void render_batch::render_scene(scene* sc)
                 if (it->m->bone_mats) {
                     if (g_render.bone_origin_cache != (void*)it->m->bone_origins) {
                         g_render.bone_origin_cache = (void*)it->m->bone_origins;
-                        g_effect->SetVectorArray("matBoneOriginArray", (D3DXVECTOR4*)it->m->bone_origins->data, it->m->bone_origins->count);
+                        g_effect->SetVectorArray("matBoneOriginArray", as_d3dx4(it->m->bone_origins->data), it->m->bone_origins->count);
                     }
-                    g_effect->SetMatrixTransposeArray("matWorldArray", (D3DXMATRIX*)it->m->bone_mats, it->m->nbones);
+                    g_effect->SetMatrixTransposeArray("matWorldArray", as_d3dx(it->m->bone_mats), it->m->nbones);
                 } else {
                     vec_table* d = &bone_origins;
                     if (g_render.bone_origin_cache != d) {
                         g_render.bone_origin_cache = d;
-                        g_effect->SetVectorArray("matBoneOriginArray", (D3DXVECTOR4*)d->data, d->count);
+                        g_effect->SetVectorArray("matBoneOriginArray", as_d3dx4(d->data), d->count);
                     }
-                    g_effect->SetMatrixTransposeArray("matWorldArray", (D3DXMATRIX*)world_mats, 0x20);
+                    g_effect->SetMatrixTransposeArray("matWorldArray", as_d3dx(world_mats), 0x20);
                 }
             }
             {
                 unsigned tg = mat_texgen(it->m->res->shader) & 0xff;
                 if (tg == 0x30 || tg == 0x20)
-                    g_render.dev->SetTransform((D3DTRANSFORMSTATETYPE)16, (D3DMATRIX*)&a);
+                    g_render.dev->SetTransform((D3DTRANSFORMSTATETYPE)16, as_d3d_raw(a));
             }
             g_effect->CommitChanges();
             {

@@ -1666,7 +1666,7 @@ int GameData::add_sprite(Vec2 pos, int tmpl)
 // Add the party for troop `troop` at (x, y): named after the troop (its translation when the string table has one).
 int GameData::create_companion_party(int troop, rgl::vector4 pos)
 {
-    int id = add_sprite(*(const Vec2*)&pos, 3);         // 0x49ebd0 (x, y of the position)
+    int id = add_sprite(pos.plane(), 3);         // 0x49ebd0 (x, y of the position)
     WL_MARKER(12)
     Troop* r = &chars[troop];
     tstring* n = g_strtable.find(&r->key);     // 0x4c6010
@@ -2966,7 +2966,7 @@ char Operation::execute(__int64* locals, int* context, int* error)
         // (spawn_around_party, <party_id>, <party_template_id>): the new party's id goes to reg0
         if (check_party((int)params[0]) && check_party_template((int)params[1])) {
             rgl::vector4& p = party_pos(party((int)params[0]));
-            g_script.set_reg0(((GameData*)g_game)->spawn_around(*(const Vec2*)&p, (int)params[1], g_spawn_radius));
+            g_script.set_reg0(((GameData*)g_game)->spawn_around(p.plane(), (int)params[1], g_spawn_radius));
         }
         break;
     case op::set_spawn_radius:
@@ -3908,7 +3908,7 @@ char Operation::execute(__int64* locals, int* context, int* error)
     case op::party_relocate_near_party:
         // (party_relocate_near_party, <party_id>, <target_party_id>, <value_spawn_radius>)
         if (check_party((int)params[0]) && check_party((int)params[1])) {
-            g_game->set_pos(*(Vec2*)&party((int)params[1])->pos, (int)params[0], (float)params[2]);
+            g_game->set_pos(party((int)params[1])->pos.plane(), (int)params[0], (float)params[2]);
         }
         break;
     case op::party_get_position:
@@ -3926,17 +3926,17 @@ char Operation::execute(__int64* locals, int* context, int* error)
     case op::map_get_random_position_around_position:
         // (map_get_random_position_around_position, <dest_position_no>, <position_no>, <radius>)
         if (check_register((int)params[0]) && check_register((int)params[1]) && params[2] >= 0)
-            g_game->random_position_around(*(Vec2*)&script_pos((int)params[1]).o, (float)params[2], (Vec2*)&script_pos((int)params[0]).o);
+            g_game->random_position_around(script_pos((int)params[1]).o.plane(), (float)params[2], &script_pos((int)params[0]).o.plane());
         break;
     case op::map_get_land_position_around_position:
         result = 0;
         if (check_register((int)params[0]) && check_register((int)params[1]) && params[2] >= 0)
-            result = g_game->position_around(*(Vec2*)&script_pos((int)params[1]).o, (float)params[2], (Vec2*)&script_pos((int)params[0]).o, 0);
+            result = g_game->position_around(script_pos((int)params[1]).o.plane(), (float)params[2], &script_pos((int)params[0]).o.plane(), 0);
         break;
     case op::map_get_water_position_around_position:
         result = 0;
         if (check_register((int)params[0]) && check_register((int)params[1]) && params[2] >= 0)
-            result = g_game->position_around(*(Vec2*)&script_pos((int)params[1]).o, (float)params[2], (Vec2*)&script_pos((int)params[0]).o, 1);
+            result = g_game->position_around(script_pos((int)params[1]).o.plane(), (float)params[2], &script_pos((int)params[0]).o.plane(), 1);
         break;
     case op::party_count_members_of_type:
         // (party_count_members_of_type, <destination>, <party_id>, <troop_id>)
@@ -4003,7 +4003,7 @@ char Operation::execute(__int64* locals, int* context, int* error)
         break;
     case op::party_set_ai_target_position:
         if (check_party((int)params[0]) && check_register((int)params[1]))
-            party((int)params[0])->ai_target = *(Vec2*)&script_pos((int)params[1]).o;
+            party((int)params[0])->ai_target = script_pos((int)params[1]).o.plane();
         break;
     case op::party_set_ai_patrol_radius:
         if (check_party((int)params[0])) {

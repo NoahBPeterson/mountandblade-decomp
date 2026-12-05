@@ -550,7 +550,7 @@ void Game::build_map_trees()
 
             rgl::mesh* cmv = new rgl::mesh();
             rgl::vector4 center;
-            *(map_v2*)&center = map_v2((hi.x + lo.x) * 0.5f, (hi.y + lo.y) * 0.5f);
+            center.plane() = Vec2((hi.x + lo.x) * 0.5f, (hi.y + lo.y) * 0.5f);
             center.z = 0.0f;
             int ci = col * 8 + row;
 

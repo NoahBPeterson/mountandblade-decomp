@@ -151,8 +151,7 @@ struct Terrain {
     particle_list list_b;                       // +0x343b4ec mode 0, type flag 0x400000
     particle_list list_c;                       // +0x5c3b8f4 mode 2, type flag 0x80000
     rgl::vector4 bounds;                        // +0x843bcfc the world origin of the height field (0x481570; zeroed by generate 0x481d10)
-    float sun_dir[3];                           // +0x843bd0c (0x466ed0)
-    float sun_dir_w;                            // +0x843bd18 the w lane of the sun direction (a vector4 in the original; evidence: never read or written)
+    rgl::vector4 sun_dir;                       // +0x843bd0c (0x466ed0; the w lane +0x843bd18 is never read or written)
     rgl::vector4 sun_color;                     // +0x843bd1c the sun's colour (0x480dce: its mean; sample_lights)
     rgl::vector4 sun_ambient;                   // +0x843bd2c
     rgl::vector4 sun_diffuse;                   // +0x843bd3c (w is the uninitialised w lane of the constructor's temporary)

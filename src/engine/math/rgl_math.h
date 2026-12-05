@@ -26,6 +26,12 @@ struct vector4 : vec2 {
     float out_length() const;                                               // 0x407c50
     float out_length_squared() const;                                       // 0x407c80
     Vec2 xy() const { return Vec2(x, y); }                                 // the plane position (the lanes z, w dropped)
+    // the lanes in place as the shared small vectors: vector4 is a vec2 followed by z, w, so x, y and x, y, z are these records'
+    // layout (the one sanctioned view of it; call sites take these instead of casting a vector4*)
+    Vec2& plane() { return *reinterpret_cast<Vec2*>(this); }
+    const Vec2& plane() const { return *reinterpret_cast<const Vec2*>(this); }
+    Vec3& xyz() { return *reinterpret_cast<Vec3*>(this); }
+    const Vec3& xyz() const { return *reinterpret_cast<const Vec3*>(this); }
 #if defined(RGL_VECTOR4_OPS_OUT_OF_LINE)
     vector4 operator-(const vector4& o) const;                              // 0x407ca0 (defined in engine/physics/collision_shapes.cpp)
     vector4 operator*(const float& s) const;                                // 0x407cd0

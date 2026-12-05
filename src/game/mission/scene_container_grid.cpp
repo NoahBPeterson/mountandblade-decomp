@@ -512,8 +512,8 @@ void Mission::rebuild_nav(int which, int)
     body_part* r = 0;
     vector4 hi, lo;
     if (g_game->scenes[which].flags & 0x100) {
-        *(V2*)&lo = V2(min_x - 1.0f, min_y - 1.0f);
-        *(V2*)&hi = V2(max_x + 1.0f, max_y + 1.0f);
+        static_cast<vec2&>(lo) = V2(min_x - 1.0f, min_y - 1.0f);
+        static_cast<vec2&>(hi) = V2(max_x + 1.0f, max_y + 1.0f);
     } else {
         core_ = new NavData;   // 0x478150
         tstring& nm = cs->body_name;
@@ -524,9 +524,9 @@ void Mission::rebuild_nav(int which, int)
             mb_error("Unable to find body %s", s);
         }
         r->shape->get_max(&hi);
-        *(V2*)&hi = V2(hi.x + 1.0f, hi.y + 1.0f);
+        static_cast<vec2&>(hi) = V2(hi.x + 1.0f, hi.y + 1.0f);
         r->shape->get_min(&lo);
-        *(V2*)&lo = V2(lo.x - 1.0f, lo.y - 1.0f);
+        static_cast<vec2&>(lo) = V2(lo.x - 1.0f, lo.y - 1.0f);
     }
     int lod1 = LOG2UP((hi.x - lo.x) * (1.0f / 3.0f));
     int lod2 = LOG2UP((hi.y - lo.y) * (1.0f / 3.0f));

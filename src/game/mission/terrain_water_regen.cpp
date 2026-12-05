@@ -189,7 +189,7 @@ void Terrain::create_water(rgl::mesh** out)
             terrain_cell* c = &at(x, y);
             if (c->f14 >= 0) {
                 vector4 ld;
-                v_neg(ld, sun_dir);
+                v_neg(ld, &sun_dir.x);
                 float d = ld.x * c->nrm.x + ld.y * c->nrm.y + ld.z * c->nrm.z;
                 if (0.0f > d)
                     d = 0.0f;
@@ -605,7 +605,7 @@ void Terrain::generate(rgl::world* scene, TerrainDesc* desc, char flag)
     g_shadow_map.attach_camera(world);
     {
         vector4 v(0.0f, 0.0f, 0.0f);
-        world->sample_lights(&v, (vector4*)sun_dir, &sun_color);
+        world->sample_lights(&v, &sun_dir, &sun_color);
     }
     tessellate();
     refresh_cells();
@@ -822,7 +822,7 @@ void Terrain::emit_particle(int layerno, int blend, int cx, int cy, float z)
                             fr.f = v_cross(fr.u, fr.s);
                             v_normalize(fr.f);
                             vector4 Ld;
-                            v_neg(Ld, sun_dir);
+                            v_neg(Ld, &sun_dir.x);
                             vector4 cv;
                             cv.x = v_dot(Ld, fr.s);
                             cv.y = v_dot(Ld, fr.f);

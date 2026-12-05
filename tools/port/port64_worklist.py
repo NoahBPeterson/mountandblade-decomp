@@ -610,6 +610,14 @@ def build(root, jobs, views_json=None, quiet=False):
                     add(to, 'view_raw', f, line, s['func'], det, 'type the source as %s (or the real class)' % to,
                         s.get('text'), view=to)
                     continue
+                # the sanctioned places of a view: an accessor of the real class itself whose body is the one return of the
+                # view (rgl::vector4::plane() / xyz()), and the D3D interop helpers of d3d_xform.h (the SDK's own records
+                # of the same layout; the SDL3 renderer replaces them). Everything else is a call site that should use these.
+                if s['func'] and rk and s['func'].startswith(rk + '::') and re.search(
+                        r'\{\s*return\s+[^;]*(?:reinterpret_cast|\()[^;]*;\s*\}\s*(?://.*)?$', src_line(root, f, line) or ''):
+                    continue
+                if re.search(r'd3dx?_xform\.h$', f):
+                    continue
                 bad = compare_view(L, to, rk, tu, 0)
                 what = '%s over %s' % (to, rk)
                 sug = 'use %s\'s members (fold %s into %s)' % (rk, to, rk)

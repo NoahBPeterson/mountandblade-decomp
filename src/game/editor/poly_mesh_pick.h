@@ -141,7 +141,7 @@ extern const double g_percent;                      // 0x59c480 = 0.01
 
 namespace rgl {
 __forceinline void vec3_sub(vector4& out, const vector4& a, const vector4& b)   // 0x432830: out = a - b (xyz)
-{ ::vec3_sub((Vec3*)&out, (const Vec3*)&a, (const Vec3*)&b); }
+{ ::vec3_sub(&out.xyz(), &a.xyz(), &b.xyz()); }
 }
 
 // ======================================================= slice s0052dfd0: classes, globals, helpers

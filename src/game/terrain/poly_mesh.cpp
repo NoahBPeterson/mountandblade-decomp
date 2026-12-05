@@ -415,9 +415,9 @@ void Terrain::light_particle(particle_list* l, int idx, bool trace)
                     pos.z = c.z + p->frame.o.z;
                     if (c.z < 1.5f) {
                         vector4 d, d2, far_, near_;
-                        vscale_to(d, *(vector4*)sun_dir, 1000.0f);
+                        vscale_to(d, sun_dir, 1000.0f);
                         far_.x = pos.x - d.x; far_.y = pos.y - d.y; far_.z = pos.z - d.z;
-                        vscale_to(d2, *(vector4*)sun_dir, 0.05f);
+                        vscale_to(d2, sun_dir, 0.05f);
                         near_.x = pos.x - d2.x; near_.y = pos.y - d2.y; near_.z = pos.z - d2.z;
                         bool visible;
                         if (trace)
@@ -506,7 +506,7 @@ void Mission::replace_mark(int idx)
     if (recs[idx].cnt > 15) {
         recs[idx].cnt2++;
         recs[idx].cnt = 0;
-        *(rgl::matrix*)sv = recs[idx].m2;
+        recs[idx].m = recs[idx].m2;
         vector4 t1, t2;
         vscale_to(t1, recs[idx].m.f, 0.7f);
         vscale_to(t2, *sv, -0.5f);
@@ -540,7 +540,7 @@ void Mission::replace_mark(int idx)
         recs[idx].floor = (face*)scene->objs[0];
 done:
     if (recs[idx].cnt == 0)
-        recs[idx].m2 = *(rgl::matrix*)sv;
+        recs[idx].m2 = recs[idx].m;
 }
 
 // @ 0x472460

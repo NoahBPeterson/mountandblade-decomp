@@ -10,4 +10,5 @@
 static inline const D3DMATRIX* as_d3d(const rgl::matrix& m) { return reinterpret_cast<const D3DMATRIX*>(&m); }
 static inline D3DMATRIX* as_d3d(rgl::matrix& m) { return reinterpret_cast<D3DMATRIX*>(&m); }
 
+
 #endif // MB_D3D_XFORM_H

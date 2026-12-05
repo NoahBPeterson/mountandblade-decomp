@@ -320,7 +320,7 @@ __declspec(noinline) void Rec1208::update_camera()
                 b.normalize();
                 vsub_to_s257f0(x, G, F);
                 vector4 half = b * 0.5f;
-                ((Vec3*)&G)->sub_assign(*(const Vec3*)&half);
+                G.xyz().sub_assign(half.xyz());
                 F = G - x;
                 F.normalize();
             }
