@@ -259,7 +259,7 @@ void gui_manager::clear_selection()
 void PolyMesh::select_mode(int mode, char on)
 {
     if (on)
-        cur = verts.size() - 1;
+        cur = (int)verts.size() - 1;
     else
         cur = -1;
     if (mode == 0) {
@@ -885,7 +885,7 @@ void GameApp::refresh_multisample_list(char use_sel)
                     kind = 0x20;
             }
         } else {
-            int sel = SendMessageA(GetDlgItem(options_hwnd, 0x45f), 0x147, 0, 0);   // 0x147
+            int sel = (int)SendMessageA(GetDlgItem(options_hwnd, 0x45f), 0x147, 0, 0);   // 0x147
             if (sel == 0) {
                 int m = mode.Format;
                 if (m == 0x17 || m == 0x19 || m == 0x1a || m == 0x18 || m == 0x1e)
@@ -911,7 +911,7 @@ void GameApp::refresh_multisample_list(char use_sel)
             int idx;
             {
                 tstring off("ui_off");
-                idx = SendMessageA(hWnd, 0x14a, 0, (LPARAM)((StrTable&)g_strtable).lookup(off)->c_str());  // 0x180
+                idx = (int)SendMessageA(hWnd, 0x14a, 0, (LPARAM)((StrTable&)g_strtable).lookup(off)->c_str());  // 0x180
             }
             SendMessageA(hWnd, 0x151, idx, 1);                                          // 0x19a
         }
@@ -919,7 +919,7 @@ void GameApp::refresh_multisample_list(char use_sel)
         if (m_pD3D->CheckDeviceMultiSampleType(i, D3DDEVTYPE_HAL, (D3DFORMAT)data, FALSE, D3DMULTISAMPLE_2_SAMPLES, &flag) >= 0) {
             if (flag > 0) {
                 if (SendMessageA(hWnd, 0x14c, 0, (LPARAM)"2x") < 0) {
-                    int idx = SendMessageA(hWnd, 0x14a, 1, (LPARAM)"2x");
+                    int idx = (int)SendMessageA(hWnd, 0x14a, 1, (LPARAM)"2x");
                     SendMessageA(hWnd, 0x151, idx, 2);
                 }
             }
@@ -927,7 +927,7 @@ void GameApp::refresh_multisample_list(char use_sel)
         if (m_pD3D->CheckDeviceMultiSampleType(i, D3DDEVTYPE_HAL, (D3DFORMAT)data, FALSE, D3DMULTISAMPLE_4_SAMPLES, &flag) >= 0) {
             if (flag > 0) {
                 if (SendMessageA(hWnd, 0x14c, 0, (LPARAM)"4x") < 0) {
-                    int idx = SendMessageA(hWnd, 0x14a, 2, (LPARAM)"4x");
+                    int idx = (int)SendMessageA(hWnd, 0x14a, 2, (LPARAM)"4x");
                     SendMessageA(hWnd, 0x151, idx, 4);
                 }
             }
@@ -1117,23 +1117,23 @@ void GameApp::refresh_editor_kinds()
         return;
     HWND type = GetDlgItem(m_hMapEditorDlg, 0x431);
     HWND list = GetDlgItem(m_hMapEditorDlg, 0x433);
-    int list_type = SendMessageA(type, WM_USER_LIST, SendMessageA(type, 0x147, 0, 0), 0);
+    int list_type = (int)SendMessageA(type, WM_USER_LIST, SendMessageA(type, 0x147, 0, 0), 0);
     SendMessageA(list, 0x184, 0, 0);
     if (!list_type) {
         for (int i = 0; i < g_propkind_count; i++) {
             // the substring is a temporary of the add-string call (destroyed once, right after it: 0x4c7caa)
             int n = g_propkinds[i].name.len;
-            int item = SendMessageA(list, 0x180, 0, (LPARAM)g_propkinds[i].name.substr(4, n).c_str());
+            int item = (int)SendMessageA(list, 0x180, 0, (LPARAM)g_propkinds[i].name.substr(4, n).c_str());
             SendMessageA(list, 0x19a, item, i);
         }
     } else if (list_type == 2) {
         for (int i = 0; i < g_item_kind_count; i++) {
-            int item = SendMessageA(list, 0x180, 0, (LPARAM)rec_name(&g_items[i])->c_str());
+            int item = (int)SendMessageA(list, 0x180, 0, (LPARAM)rec_name(&g_items[i])->c_str());
             SendMessageA(list, 0x19a, item, i);
         }
     } else if (list_type == 4) {
         for (int i = 0; i < g_ptype_count; i++) {
-            int item = SendMessageA(list, 0x180, 0, (LPARAM)cs(&g_ptypes[i].name.buf));
+            int item = (int)SendMessageA(list, 0x180, 0, (LPARAM)cs(&g_ptypes[i].name.buf));
             SendMessageA(list, 0x19a, item, i);
         }
     } else if (list_type == 1) {
@@ -1145,7 +1145,7 @@ void GameApp::refresh_editor_kinds()
     }
     SendMessageA(list, 0x186, 0, 0);
     // the selection's item data (LB_GETITEMDATA of LB_GETCURSEL, 0x4c7de2..0x4c7df7): the object index stored
-    g_game->editor.list_sel = SendMessageA(list, 0x199, SendMessageA(list, 0x188, 0, 0), 0);
+    g_game->editor.list_sel = (int)SendMessageA(list, 0x199, SendMessageA(list, 0x188, 0, 0), 0);
     g_game->editor.list_mode = list_type;
 }
 
@@ -1159,7 +1159,7 @@ void GameApp::refresh_editor_objects()
     for (unsigned i = 0; i < g_mission->props.size(); i++) {
         char name[128];
         g_mission->props[i].format(name);
-        int item = SendMessageA(list, 0x180, 0, (LPARAM)name);
+        int item = (int)SendMessageA(list, 0x180, 0, (LPARAM)name);
         SendMessageA(list, 0x19a, item, i);
     }
 }

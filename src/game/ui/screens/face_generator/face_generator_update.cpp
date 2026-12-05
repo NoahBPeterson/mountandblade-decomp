@@ -91,7 +91,7 @@ void FaceGen::frame_update(float dt)
         if (OpenClipboard(0)) {
             char text[0x200];
             mb_snprintf(text, 0x200, "0x%s%s%s%s", keys[0], keys[1], keys[2], keys[3]);
-            int len = strlen(text) + 1;
+            int len = (int)strlen(text) + 1;
             HGLOBAL h = GlobalAlloc(0x2002, len);
             if (h) {
                 EmptyClipboard();

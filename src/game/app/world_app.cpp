@@ -277,10 +277,10 @@ int GameApp::msg_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
             break;
         SendMessageA(list, 0x14b, 0, 0);
         for (int i = 0; i < module_count; i++) {
-            int r = SendMessageA(list, 0x14a, 0, (LPARAM)mod_name(i)->c_str());
+            int r = (int)SendMessageA(list, 0x14a, 0, (LPARAM)mod_name(i)->c_str());
             SendMessageA(list, 0x151, r, i);
         }
-        int r = SendMessageA(list, 0x158, (WPARAM)-1, (LPARAM)g_module_name.c_str());
+        int r = (int)SendMessageA(list, 0x158, (WPARAM)-1, (LPARAM)g_module_name.c_str());
         SendMessageA(list, 0x14e, r, 0);
         PostMessageA(hwnd, 0x111, 0x10000, (LPARAM)list);
         ShowWindow(GetDlgItem(hwnd, 0x420), 5);
@@ -303,8 +303,8 @@ int GameApp::msg_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
             int sel = 0;
             if (module_count > 1) {
                 // the control is looked up again for each message (0x4d4140 calls GetDlgItem twice)
-                int idx = SendMessageA(GetDlgItem(h, 0x420), 0x147, 0, 0);
-                sel = SendMessageA(GetDlgItem(h, 0x420), 0x150, idx, 0);
+                int idx = (int)SendMessageA(GetDlgItem(h, 0x420), 0x147, 0, 0);
+                sel = (int)SendMessageA(GetDlgItem(h, 0x420), 0x150, idx, 0);
             }
             g_module_name = *mod_name(sel);
             g_module_path.assign("Modules\\");
@@ -321,7 +321,7 @@ int GameApp::msg_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
             return 1;
         }
         case 0x41f: {                                       // check for a newer version
-            int v = get_latest_version();
+            int v = (int)get_latest_version();
             if (v > 0x3f3) {
                 tstring text(*UI("ui_notification_new_version"));
                 unescape(&text);
@@ -355,8 +355,8 @@ int GameApp::msg_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
         case 0x420: {                                       // module selection changed
             if (HIWORD(wp) != 9)
                 break;
-            int idx = SendMessageA(GetDlgItem(h, 0x420), 0x147, 0, 0);    // GetDlgItem per message, as above
-            int sel = SendMessageA(GetDlgItem(h, 0x420), 0x150, idx, 0);
+            int idx = (int)SendMessageA(GetDlgItem(h, 0x420), 0x147, 0, 0);    // GetDlgItem per message, as above
+            int sel = (int)SendMessageA(GetDlgItem(h, 0x420), 0x150, idx, 0);
             if (sel >= module_count)
                 sel = module_count - 1;
             g_module_name = *mod_name(sel);

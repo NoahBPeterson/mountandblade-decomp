@@ -68,7 +68,7 @@ void rgl::string::read_from(FILE* f, tstring::size_type n)
     reserve(n + 1);
     size_t got = fread(buf, 1, n, f);
     buf[got] = 0;
-    len = got;
+    len = (unsigned)got;
 }
 
 // @ 0x415220
@@ -104,7 +104,7 @@ bool text_file::open_read(const char* path)
         failed = 1;
     if (!failed) {
         size_t n = (size_t)file_length(fp);
-        buf.read_from(fp, n);
+        buf.read_from(fp, (unsigned)n);
         fclose(fp);
     }
     return !failed;
@@ -323,7 +323,7 @@ bool text_stream2::open_read(const char* path)
         failed = 1;
     if (!failed) {
         size_t n = (size_t)file_length(fp);
-        buf.read_from(fp, n);
+        buf.read_from(fp, (unsigned)n);
         fclose(fp);
     }
     return !failed;
@@ -340,7 +340,7 @@ bool bin_reader_base::open_read(const char* path)
         failed = 1;
     if (!failed) {
         size_t n = (size_t)file_length(fp);
-        buf.read_from(fp, n);
+        buf.read_from(fp, (unsigned)n);
         fclose(fp);
     }
     return !failed;

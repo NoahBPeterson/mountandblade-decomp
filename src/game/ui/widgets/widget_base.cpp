@@ -1483,7 +1483,7 @@ bool GameKeys::clicked(int i)
 // @ 0x48ace0
 int Vec68::count()
 {
-    return size();
+    return (int)size();
 }
 
 // @ 0x48ad00

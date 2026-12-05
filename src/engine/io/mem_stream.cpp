@@ -229,7 +229,7 @@ stream_base& mem_stream::w_stream(stream_base* o)
 // @ 0x417990
 stream_base& mem_stream::w_cstr(const char* s)
 {
-    int n = strlen(s);
+    int n = (int)strlen(s);
     TS(buf).write(&n, 4);
     TS(buf).write(s, n);
     return *this;
@@ -310,7 +310,7 @@ stream_base& bin_stream::w_stream(stream_base* o)
 }
 stream_base& bin_stream::w_cstr(const char* s)
 {
-    int n = strlen(s);
+    int n = (int)strlen(s);
     TS(buf).write(&n, 4);
     TS(buf).write(s, n);
     return *this;

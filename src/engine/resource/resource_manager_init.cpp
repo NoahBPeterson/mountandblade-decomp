@@ -85,7 +85,7 @@ stream_base& bin_writer::w_stream(stream_base* o)
 }
 stream_base& bin_writer::w_cstr(const char* s)
 {
-    int n = strlen(s);
+    int n = (int)strlen(s);
     TS(buf).write(&n, 4);
     TS(buf).write(s, n);
     return *this;

@@ -244,7 +244,7 @@ void world::query_entities(entity* e, unsigned mask, bool ordered, std::vector<e
             }
         }
     }
-    sort_range(out->begin(), out->end(), out->end() - out->begin());
+    sort_range(out->begin(), out->end(), (int)(out->end() - out->begin()));
     std::vector<entity*>::iterator u;
     u = std::unique(out->begin(), out->end());
     out->erase(u, out->end());
@@ -286,7 +286,7 @@ namespace std { template<> __declspec(noinline) void _Pop_heap_0<It, u32>(It, It
 void sort_range(It first, It last, int ideal)
 {
     int count;
-    for (; 32 < (count = last - first) && 0 < ideal; ) {
+    for (; 32 < (count = (int)(last - first)) && 0 < ideal; ) {
         std::pair<It, It> mid = std::_Unguarded_partition(first, last);
         ideal /= 2, ideal += ideal / 2;
         if (mid.first - first < last - mid.second)

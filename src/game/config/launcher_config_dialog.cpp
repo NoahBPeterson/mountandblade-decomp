@@ -135,7 +135,7 @@ void GameApp::fill_video_tab()
         int i;
         {
             tstring key("ui_m_ultra_high");
-            i = SendMessageA(quality, 0x14a, 0, (LPARAM)strtab_lookup(key));
+            i = (int)SendMessageA(quality, 0x14a, 0, (LPARAM)strtab_lookup(key));
         }
         SendMessageA(quality, 0x151, i, 2);
     }
@@ -143,7 +143,7 @@ void GameApp::fill_video_tab()
         int i;
         {
             tstring key("ui_m_high");
-            i = SendMessageA(quality, 0x14a, 0, (LPARAM)strtab_lookup(key));
+            i = (int)SendMessageA(quality, 0x14a, 0, (LPARAM)strtab_lookup(key));
         }
         SendMessageA(quality, 0x151, i, 1);
     }
@@ -151,7 +151,7 @@ void GameApp::fill_video_tab()
         int i;
         {
             tstring key("ui_m_low");
-            i = SendMessageA(quality, 0x14a, 0, (LPARAM)strtab_lookup(key));
+            i = (int)SendMessageA(quality, 0x14a, 0, (LPARAM)strtab_lookup(key));
         }
         SendMessageA(quality, 0x151, i, 0);
     }
@@ -159,7 +159,7 @@ void GameApp::fill_video_tab()
         int i;
         {
             tstring key("ui_directx_9");
-            i = SendMessageA(GetDlgItem(options_hwnd, 0x468), 0x14a, 0, (LPARAM)strtab_lookup(key));
+            i = (int)SendMessageA(GetDlgItem(options_hwnd, 0x468), 0x14a, 0, (LPARAM)strtab_lookup(key));
         }
         SendMessageA(GetDlgItem(options_hwnd, 0x468), 0x151, i, 1);
     }
@@ -167,7 +167,7 @@ void GameApp::fill_video_tab()
         int i;
         {
             tstring key("ui_directx_7");
-            i = SendMessageA(GetDlgItem(options_hwnd, 0x468), 0x14a, 0, (LPARAM)strtab_lookup(key));
+            i = (int)SendMessageA(GetDlgItem(options_hwnd, 0x468), 0x14a, 0, (LPARAM)strtab_lookup(key));
         }
         SendMessageA(GetDlgItem(options_hwnd, 0x468), 0x151, i, 0);
     }

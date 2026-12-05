@@ -408,14 +408,14 @@ void set_list_scroll(int delta)
 {
     HWND list = GetDlgItem(g_app_obj.m_hMapEditorDlg, 0x431);
     HWND combo = GetDlgItem(g_app_obj.m_hMapEditorDlg, 0x433);
-    g_game->editor.list_top = SendMessageA(list, 0x150, SendMessageA(list, 0x147, 0, 0), 0);
-    int cur = SendMessageA(combo, 0x188, 0, 0);             // CB_GETCOUNT
-    int count = SendMessageA(combo, 0x18b, 0, 0);
+    g_game->editor.list_top = (int)SendMessageA(list, 0x150, SendMessageA(list, 0x147, 0, 0), 0);
+    int cur = (int)SendMessageA(combo, 0x188, 0, 0);             // CB_GETCOUNT
+    int count = (int)SendMessageA(combo, 0x18b, 0, 0);
     cur += delta;
     if (cur < 0) cur = 0;
     else if (cur > count) cur = count;
     SendMessageA(combo, 0x186, (WPARAM)cur, 0);             // CB_SETCURSEL
-    g_game->editor.list_sel = SendMessageA(combo, 0x199, SendMessageA(combo, 0x188, 0, 0), 0);
+    g_game->editor.list_sel = (int)SendMessageA(combo, 0x199, SendMessageA(combo, 0x188, 0, 0), 0);
 }
 
 // @ 0x4bb310

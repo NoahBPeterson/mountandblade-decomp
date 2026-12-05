@@ -515,7 +515,7 @@ template int* std::_Copy_opt<int*, int*>(int*, int*, int*, std::_Scalar_ptr_iter
 // @ 0x435a40
 void __cdecl copy_ints_backward(int* first, int* last, int* dest_end)
 {
-    int n = last - first;
+    int n = (int)(last - first);
     memmove(dest_end - n, first, n * 4);
 }
 // @ 0x435a70

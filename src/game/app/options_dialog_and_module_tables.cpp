@@ -338,7 +338,7 @@ void GameApp::read_options()
 {
     BOOL ok;
     DWORD q;
-    g_launcher_cfg.texture_detail = SendMessageA(GetDlgItem(options_hwnd, 0x43e), WM_USER, 0, 0);
+    g_launcher_cfg.texture_detail = (int)SendMessageA(GetDlgItem(options_hwnd, 0x43e), WM_USER, 0, 0);
     g_launcher_cfg.use_pixel_shaders = SendMessageA(GetDlgItem(options_hwnd, 0x441), BM_GETCHECK, 0, 0) == 1;
     g_launcher_cfg.use_vertex_shaders = SendMessageA(GetDlgItem(options_hwnd, 0x468), CB_GETCURSEL, 0, 0) == 1;
     g_launcher_cfg.cheat_mode = SendMessageA(GetDlgItem(options_hwnd, 0x442), BM_GETCHECK, 0, 0) == 1;
@@ -382,9 +382,9 @@ void GameApp::read_options()
         g_launcher_cfg.display_height = atoi(s.substr(ix + 1, isp).c_str());
         g_launcher_cfg.display_bits = atoi(s.substr(isp + 1, isp + 3).c_str());
     }
-    g_launcher_cfg.antialiasing = SendMessageA(GetDlgItem(options_hwnd, 0x465), CB_GETITEMDATA,
+    g_launcher_cfg.antialiasing = (int)SendMessageA(GetDlgItem(options_hwnd, 0x465), CB_GETITEMDATA,
                                      SendMessageA(GetDlgItem(options_hwnd, 0x465), CB_GETCURSEL, 0, 0), 0);   // (one store, 0x4bf53a)
-    g_launcher_cfg.shadowmap_quality = SendMessageA(GetDlgItem(options_hwnd, 0x467), CB_GETITEMDATA,
+    g_launcher_cfg.shadowmap_quality = (int)SendMessageA(GetDlgItem(options_hwnd, 0x467), CB_GETITEMDATA,
                                SendMessageA(GetDlgItem(options_hwnd, 0x467), CB_GETCURSEL, 0, 0), 0);
     int m;
     if (g_launcher_cfg.display_bits == 0x10)
@@ -586,7 +586,7 @@ INT_PTR GameApp::script_debugger_proc(HWND h, UINT msg, WPARAM wParam, LPARAM lP
                 g_game->debugger.script.assign(buf);
                 LRESULT ix = SendMessageA(GetDlgItem(script_dlg, 0x46c), CB_GETCURSEL, 0, 0);
                 if (ix >= 0)
-                    g_game->debugger.line = SendMessageA(GetDlgItem(script_dlg, 0x46c), CB_GETITEMDATA, ix, 0);
+                    g_game->debugger.line = (int)SendMessageA(GetDlgItem(script_dlg, 0x46c), CB_GETITEMDATA, ix, 0);
                 else
                     g_game->debugger.line = 0;
                 return 0;

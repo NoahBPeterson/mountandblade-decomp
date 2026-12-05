@@ -50,7 +50,7 @@ void __cdecl bytes_append(byte_buf* v, const char* src, unsigned n)
 // @ 0x4b8fc0
 void __cdecl sock_send_str(int sock, const char* s)
 {
-    int n = strlen(s);
+    int n = (int)strlen(s);
     send(sock, s, n, 0);
 }
 
@@ -120,7 +120,7 @@ int __cdecl http_fetch(const char* url, const char* extra, const char* post, int
     WSADATA wsa;
     if (WSAStartup(0x101, &wsa) != 0)
         return 1;
-    int sock = socket(2, 1, 0);
+    int sock = (int)socket(2, 1, 0);
     if (sock == -1)
         return 1;
     sockaddr_in addr;
@@ -220,7 +220,7 @@ int __cdecl http_fetch(const char* url, const char* extra, const char* post, int
     } while (n > 0);
     *bd.pos = '\0';
     out->body = bd.data;
-    out->body_len = bd.pos - bd.data;
+    out->body_len = (int)(bd.pos - bd.data);
     closesocket(sock);
     return 0;
 }

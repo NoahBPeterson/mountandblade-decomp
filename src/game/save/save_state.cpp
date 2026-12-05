@@ -142,7 +142,7 @@ void TrackRec::write(stream_base* s)
 // @ 0x4e94b0    void SlotArray::write(stream_base* out)   (thiscall, ret 4)
 void SlotArray::write(stream_base* out)
 {
-    unsigned n = size();
+    unsigned n = (unsigned)size();
     out->w_uint(&n);
     for (unsigned i = 0; i < size(); i++)
         out->w_i64(&(*this)[i]);     // an 8-byte element (stream_base's +0x18 slot)

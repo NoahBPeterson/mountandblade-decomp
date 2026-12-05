@@ -131,7 +131,7 @@ void GameData::init_slots(int troop, int want)
 struct Rec8 { int a, b; };
 Rec8* __stdcall copy_records8(Rec8* first, Rec8* last, Rec8* dst)
 {
-    int n = last - first;
+    int n = (int)(last - first);
     return static_cast<Rec8*>(memmove(dst, first, n * sizeof(Rec8))) + n;
 }
 

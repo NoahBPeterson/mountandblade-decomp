@@ -282,10 +282,10 @@ LRESULT GameApp::MsgProc(HWND hWnd, UINT msg, WPARAM wparam, LPARAM lparam)
         break;
     case 0x109:
         if (wparam == 0xffff) return 1;
-        last_key = wparam;
+        last_key = (int)wparam;
         break;
     case 0x102:                                 // WM_CHAR
-        last_key = wparam;
+        last_key = (int)wparam;
         break;
     }
     return CD3DApplication::MsgProc(hWnd, msg, wparam, lparam);
