@@ -498,6 +498,9 @@ def build(root, jobs, views_json=None, quiet=False):
         elif k == 'long_arith':
             add('fn ' + (s['func'] or '?'), 'lp64_long', f, line, s['func'], '%s arithmetic (%s) on a %s' % (
                 s['op'], s['text'][:60], s['type']), 'use the original\'s 32-bit type (int32_t / uint32_t)', s.get('text'))
+        elif k == 'long_cast' and s.get('widen') and re.search(
+                r'\b\w*printf\w*\s*\(.*"[^"]*%[-+ #0-9.]*l[diux]', (src_line(root, f, line) or '')):
+            pass       # a vararg for a %ld / %lu conversion of the original's format string: long is the type %ld wants at any width
         elif k == 'long_cast' and s.get('widen'):
             add('fn ' + (s['func'] or '?'), 'long_decl', f, line, s['func'], 'cast %s -> %s (widening)' % (s['from'], s['to']),
                 'a fixed-width type', s.get('text'))
