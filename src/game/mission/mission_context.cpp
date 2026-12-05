@@ -892,7 +892,7 @@ void CampaignScreen::camera_move(float dt)
 
     bool b = false; if (g_game_keys.entry[2][0] >= 0 && g_keyboard.down[g_game_keys.entry[2][0]] != 0) b = true;
     if ((g_game_keys.entry[2][1] >= 0 && g_keyboard.down[g_game_keys.entry[2][1]] != 0) || b) {
-        Vec2f d = ((Vec2f*)m.m)[0] * (height + 10.0f) * dt;
+        Vec2f d = Vec2f(m.row(0).x, m.row(0).y) * (height + 10.0f) * dt;
         x -= d.x;
         z -= d.y;
         g_game->map_live = 0;
@@ -900,7 +900,7 @@ void CampaignScreen::camera_move(float dt)
     }
     b = false; if (g_game_keys.entry[3][0] >= 0 && g_keyboard.down[g_game_keys.entry[3][0]] != 0) b = true;
     if ((g_game_keys.entry[3][1] >= 0 && g_keyboard.down[g_game_keys.entry[3][1]] != 0) || b) {
-        Vec2f d = ((Vec2f*)m.m)[0] * (height + 10.0f) * dt;
+        Vec2f d = Vec2f(m.row(0).x, m.row(0).y) * (height + 10.0f) * dt;
         x = d.x + x;
         z = d.y + z;
         g_game->map_live = 0;
@@ -908,7 +908,7 @@ void CampaignScreen::camera_move(float dt)
     }
     b = false; if (g_game_keys.entry[0][0] >= 0 && g_keyboard.down[g_game_keys.entry[0][0]] != 0) b = true;
     if ((g_game_keys.entry[0][1] >= 0 && g_keyboard.down[g_game_keys.entry[0][1]] != 0) || b) {
-        Vec2f d = ((Vec2f*)m.m)[1] * (height + 10.0f) * dt;
+        Vec2f d = Vec2f(m.row(1).x, m.row(1).y) * (height + 10.0f) * dt;
         x = d.x + x;
         z = d.y + z;
         g_game->map_live = 0;
@@ -916,7 +916,7 @@ void CampaignScreen::camera_move(float dt)
     }
     b = false; if (g_game_keys.entry[1][0] >= 0 && g_keyboard.down[g_game_keys.entry[1][0]] != 0) b = true;
     if ((g_game_keys.entry[1][1] >= 0 && g_keyboard.down[g_game_keys.entry[1][1]] != 0) || b) {
-        Vec2f d = ((Vec2f*)m.m)[1] * (height + 10.0f) * dt;
+        Vec2f d = Vec2f(m.row(1).x, m.row(1).y) * (height + 10.0f) * dt;
         x -= d.x;
         z -= d.y;
         g_game->map_live = 0;

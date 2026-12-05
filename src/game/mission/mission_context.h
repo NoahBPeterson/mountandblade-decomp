@@ -57,6 +57,7 @@ struct Team {                                           // TeamRec of mission.h 
 struct mat2 {
     float m[4];
     mat2(const float* a, const float* b);               // 0x516220
+    vec2& row(int i) { return *reinterpret_cast<vec2*>(m + 2 * i); }           // row i (a, b of the constructor) as the shared 2-float record
     __forceinline void rotate_2x2(float angle) { ((rot2*)m)->rotate_2x2(angle); }   // 0x4f3b40
 };
 

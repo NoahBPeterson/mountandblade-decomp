@@ -79,9 +79,9 @@ static __forceinline vector4 cross_ba(const vector4& a, const vector4& b)
     return r;
 }
 
-static inline void frame_set(frame4& f, const mat3& r, const vector4& o)
+static inline void frame_set(matrix& f, const mat3& r, const vector4& o)
 {
-    f.rot = r;
+    static_cast<mat3&>(f) = r;
     f.o = o;
 }
 
@@ -269,21 +269,21 @@ void render_batch::render_scene(scene* sc)
     }
 
     // texture-space matrix for camera-space texgen: 0.5 * rotation of the camera, shifted by 0.5
-    frame4 a;
-    a.rot = *(mat3*)&sc->fr.m;
-    a.rot.s.x *= 0.5f; a.rot.s.y *= 0.5f; a.rot.s.z *= 0.5f;
-    a.rot.f.x *= 0.5f; a.rot.f.y *= 0.5f; a.rot.f.z *= 0.5f;
-    a.rot.u.x *= 0.5f; a.rot.u.y *= 0.5f; a.rot.u.z *= 0.5f;
+    matrix a;
+    static_cast<mat3&>(a) = sc->fr.m;
+    a.s.x *= 0.5f; a.s.y *= 0.5f; a.s.z *= 0.5f;
+    a.f.x *= 0.5f; a.f.y *= 0.5f; a.f.z *= 0.5f;
+    a.u.x *= 0.5f; a.u.y *= 0.5f; a.u.z *= 0.5f;
     a.o = vector4(0.5f, 0.5f, 0.5f);
     {
-        frame4 b;
+        matrix b;
         mat3 idt;
         frame_set(b, *identity3(&idt), vector4(0.0f, 0.0f, 0.0f));
         float ang = 1.5707964f;
-        b.rot.rotate_about_s(&ang);
-        a = *(frame4*)&(*(rgl::matrix*)&b * *(rgl::matrix*)&a);
+        b.rotate_about_s(&ang);
+        a = b * a;
     }
-    a.rot.s.w = 0.0f; a.rot.f.w = 0.0f; a.rot.u.w = 0.0f; a.o.w = 1.0f;
+    a.s.w = 0.0f; a.f.w = 0.0f; a.u.w = 0.0f; a.o.w = 1.0f;
 
     sc->ambient.w = 1.0f;
     g_effect->SetVector("vAmbientColor", as_d3dx4(&sc->ambient));
@@ -559,8 +559,8 @@ void render_batch::render_scene(scene* sc)
                 if (it->m->billboard == 0) {
                     skin* ip = it->m->res;
                     if (ip->flags & 0x20000) {
-                        *(mat3*)&world = it->m->world_frame;
-                        ((frame4*)&world)->o = sc->fr.m.o;
+                        static_cast<mat3&>(as_frame(world)) = it->m->world_frame;
+                        as_frame(world).o = sc->fr.m.o;
                         world._43 *= 0.75f;
                     } else {
                         {
@@ -570,20 +570,20 @@ void render_batch::render_scene(scene* sc)
                         }
                     }
                 } else if (it->m->billboard == 1) {
-                    frame4 w;
+                    matrix w;
                     w.o = it->m->world_frame.o;
-                    w.rot.u = it->m->world_frame.u;
-                    w.rot.s = sc->fr.m.s;
-                    w.rot.f = cross_ba(w.rot.u, w.rot.s);
-                    ((vec4n&)w.rot.u).normalize_inl();
-                    w.rot.s = cross_i(w.rot.f, w.rot.u);
+                    w.u = it->m->world_frame.u;
+                    w.s = sc->fr.m.s;
+                    w.f = cross_ba(w.u, w.s);
+                    ((vec4n&)w.u).normalize_inl();
+                    w.s = cross_i(w.f, w.u);
                     world = *as_d3dx(&w);
                 } else {
-                    frame4 w;
+                    matrix w;
                     w.o = it->m->world_frame.o;
-                    w.rot.s = sc->fr.m.s;
-                    w.rot.f = sc->fr.m.f;
-                    w.rot.u = sc->fr.m.u;
+                    w.s = sc->fr.m.s;
+                    w.f = sc->fr.m.f;
+                    w.u = sc->fr.m.u;
                     world = *as_d3dx(&w);
                 }
                 world._14 = 0.0f; world._24 = 0.0f; world._34 = 0.0f; world._44 = 1.0f;

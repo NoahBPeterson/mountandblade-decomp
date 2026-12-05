@@ -455,8 +455,8 @@ void rgl::world::build_faces(NavData* map)
             matrix m;
             f->transform((const pos*)bf_identity_pos(&m));
         }
-        objs.push_back((rgl::Obj*)f);
-        add_tree((shape_base*)f);
+        objs.push_back(as_obj(f));
+        add_tree(f);
         map->cells[k].obj = f;
     }
 

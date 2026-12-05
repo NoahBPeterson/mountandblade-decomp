@@ -41,7 +41,6 @@ extern float g_k_reach;                         // 0x598e8c (36.0)
 #include "engine/render/mesh_parts.h"             // rgl::vertex60
 #include "engine/render/mesh_prims.h"             // rgl::point20, rgl::face20
 using rgl::mat3;
-struct mxo { mat3 r; vector4 o; };            // a matrix as three rows + origin
 // the out-of-line std::vector<T>::capacity() instances (mesh_obj: 0x40f030 vertex60, 0x40f090 point20, face20) stay calls
 namespace std {
 template<> size_t vector<rgl::vertex60, allocator<rgl::vertex60> >::capacity() const;

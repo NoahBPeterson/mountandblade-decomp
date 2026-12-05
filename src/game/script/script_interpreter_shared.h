@@ -72,8 +72,8 @@ namespace c49bea0 {
 
 
 struct vector4 { float x, y, z, w; };
-struct matrix { float m[4][4]; };
-inline matrix* identity_pos(matrix* out) { return (matrix*)rgl::identity_pos((rgl::matrix*)out); }   // 0x40cd00 (cdecl; returns out)
+using rgl::matrix;
+using rgl::identity_pos;                                                  // 0x40cd00 (cdecl; returns out)
 
 
 

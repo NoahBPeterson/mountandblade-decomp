@@ -11,5 +11,6 @@ template <class T> static inline D3DXVECTOR4* as_d3dx4(T* p) { typedef char size
 template <class T> static inline D3DXMATRIX* as_d3dx(T* p) { typedef char size_is_64[sizeof(T) == 64 ? 1 : -1]; return reinterpret_cast<D3DXMATRIX*>(p); }
 template <class T> static inline D3DMATRIX* as_d3d_raw(T& m) { typedef char size_is_64[sizeof(T) == 64 ? 1 : -1]; return reinterpret_cast<D3DMATRIX*>(&m); }
 
+static inline rgl::matrix& as_frame(D3DXMATRIX& m) { return *reinterpret_cast<rgl::matrix*>(&m); }   // the other way: a D3DXMATRIX filled as a frame
 
 #endif // MB_D3DX_XFORM_H

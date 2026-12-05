@@ -590,6 +590,9 @@ def build(root, jobs, views_json=None, quiet=False):
                     add(rk, 'raw_pad', f, line, s['func'], '%s viewed over %s::%s' % (to, rk, s['hname']),
                         'make %s::%s a %s' % (rk, s['hname'], to), s.get('text'), view=to)
                     continue
+                if s['func'] and s['func'].startswith(rk + '::') and re.search(
+                        r'\{\s*return\s+[^;]*(?:reinterpret_cast|\()[^;]*;\s*\}\s*(?://.*)?$', src_line(root, f, line) or ''):
+                    continue      # an accessor of the real class that is the one place its member storage is viewed as the shared record
                 bad = compare_view(L, to, rk, tu, base32)
                 what = '%s over %s::%s (+%#x)' % (to, rk, s['hname'], base32)
                 sug = 'make %s::%s a %s (or name its members)' % (rk, s['hname'], to)
@@ -613,7 +616,7 @@ def build(root, jobs, views_json=None, quiet=False):
                 # the sanctioned places of a view: an accessor of the real class itself whose body is the one return of the
                 # view (rgl::vector4::plane() / xyz()), and the D3D interop helpers of d3d_xform.h (the SDK's own records
                 # of the same layout; the SDL3 renderer replaces them). Everything else is a call site that should use these.
-                if s['func'] and rk and s['func'].startswith(rk + '::') and re.search(
+                if s['func'] and rk and (s['func'].startswith(rk + '::') or re.match(r'(\w+::)*as_\w+$', s['func'])) and re.search(
                         r'\{\s*return\s+[^;]*(?:reinterpret_cast|\()[^;]*;\s*\}\s*(?://.*)?$', src_line(root, f, line) or ''):
                     continue
                 if re.search(r'd3dx?_xform\.h$', f):
@@ -661,6 +664,8 @@ def build(root, jobs, views_json=None, quiet=False):
             elif r32 and n == r32['size'] and n != r64['size']:
                 add(rk, 'alloc32', f, line, s['func'], '%s(%#x) = sizeof32(%s); 64-bit sizeof %#x' % (
                     s['fn'], n, rk, r64['size']), 'sizeof(%s)' % rk, s.get('text'))
+            elif re.search(r'\bsizeof\b', s.get('text') or ''):
+                continue      # the size is spelled sizeof(...): the compiler gives it per width, so the call is already right at 32 and 64 bits
             else:
                 add(rk, 'raw_ok', f, line, s['func'], '%s(%#x) for %s (fits at 64 bits)' % (s['fn'], n, rk),
                     'sizeof(%s)' % rk, s.get('text'))

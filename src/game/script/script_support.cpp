@@ -328,7 +328,7 @@ void GameData::add_order_arrow(int id)
     e->model = o;
     {
         c49bea0::matrix tmp;
-        o->local = *(rgl::smat*)c49bea0::identity_pos(&tmp);
+        static_cast<rgl::matrix&>(o->local) = *c49bea0::identity_pos(&tmp);
     }
     e->update_flags();                                // 0x49bf6d: the original calls it on the record (ecx = ebx), not e->model
     e->label = ::build_legend_mesh(o);                // 0x495b20 (the original passes e->model, which is o)

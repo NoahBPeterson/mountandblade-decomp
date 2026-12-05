@@ -88,7 +88,6 @@ static __forceinline vector4 cross_i(const vector4& a, const vector4& b)
     r.z = a.x * b.y - a.y * b.x;
     return r;
 }
-struct frame4 { mat3 rot; vector4 o; };
 using rgl::mat3;
 
 #define AT(T, base, off) (*(T*)((char*)(base) + (off)))

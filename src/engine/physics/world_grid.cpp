@@ -64,9 +64,9 @@ void rgl::world::reg_shape(shape_base* o)
     } else {
         o->shape_type();
     }
-    rgl::Obj* t = (rgl::Obj*)o;
+    rgl::Obj* t = as_obj(o);
     objs.push_back(t);   // 0x423fc0
-    add_tree((shape_base*)t);
+    add_tree(as_shape(t));
 }
 
 // ---- the ground geometry: NavData (game/terrain/nav_data.h) ------------------------------------------------------

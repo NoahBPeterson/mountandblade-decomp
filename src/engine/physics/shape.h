@@ -195,4 +195,11 @@ struct contact {
 };
 int shape_contact_count(shape_base* a, shape_base* b, int max, contact* out);                    // 0x40bfe0
 
+// the owned-object element type of world::objs (engine/scene/scene_entity.h: Obj) and the shapes that are stored in it: the collision shapes
+// ARE those objects (the pointer vector is a distinct instantiation, so the element type cannot be shape_base); the one view of it
+namespace rgl { struct Obj; }
+static inline shape_base* as_shape(rgl::Obj* o) { return reinterpret_cast<shape_base*>(o); }
+static inline face* as_face(rgl::Obj* o) { return reinterpret_cast<face*>(o); }
+static inline rgl::Obj* as_obj(shape_base* s) { return reinterpret_cast<rgl::Obj*>(s); }
+
 #endif // MB_SHAPE_H

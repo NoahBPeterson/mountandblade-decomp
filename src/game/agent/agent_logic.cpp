@@ -4800,7 +4800,7 @@ static __declspec(noinline) int slot_class_impl(int item, int flag)
     return flag == 0;
 }
 
-struct a_v2 { float x, y; a_v2() {} a_v2(const float& a, const float& b) : x(a), y(b) {} a_v2 operator*(const float& k) const { return a_v2(k * x, k * y); } void operator*=(const float& k) { x *= k; y *= k; } };
+struct a_v2 : vec2 { a_v2() {} a_v2(const float& a, const float& b) { x = a; y = b; } a_v2 operator*(const float& k) const { return a_v2(k * x, k * y); } void operator*=(const float& k) { x *= k; y *= k; } };
 static inline float a_clampr(const float& x, float lo, const float& hi) { return clamp(&x, &lo, &hi); }
 static inline float a_len(float y, float x) { return (float)sqrt(x * x + y * y); }
 static __forceinline void a_dec(float* v, int j, const float& dt) { v[j] = v[j] - (v[j] + 1.0f) * dt; }
@@ -11420,7 +11420,7 @@ void Agent::move_step(float dt)
                 break;
             nf = cur;
             if (nf == 0)
-                nf = (face*)scene->objs[0];
+                nf = as_face(scene->objs[0]);
             np = pos;
             fz = pos.z;
         }
@@ -11682,7 +11682,7 @@ void Agent::update(float dt)
                                 d.x = vel_xy.x;
                                 d.y = vel_xy.y;
                                 d.normalize();
-                                *(a_v2*)&m.o = a_v2(d.x, d.y) * s;
+                                static_cast<vec2&>(m.o) = a_v2(d.x, d.y) * s;
                                 m.f.x = vel_xy.x;
                                 m.f.y = vel_xy.y;
                                 m.f.z = 0.0f;

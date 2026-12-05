@@ -922,7 +922,7 @@ void Mission::start_setup()
                     recs[k].m.o.x = (frand() - 0.5f) * 100.0f;
                     recs[k].m.o.y = (frand() - 0.5f) * 100.0f;
                     if (n > 10000)
-                        *fp = (face*)scene->objs[0];
+                        *fp = as_face(scene->objs[0]);
                 }
             }
         } while (*fp == 0);

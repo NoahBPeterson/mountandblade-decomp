@@ -537,7 +537,7 @@ void Mission::replace_mark(int idx)
         a.y = ((float)(rand() % 0x3dc9) * 6.322312e-05f - 0.5f) * 1.2f;
     } while (n <= 100);
     if (recs[idx].floor == 0)
-        recs[idx].floor = (face*)scene->objs[0];
+        recs[idx].floor = as_face(scene->objs[0]);
 done:
     if (recs[idx].cnt == 0)
         recs[idx].m2 = recs[idx].m;

@@ -119,8 +119,8 @@ void Terrain::emit_cell(int x, int y)
             m3.s.x = p->dir.x;
             m3.f.y = p->dir.y;
             m3.u.z = p->dir.z;
-            mxo mm;
-            mm.r = ((pos*)&p->frame)->rot3(*(const matrix*)&m3);
+            matrix mm;
+            static_cast<mat3&>(mm) = ((pos*)&p->frame)->rot3(*(const matrix*)&m3);
             mm.o = p->frame.o;
             p->nmesh = 1;
             rgl::mesh* cm = cell_at(this, cx, cy)->meshes[0];
@@ -130,9 +130,9 @@ void Terrain::emit_cell(int x, int y)
             p->anim = p->anim % pt->nframes;
             rgl::mesh* src = pt->boxes[p->anim].meshes[0];
             if ((pt->flags & 0x20000i64) != 0)
-                cm->transform(src, (const matrix*)&mm, color);
+                cm->transform(src, &mm, color);
             else
-                cm->append_skinned(src, (const rgl::mat4*)&mm, -1, color, 0);
+                cm->append_skinned(src, &mm, -1, color, 0);
             p->last[0] = (int)cm->vertices.size();
         }
     }
@@ -143,10 +143,10 @@ void Terrain::emit_cell(int x, int y)
         cell_at(this, x, y)->recalc();
         vector4 zv(0.0f, 0.0f, 0.0f);
         mat3 tmp;
-        mxo mm;
-        mm.r = *identity3(&tmp);
+        matrix mm;
+        static_cast<mat3&>(mm) = *identity3(&tmp);
         mm.o = zv;
-        m->tex_matrix = *(matrix*)&mm;
+        m->tex_matrix = mm;
         m->tex_matrix.s.w = 0.0f;
         m->tex_matrix.f.w = 0.0f;
         m->tex_matrix.u.w = 0.0f;
