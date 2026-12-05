@@ -321,7 +321,7 @@ int GameApp::msg_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
             return 1;
         }
         case 0x41f: {                                       // check for a newer version
-            int v = (int)get_latest_version();
+            int v = get_latest_version();
             if (v > 0x3f3) {
                 tstring text(*UI("ui_notification_new_version"));
                 unescape(&text);

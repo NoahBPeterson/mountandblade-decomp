@@ -217,8 +217,8 @@ void Recf0::frame_update(float)
         tstring label(resolution->rows[idx]);
         int a = label.find('x', 0);
         int b = label.find(' ', 0);
-        g_cfg.display_width = (int)atol(label.substr(0, a).c_str());     // _atol, not _atoi
-        g_cfg.display_height = (int)atol(label.substr(a + 1, b).c_str());
+        g_cfg.display_width = atol(label.substr(0, a).c_str());     // _atol, not _atoi
+        g_cfg.display_height = atol(label.substr(a + 1, b).c_str());
         run_settings_probe();
         update_perf();
     }
