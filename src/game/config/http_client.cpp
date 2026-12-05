@@ -127,7 +127,9 @@ int __cdecl http_fetch(const char* url, const char* extra, const char* post, int
     addr.sin_family = 2;
     addr.sin_port = htons((u_short)port);
     hostent* he = gethostbyname(b.host);
-    DWORD host_addr = (DWORD)he;            // the IPv4 address: 4 bytes (a long is 8 at LP64)
+    // the IPv4 address: 4 bytes (a long is 8 at LP64). The original seeds it with the hostent pointer, which only
+    // survives when the lookup failed, i.e. as 0; `= 0` or a ?: changes cl's code (173 bytes), so the seed stays
+    DWORD host_addr = (DWORD)(size_t)he;
     if (he)
         host_addr = *(DWORD*)he->h_addr_list[0];
     addr.sin_addr.s_addr = host_addr;

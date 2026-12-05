@@ -33,11 +33,15 @@ template<class T> static __forceinline void fill_range(T* f, T* l, const T& v) {
 template<class T> static __forceinline T* copy_backward_range(T* f, T* l, T* d) { while (f != l) *--d = *--l; return d; }
 namespace std {
 // operator= with std::copy spelled out and _Ucopy's call to _Uninitialized_copy direct (cl 13.10 leaves the stock _Ucopy wrapper a call) (defined at 0x40d3d0 / 0x40d5e0 below; declared first because manifold::copy_from uses it)
+#if defined(_MSC_VER) && !defined(__clang__)   // cl 13.10 only: <vector> internals spelled out for byte-matching; the port uses the library member
 template<> __declspec(noinline) vector<vector4>& vector<vector4>::operator=(const vector<vector4>&);
+#endif
 template<> __declspec(noinline) void vector<mface>::resize(size_t, mface);
+#if defined(_MSC_VER) && !defined(__clang__)   // cl 13.10 only: <vector> internals spelled out for byte-matching; the port uses the library member
 template<> __declspec(noinline) void vector<vector4>::_Insert_n(iterator, size_type, const vector4&);
 template<> __declspec(noinline) void vector<mface>::_Insert_n(iterator, size_type, const mface&);
 template<> __declspec(noinline) vector<mface>& vector<mface>::operator=(const vector<mface>&);
+#endif
 }
 
 // ---- vector4 / matrix (0x407c30..0x407f70) ---------------------------------------------------------------
@@ -1355,6 +1359,7 @@ void manifold::copy_from(const shape_base* o)
 // ---- std::vector<vector4> / std::vector<mface> (0x40d3d0..0x40e3bb): the members manifold's code calls, emitted here.
 // Their _Buy is out of line in other objects' copies (0x42d570 vector4, 0x4105c0 point20: mface is the same 32-byte
 // shape), as are the mface erase (point20's 0x40fd40) and _Xlen (0x43e2a0); /OPT:ICF folded this object's own.
+#if defined(_MSC_VER) && !defined(__clang__)   // cl 13.10 only: <vector> internals spelled out for byte-matching; the port uses the library member
 namespace std {
 // @ 0x40d3d0
 template<> vector<vector4>& vector<vector4>::operator=(const vector<vector4>& _Right)
@@ -1388,6 +1393,7 @@ if (this != &_Right)
 return (*this);
 }
 }
+#endif
 // @ 0x40d550
 template<> vector4* std::_Uninit_copy<vector4*, vector4*, std::allocator<vector4> >(vector4* _First, vector4* _Last, vector4* _Dest, std::allocator<vector4>& _Al, std::_Nonscalar_ptr_iterator_tag)
 {
@@ -1402,6 +1408,7 @@ template<> vector4* std::_Uninit_copy<vector4*, vector4*, std::allocator<vector4
     }
     return _Dest;
 }
+#if defined(_MSC_VER) && !defined(__clang__)   // cl 13.10 only: <vector> internals spelled out for byte-matching; the port uses the library member
 namespace std {
 // @ 0x40d5e0
 template<> vector<mface>& vector<mface>::operator=(const vector<mface>& _Right)
@@ -1435,6 +1442,7 @@ if (this != &_Right)
 return (*this);
 }
 }
+#endif
 // @ 0x40d750
 template<> mface* std::_Uninit_copy<mface*, mface*, std::allocator<mface> >(mface* _First, mface* _Last, mface* _Dest, std::allocator<mface>& _Al, std::_Nonscalar_ptr_iterator_tag)
 {
@@ -1492,12 +1500,15 @@ void manifold::load(stream_base* s)
 // @ 0x40db80
 // The shrink path of resize calls erase out of line (0x40dbf0): a bodyless specialization declaration keeps the call site from
 // inlining the stock body.
+#if defined(_MSC_VER) && !defined(__clang__)   // cl 13.10 only: <vector> internals spelled out for byte-matching; the port uses the library member
 namespace std {
 template<> __declspec(noinline) vector<vector4>::iterator vector<vector4>::erase(vector<vector4>::iterator _First, vector<vector4>::iterator _Last);
 }
+#endif
 template void std::vector<vector4>::resize(size_t, vector4);
 // @ 0x40dbf0
 // the stock erase with std::copy's loop spelled out (cl 13.10 leaves the stock copy a call here, the original expands it)
+#if defined(_MSC_VER) && !defined(__clang__)   // cl 13.10 only: <vector> internals spelled out for byte-matching; the port uses the library member
 namespace std {
 template<> vector<vector4>::iterator vector<vector4>::erase(vector<vector4>::iterator _First, vector<vector4>::iterator _Last)
 {
@@ -1560,6 +1571,7 @@ template<> void vector<vector4>::_Insert_n(iterator _Where, size_type _Count, co
     }
 }
 }
+#endif
 // @ 0x40df60
 template<> void std::_Uninit_fill_n<vector4*, unsigned int, vector4, std::allocator<vector4> >(vector4* _First, unsigned int _Count, const vector4& _Val, std::allocator<vector4>& _Al, std::_Nonscalar_ptr_iterator_tag)
 {
@@ -1584,6 +1596,7 @@ template<> void vector<mface>::resize(size_t _Newsize, mface _Val)
         erase(begin() + _Newsize, end());
 }
 }
+#if defined(_MSC_VER) && !defined(__clang__)   // cl 13.10 only: <vector> internals spelled out for byte-matching; the port uses the library member
 namespace std {
 // @ 0x40e060
 // the stock _Insert_n with the library's wrappers expanded the way the original's object has them: _Ucopy / _Ufill call
@@ -1634,6 +1647,7 @@ template<> void vector<mface>::_Insert_n(iterator _Where, size_type _Count, cons
     }
 }
 }
+#endif
 // @ 0x40e350
 template<> void std::_Uninit_fill_n<mface*, unsigned int, mface, std::allocator<mface> >(mface* _First, unsigned int _Count, const mface& _Val, std::allocator<mface>& _Al, std::_Nonscalar_ptr_iterator_tag)
 {

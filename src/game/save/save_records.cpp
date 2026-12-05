@@ -224,6 +224,7 @@ void PartyMgr::flush_ids()
 // kept out of line: cs_common.h only declares it, and without a body cl must assume the callee keeps &idx, which adds
 // dependences to the spill of idx and schedules it one slot early. inline = a COMDAT, as the template's own
 // instance would be (the linker folds the two identical instances; the call still lands on 0x440b30).
+#if defined(_MSC_VER) && !defined(__clang__)   // cl 13.10 only: <vector> internals spelled out for byte-matching; the port uses the library member
 template<> inline __declspec(noinline) void std::vector<int, std::allocator<int> >::push_back(const int& v)
 {
     if (size() < capacity())
@@ -231,6 +232,7 @@ template<> inline __declspec(noinline) void std::vector<int, std::allocator<int>
     else
         insert(end(), v);
 }
+#endif
 void PartyMgr::id_remove(int id)
 {
     int  probe = 0;

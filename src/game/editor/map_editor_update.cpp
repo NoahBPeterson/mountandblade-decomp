@@ -292,7 +292,9 @@ void pos3::move_forward(const float& k)
     dst.z += d.z;
 }
 
+#if defined(_MSC_VER) && !defined(__clang__)   // cl 13.10 only: <vector> internals spelled out for byte-matching; the port uses the library member
 namespace std { template<> vector<PlacedObj>::iterator vector<PlacedObj>::erase(vector<PlacedObj>::iterator); }
+#endif
 // @ 0x5313c0
 void MapMission::remove_prop(int index)
 {
@@ -313,6 +315,7 @@ void MapMission::remove_prop(int index)
 }
 
 // @ 0x531470 (Mission::props.erase(where): the library's erase body, with the std::copy of the tail expanded in place as the original did)
+#if defined(_MSC_VER) && !defined(__clang__)   // cl 13.10 only: <vector> internals spelled out for byte-matching; the port uses the library member
 namespace std {
 template<> vector<PlacedObj>::iterator vector<PlacedObj>::erase(vector<PlacedObj>::iterator _Where)
 {
@@ -327,6 +330,7 @@ template<> vector<PlacedObj>::iterator vector<PlacedObj>::erase(vector<PlacedObj
     return _Where;
 }
 }
+#endif
 
 // @ 0x5314e0
 void MissionBlocker::add_selected(rgl::mesh* target, const rgl::matrix* frame, PlacedObj* prop, unsigned color)

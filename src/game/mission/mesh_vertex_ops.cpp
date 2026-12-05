@@ -534,7 +534,11 @@ void Skin::blend(mesh* m, int unused, const float* weights)
 // the point array's first word: the original loads the vector's first element pointer (not begin()'s iterator), which
 // is what orders the length_squared x87 pair in 0x47c810. _Myfirst is protected, so reach it through a derived view
 // (the same route port/stl/vector documents for the other protected helpers)
+#if defined(_MSC_VER) && !defined(__clang__)   // cl 13.10 only: <vector> internals spelled out for byte-matching; the port uses the library member
 struct points_view : std::vector<point20> { point20* first_word() { return _Myfirst; } };
+#else
+struct points_view : std::vector<point20> { point20* first_word() { return &*begin(); } };
+#endif
 
 // @ 0x47c810 -- index-driven blend: `set` is an ArrSet, `*index` the slot whose point map selects the offsets
 void Skin::blend_indexed(mesh* m, ArrSet* s, int* index, const float* weights)

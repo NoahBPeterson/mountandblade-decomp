@@ -33,6 +33,7 @@ template<> inline __declspec(noinline) void _Uninitialized_fill_n<MissionUi**, v
     _Uninit_fill_n(_First, _Count, _Val, _Al, _Ptr_cat(_First, _First));
 }
 }
+#if defined(_MSC_VER) && !defined(__clang__)   // cl 13.10 only: <vector> internals spelled out for byte-matching; the port uses the library member
 struct kids_vec : std::vector<MissionUi*> {
     __forceinline void push(MissionUi* const& _Val)
     {
@@ -45,7 +46,13 @@ struct kids_vec : std::vector<MissionUi*> {
             insert(end(), _Val);
     }
 };
+#else
+struct kids_vec : std::vector<MissionUi*> {
+    void push(MissionUi* const& _Val) { push_back(_Val); }
+};
+#endif
 // the same push_back at 0x4ec9b9: the original's fast path there is the plain store, not the fill call
+#if defined(_MSC_VER) && !defined(__clang__)   // cl 13.10 only: <vector> internals spelled out for byte-matching; the port uses the library member
 struct kids_vec2 : std::vector<MissionUi*> {
     __forceinline void push(MissionUi* const& _Val)
     {
@@ -57,6 +64,11 @@ struct kids_vec2 : std::vector<MissionUi*> {
             insert(end(), _Val);
     }
 };
+#else
+struct kids_vec2 : std::vector<MissionUi*> {
+    void push(MissionUi* const& _Val) { push_back(_Val); }
+};
+#endif
 
 // the party record of dense index idx (pages of 16), as the original indexes it
 static Party* party_bytes(PartyMgr* mgr, int idx)

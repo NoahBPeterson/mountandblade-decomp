@@ -234,7 +234,7 @@ void CharSheet::init_screen()
     // Not in the original's source (my stand-in, found with c2scope's realize `eqif`): equal arms around the `new` add one
     // reference to `this` in the blocks that decide the join register, so the result joins in esi as the original's does
     // (vs2005-cpp docs/c2/realize.md 4.2); cl deletes the dead test, the code is the original's.
-    if ((int)this & 1)
+    if ((size_t)this & 1)
         skills = new text_box;
     else
         skills = new text_box;

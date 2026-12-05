@@ -83,6 +83,7 @@ struct sel_list {
 };
 
 // push_back as the original expanded it here: the fast path inline, _Insert_n (0x49b1c0) out of line
+#if defined(_MSC_VER) && !defined(__clang__)   // cl 13.10 only: <vector> internals spelled out for byte-matching; the port uses the library member
 struct node_vec : std::vector<NodeA*, std::allocator<NodeA*> > {
     typedef std::vector<NodeA*, std::allocator<NodeA*> > base;
     __forceinline void push(NodeA* const& _Val)
@@ -95,6 +96,11 @@ struct node_vec : std::vector<NodeA*, std::allocator<NodeA*> > {
             _Insert_n(base::iterator(_Mylast), 1, _Val);
     }
 };
+#else
+struct node_vec : std::vector<NodeA*, std::allocator<NodeA*> > {
+    void push(NodeA* const& _Val) { push_back(_Val); }
+};
+#endif
 // @ 0x50d0e0 gui_manager::add_window
 void gui_manager::add_window(NodeA* w)
 {

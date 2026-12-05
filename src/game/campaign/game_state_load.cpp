@@ -367,6 +367,7 @@ Game::Game()
 
 // @ 0x51d1c0
 // std::vector<TrackRec>::_Buy (the library's body: _Xlen is the one shared instance 0x43e2a0)
+#if defined(_MSC_VER) && !defined(__clang__)   // cl 13.10 only: <vector> internals spelled out for byte-matching; the port uses the library member
 template<> MB_NOINLINE bool std::vector<TrackRec, std::allocator<TrackRec> >::_Buy(size_t count)
 {
     _Myfirst = 0;
@@ -384,6 +385,7 @@ template<> MB_NOINLINE bool std::vector<TrackRec, std::allocator<TrackRec> >::_B
     _Mylast = p;
     return true;
 }
+#endif
 
 // @ 0x51d220
 MB_NOINLINE SpriteTable::SpriteTable()

@@ -36,6 +36,7 @@ template<> __declspec(noinline) std::vector<NodeA*>::iterator std::vector<NodeA*
 // @ 0x49b120  (the library <vector> body: the size() < capacity() fast path, else insert(end()))
 // A bodiless declaration here would turn the explicit instantiation into a declaration and stop the file
 // from emitting push_back at all, so the library body is spelled as the specialization's definition instead.
+#if defined(_MSC_VER) && !defined(__clang__)   // cl 13.10 only: <vector> internals spelled out for byte-matching; the port uses the library member
 template<> __declspec(noinline) void std::vector<NodeA*, std::allocator<NodeA*> >::push_back(NodeA* const& _Val)
 {
     if (size() < capacity())
@@ -43,6 +44,7 @@ template<> __declspec(noinline) void std::vector<NodeA*, std::allocator<NodeA*> 
     else
         insert(end(), _Val);
 }
+#endif
 }
 // @ 0x49b170 (its _Insert_n is 0x49b1c0, next range)
 template<> std::vector<NodeA*, std::allocator<NodeA*> >::iterator

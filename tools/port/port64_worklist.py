@@ -573,6 +573,16 @@ def build(root, jobs, views_json=None, quiet=False):
                 base32 = fld['off'] if fld else None
                 if fld and s.get('idx') and fld.get('esz'):
                     base32 += s['idx'] * fld['esz']
+                r64 = L.get(rk, tu, 64)
+                t32, t64 = L.get(to, tu, 32), L.get(to, tu, 64)
+                if (fld and base32 == 0 and r64 and t32 and t64 and len(r32['fields']) == 1 and len(r64['fields']) == 1
+                        and r32['size'] == t32['size'] and r64['size'] == t64['size']
+                        and r64.get('align', 8) >= t64.get('align', 8)):
+                    # placement storage: a record that is only a buffer of sizeof(T) bytes at both widths (MeshNameBuf's
+                    # `void* w[sizeof(tstring) / sizeof(void*)]`, make_slider's two name slots), with T constructed in it
+                    add(rk, 'raw_ok', f, line, s['func'], '%s constructed in %s::%s (storage of sizeof(%s) at both widths)' % (
+                        to, rk, s['hname'], to), 'none (placement storage)', s.get('text'), view=to)
+                    continue
                 if base32 is None:
                     add(rk, 'raw_pad', f, line, s['func'], '%s viewed over %s::%s' % (to, rk, s['hname']),
                         'make %s::%s a %s' % (rk, s['hname'], to), s.get('text'), view=to)

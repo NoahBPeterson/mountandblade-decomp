@@ -53,6 +53,7 @@ template<> __forceinline Contact* copy_backward<Contact*, Contact*>(Contact* _Fi
         *--_Dest = *--_Last;
     return _Dest;
 }
+#if defined(_MSC_VER) && !defined(__clang__)   // cl 13.10 only: <vector> internals spelled out for byte-matching; the port uses the library member
 template<> template<> __forceinline Contact* vector<Contact, allocator<Contact> >::_Ucopy<Contact*>(Contact* _First, Contact* _Last, Contact* _Ptr)
 {
     return _Uninitialized_copy(_First, _Last, _Ptr, this->_Alval);
@@ -62,10 +63,12 @@ template<> __forceinline Contact* vector<Contact, allocator<Contact> >::_Ufill(C
     _Uninit_fill_n(_Ptr, _Count, _Val, this->_Alval, _Ptr_cat(_Ptr, _Ptr));
     return (_Ptr + _Count);
 }
+#endif
 }
 // on_shape's push_back (0x4279d0): the real member expanded at the call site, with the fill through the out-of-line
 // std::_Uninitialized_fill_n (0x427ca0) and insert's begin() + _Off through the out-of-line iterator::operator+, the
 // ICF-folded 0x40f880 (std::vector<point20>::iterator's: point20 and Contact are both 32 bytes, docs/codegen.md 14.1)
+#if defined(_MSC_VER) && !defined(__clang__)   // cl 13.10 only: <vector> internals spelled out for byte-matching; the port uses the library member
 struct contact_fill : std::vector<rgl::Contact> {
     Contact* _Ufill(Contact* _Ptr, size_type _Count, const Contact& _Val)
     {
@@ -86,6 +89,12 @@ struct contact_fill : std::vector<rgl::Contact> {
             insert(end(), _Val);
     }
 };
+#else
+struct contact_fill : std::vector<rgl::Contact> {
+    void push(const Contact& _Val) { push_back(_Val); }
+};
+#endif
+#if defined(_MSC_VER) && !defined(__clang__)   // cl 13.10 only: <vector> internals spelled out for byte-matching; the port uses the library member
 namespace std {
 // @ 0x427450
 template<> void vector<Contact, allocator<Contact> >::push_back(const Contact& _Val)
@@ -96,6 +105,7 @@ template<> void vector<Contact, allocator<Contact> >::push_back(const Contact& _
         insert(end(), _Val);
 }
 }
+#endif
 
 void sort_range(std::vector<entity*>::iterator first, std::vector<entity*>::iterator last, int ideal);          // 0x426a30
 

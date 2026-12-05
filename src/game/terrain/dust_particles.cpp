@@ -194,6 +194,7 @@ template<class I, class T> static __forceinline T* _Uninit_copy_fi(I f, I l, T* 
 // The library's own reserve (its _Ucopy is std::_Uninit_copy 0x4f47f0 / 0x4f4960); the original's linker folded face20's onto
 // point20's (ICF, 0x4f4860).
 // @ 0x4f46d0
+#if defined(_MSC_VER) && !defined(__clang__)   // cl 13.10 only: <vector> internals spelled out for byte-matching; the port uses the library member
 namespace std {
 template<> void vector<rgl::vertex60>::reserve(size_type _Count)
 {
@@ -261,3 +262,4 @@ template<> void vector<rgl::face20>::reserve(size_type _Count)
     }
 }
 }
+#endif

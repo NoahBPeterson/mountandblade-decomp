@@ -65,7 +65,9 @@ struct Faction : FactionRec {               // 0x300 bytes: element of Game::fac
 // declared.
 template<> void std::vector<TrackRec>::_Insert_n(std::vector<TrackRec>::iterator, size_t, const TrackRec&);   // 0x4b54a0
 #ifndef TRACKREC_VEC_INSTANTIATED_HERE   // game/campaign/game_state_load.cpp instantiates them
+#if defined(_MSC_VER) && !defined(__clang__)   // cl 13.10 only: <vector> internals spelled out for byte-matching; the port uses the library member
 template<> bool std::vector<TrackRec, std::allocator<TrackRec> >::_Buy(size_t);                 // 0x51d1c0 (0x5c-byte elements, max 0x2c8590b)
+#endif
 template<> void std::vector<TrackRec, std::allocator<TrackRec> >::resize(size_t, TrackRec);     // 0x51e7a0 (ret 0x60)
 #endif
 template<> std::vector<TrackRec, std::allocator<TrackRec> >::iterator std::vector<TrackRec, std::allocator<TrackRec> >::erase(std::vector<TrackRec, std::allocator<TrackRec> >::iterator, std::vector<TrackRec, std::allocator<TrackRec> >::iterator);   // 0x518990 (party_tracks.cpp)

@@ -50,7 +50,9 @@ void mb_error(const char* fmt, ...);            // 0x42cc80  "ERROR:" to g_log, 
 // expands push_back inline and calls only the shared _Insert_n (0x49b1c0)
 #ifndef WIDGET_VEC_INSTANTIATED_HERE
 #ifndef WIDGET_VEC_PUSH_BACK_INLINE
+#if defined(_MSC_VER) && !defined(__clang__)   // cl 13.10 only: <vector> internals spelled out for byte-matching; the port uses the library member
 template<> void std::vector<NodeA*, std::allocator<NodeA*> >::push_back(NodeA* const&);   // 0x49b120
+#endif
 #endif
 template<> std::vector<NodeA*, std::allocator<NodeA*> >::iterator std::vector<NodeA*, std::allocator<NodeA*> >::insert(std::vector<NodeA*, std::allocator<NodeA*> >::iterator, NodeA* const&);   // 0x49b170
 #endif

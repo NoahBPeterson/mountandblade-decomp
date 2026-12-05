@@ -23,10 +23,12 @@
 using rgl::vector4;
 // lane device (2026-11-27 I1-B): size() for the cell / vertex vectors as __forceinline specializations. The original expands size() at every
 // site of _Insert_n; stock size() (31 bytes, cost 28) is rejected by cl's inliner at the 6.25e6-weight site (v 88 >= 74).
+#if defined(_MSC_VER) && !defined(__clang__)   // cl 13.10 only: <vector> internals spelled out for byte-matching; the port uses the library member
 namespace std {
 template<> __forceinline vector<NavVert>::size_type vector<NavVert>::size() const { return (_Myfirst == 0 ? 0 : _Mylast - _Myfirst); }
 template<> __forceinline vector<NavCell>::size_type vector<NavCell>::size() const { return (_Myfirst == 0 ? 0 : _Mylast - _Myfirst); }
 }
+#endif
 namespace rgl { struct Obj; }        // entity.cpp: the element type of the std::vector<Obj*> instantiation whose resize 0x41fa00 the cell vectors call
 
 // std::vector<rgl::Obj*>::push_back / insert (0x423fc0 / 0x424010, shared by every pointer vector): defined in world_cells.cpp,
@@ -207,19 +209,23 @@ template<> __forceinline NavVert* _Uninitialized_copy<NavVert*, NavVert*, alloca
 {
     return _Uninit_copy(_First, _Last, _Dest, _Al, _Ptr_cat(_First, _Dest));
 }
+#if defined(_MSC_VER) && !defined(__clang__)   // cl 13.10 only: <vector> internals spelled out for byte-matching; the port uses the library member
 template<> template<> __forceinline NavVert* vector<NavVert, allocator<NavVert> >::_Ucopy<NavVert*>(NavVert* _First, NavVert* _Last, NavVert* _Ptr)
 {
     return _Uninitialized_copy(_First, _Last, _Ptr, this->_Alval);
 }
+#endif
 template<> __forceinline void _Uninitialized_fill_n<NavVert*, unsigned int, NavVert, allocator<NavVert> >(NavVert* _First, unsigned int _Count, const NavVert& _Val, allocator<NavVert>& _Al)
 {
     _Uninit_fill_n(_First, _Count, _Val, _Al, _Ptr_cat(_First, _First));
 }
+#if defined(_MSC_VER) && !defined(__clang__)   // cl 13.10 only: <vector> internals spelled out for byte-matching; the port uses the library member
 template<> __forceinline NavVert* vector<NavVert, allocator<NavVert> >::_Ufill(NavVert* _Ptr, size_type _Count, const NavVert& _Val)
 {
     _Uninitialized_fill_n(_Ptr, _Count, _Val, this->_Alval);
     return (_Ptr + _Count);
 }
+#endif
 template<> __forceinline void fill<NavCell*, NavCell>(NavCell* _First, NavCell* _Last, const NavCell& _Val)
 {
     for (; _First != _Last; ++_First)
@@ -235,19 +241,23 @@ template<> __forceinline NavCell* _Uninitialized_copy<NavCell*, NavCell*, alloca
 {
     return _Uninit_copy(_First, _Last, _Dest, _Al, _Ptr_cat(_First, _Dest));
 }
+#if defined(_MSC_VER) && !defined(__clang__)   // cl 13.10 only: <vector> internals spelled out for byte-matching; the port uses the library member
 template<> template<> __forceinline NavCell* vector<NavCell, allocator<NavCell> >::_Ucopy<NavCell*>(NavCell* _First, NavCell* _Last, NavCell* _Ptr)
 {
     return _Uninitialized_copy(_First, _Last, _Ptr, this->_Alval);
 }
+#endif
 template<> __forceinline void _Uninitialized_fill_n<NavCell*, unsigned int, NavCell, allocator<NavCell> >(NavCell* _First, unsigned int _Count, const NavCell& _Val, allocator<NavCell>& _Al)
 {
     _Uninit_fill_n(_First, _Count, _Val, _Al, _Ptr_cat(_First, _First));
 }
+#if defined(_MSC_VER) && !defined(__clang__)   // cl 13.10 only: <vector> internals spelled out for byte-matching; the port uses the library member
 template<> __forceinline NavCell* vector<NavCell, allocator<NavCell> >::_Ufill(NavCell* _Ptr, size_type _Count, const NavCell& _Val)
 {
     _Uninitialized_fill_n(_Ptr, _Count, _Val, this->_Alval);
     return (_Ptr + _Count);
 }
+#endif
 // @ 0x424720
 template vector<NavCell>::iterator vector<NavCell>::iterator::operator+(vector<NavCell>::difference_type) const;
 // @ 0x424740
@@ -286,9 +296,12 @@ template<> void _Uninit_fill_n<NavVert*, unsigned int, NavVert, allocator<NavVer
 // @ 0x424cc0
 // The shrink path of resize calls erase out of line (0x424d60): a bodyless specialization declaration keeps the
 // call site from inlining the stock body (cl 13.10 would otherwise inline std::copy's tail into resize).
+#if defined(_MSC_VER) && !defined(__clang__)   // cl 13.10 only: <vector> internals spelled out for byte-matching; the port uses the library member
 template<> __declspec(noinline) vector<NavCell>::iterator vector<NavCell>::erase(vector<NavCell>::iterator _First, vector<NavCell>::iterator _Last);
+#endif
 template void vector<NavCell>::resize(size_t, NavCell);
 // @ 0x424d60
+#if defined(_MSC_VER) && !defined(__clang__)   // cl 13.10 only: <vector> internals spelled out for byte-matching; the port uses the library member
 template<> vector<NavCell>::iterator vector<NavCell>::erase(vector<NavCell>::iterator _First, vector<NavCell>::iterator _Last)
 {   // erase [_First, _Last): the stock <vector> body, defined here as the specialization the declaration above names
 if (_First != _Last)
@@ -299,6 +312,7 @@ if (_First != _Last)
     }
 return (_First);
 }
+#endif
 // @ 0x424db0
 template void vector<NavCell>::_Insert_n(vector<NavCell>::iterator, size_t, const NavCell&);
 // @ 0x425140

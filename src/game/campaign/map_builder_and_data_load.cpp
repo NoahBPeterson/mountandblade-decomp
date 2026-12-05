@@ -60,7 +60,9 @@ stream_base* read_map(stream_base* s, NavData* map);            // 0x520c00
 
 // FactionRec::read_file 0x524a70 calls the ranks' reserve out of line (0x524bc0): declare the member without a body
 // here so the call stays a call (a visible body would be inlined into read_file); the member's body follows at 0x524bc0.
+#if defined(_MSC_VER) && !defined(__clang__)   // cl 13.10 only: <vector> internals spelled out for byte-matching; the port uses the library member
 namespace std { template<> void vector<tstring>::reserve(size_t); }
+#endif
 
 // NavData::cells' resize (0x424cc0) takes its fill value (NavCell 0x4246f0) by value and builds it at the call site;
 // nav_data.h's cell constructor is inline, so cl expands its nine stores here. A same-layout cell whose constructor
@@ -1403,6 +1405,7 @@ void FactionRec::read_file(stream_base& s, int count)
 typedef std::vector<tstring> tstring_vec;
 typedef tstring_vec::iterator tv_it;
 typedef std::allocator<tstring> tv_alloc;
+#if defined(_MSC_VER) && !defined(__clang__)   // cl 13.10 only: <vector> internals spelled out for byte-matching; the port uses the library member
 static inline std::_Nonscalar_ptr_iterator_tag tv_cat(tv_it& f, tstring*& d) { std::_Nonscalar_ptr_iterator_tag c; return c; }
 static inline tstring* tv_uninit(tv_it f, tv_it l, tstring* d, tv_alloc& al)
 { return std::_Uninit_copy(f, l, d, al, tv_cat(f, d)); }
@@ -1432,6 +1435,7 @@ template<> void std::vector<tstring>::reserve(size_t _Count)
         _Myfirst = _Ptr;
     }
 }
+#endif
 
 // tstring's character accessor: falls back to the buf field's own address when empty
 static inline const char* cstr(const tstring& t)
