@@ -703,7 +703,7 @@ void ItemRef::name(char* out)
         const char* s = nm.c_str();
         item_mod* m = &g_item_mods[mod];
         tstring* mk = g_strtable.find(&m->key);
-        const char* fmt = (mk ? mk : (tstring*)m)->c_str();
+        const char* fmt = (mk ? mk : &m->name)->c_str();
         _snprintf(out, 0x80, fmt, s);
     } else {
         _snprintf(out, 0x80, "%s", nm.c_str());
