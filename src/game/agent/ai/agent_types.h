@@ -61,7 +61,7 @@ void __cdecl noise_gradient(float scale, const float* in, float* out);   // 0x41
 struct V32 { float x, y, z; float pad[5]; };            // 32-byte vertex record (x, y, z first)
 struct vec_e32 {
     int al; V32* first; V32* last; V32* end;
-    unsigned size() const { return first == 0 ? 0 : last - first; }
+    unsigned size() const { return first == 0 ? 0 : (unsigned)(last - first); }
     V32& operator[](unsigned i) { return *(first + i); }
 };
 #include "engine/render/mesh.h"                   // rgl::mesh (calc_bounds 0x438d80 is its member; the node lists point at it)

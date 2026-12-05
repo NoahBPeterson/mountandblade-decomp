@@ -1051,8 +1051,8 @@ __int64 Elem::get_operand(__int64* locals, int* i, int* type)
 {
     char buf[512];
     int idx = *i;
-    int p = ((int*)vals)[idx * 2];
-    int k = ((int*)vals)[idx * 2 + 1];
+    int p = vi[idx * 2];
+    int k = vi[idx * 2 + 1];
     if (k < 0 || (k == 0 && (unsigned)p < 0x80000000u)) {
         *type = 0;
         return ((__int64)(unsigned)k << 32) | (unsigned)p;
@@ -1068,7 +1068,7 @@ __int64 Elem::get_operand(__int64* locals, int* i, int* type)
             int hi = g_script.reg_half[p].hi;
             return (__int64)lo | ((__int64)hi << 32);
         }
-        sprintf(buf, "Invalid register no in operation = %d, param0 = %d param1 = %d", id, ((int*)vals)[0], ((int*)vals)[2]);
+        sprintf(buf, "Invalid register no in operation = %d, param0 = %d param1 = %d", id, vi[0], vi[2]);
         report(buf);
         return 0;
     }
@@ -1077,14 +1077,14 @@ __int64 Elem::get_operand(__int64* locals, int* i, int* type)
             int v = g_script.get_var(p);
             return (__int64)v;
         }
-        sprintf(buf, "Invalid variable no in operation = %d, param0 = %d param1 = %d", id, ((int*)vals)[0], ((int*)vals)[2]);
+        sprintf(buf, "Invalid variable no in operation = %d, param0 = %d param1 = %d", id, vi[0], vi[2]);
         report(buf);
         return 0;
     }
     if (kind == 0x11) {
         if (r == 0 && (unsigned)p < 0x80u)
             return locals[p];
-        sprintf(buf, "Invalid local variable no in operation = %d, param0 = %d param1 = %d", id, ((int*)vals)[0], ((int*)vals)[2]);
+        sprintf(buf, "Invalid local variable no in operation = %d, param0 = %d param1 = %d", id, vi[0], vi[2]);
         report(buf);
         return 0;
     }

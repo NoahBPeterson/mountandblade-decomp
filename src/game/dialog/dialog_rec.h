@@ -13,7 +13,10 @@ struct Elem {                                              // 0x98 bytes: one op
     int pad4;
     int n;                                                 // +8 operand count
     int padc;
-    __int64 vals[16];                                      // +0x10 operands
+    union {
+        __int64 vals[16];                                  // +0x10 operands
+        int vi[32];                                        // +0x10 the same words as ints (low / high dword of each operand)
+    };
     int f90;                                               // +0x90 (-1)
     int pad94;
     Elem() : f90(-1) {}                                    // 0x4607d0

@@ -183,7 +183,7 @@ static __declspec(noinline) void ui_weapon_class_name(int type, char* out)
 tstring* Troop::display_name()
 {
     tstring* t = g_strtable.find(&key);
-    return t ? t : (tstring*)this;
+    return t ? t : &name;
 }
 
 // ---- <vector> helpers (VC7.1) --------------------------------------------------------------------------------------------------------------
@@ -2583,18 +2583,13 @@ void EmitTable::setup(rgl::psys* e, int idx, const vector4* pos)
     e->noise_scale = d->noise_scale;
     e->noise_amount = d->noise_amount;
     {
-        struct float_pair {
-            float u, v;
-            float_pair() {}
-            float_pair(float a, float b) : u(a), v(b) {}
-        };
         int k = 0;
         do {
-            ((float_pair*)e->curve)[0 + k] = ((const float_pair*)d->alpha)[k];
-            ((float_pair*)e->curve)[2 + k] = ((const float_pair*)d->red)[k];
-            ((float_pair*)e->curve)[4 + k] = ((const float_pair*)d->green)[k];
-            ((float_pair*)e->curve)[6 + k] = ((const float_pair*)d->blue)[k];
-            ((float_pair*)e->curve)[8 + k] = ((const float_pair*)d->size)[k];
+            (&e->curve[0].k0)[k] = d->alpha[k];
+            (&e->curve[1].k0)[k] = d->red[k];
+            (&e->curve[2].k0)[k] = d->green[k];
+            (&e->curve[3].k0)[k] = d->blue[k];
+            (&e->curve[4].k0)[k] = d->size[k];
             k++;
         } while (k < 2);
     }
@@ -2735,7 +2730,7 @@ int GameData::add_experience(int troop, int amount)
                             tstring key("ui_value_has_advanced_to_level_number");
                             tstring* nm = g_strtable.find(&c->key);
                             if (nm == 0)
-                                nm = (tstring*)c;
+                                nm = &c->name;
                             sprintf(buf3, g_strtable.lookup(key)->c_str(), nm->c_str(), c->level);
                         }
                         {

@@ -27,7 +27,7 @@
 // writes the halves separately (0x51cfa0 copies lo then hi; 0x51dbd0 stores them from the loaded value)
 #include "engine/fx/fx.h"            // g_ticks 0x5e2948
 
-inline tstring& troop_name(Troop* t) { return *(tstring*)t; }      // the name is the first member (0x51c720)
+inline tstring& troop_name(Troop* t) { return t->name; }      // the name is the first member (0x51c720)
 inline rgl::string* rs(tstring* t) { return t; }     // the stream's tstring slot takes rgl::string*
 
 // ---- small members with inline constructors (their store order is the constructor's) -----------------------
