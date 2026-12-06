@@ -73,6 +73,12 @@ static inline void set_quality(int v, int which)
     if (which) g_options.set_ragdoll_level(v); else g_options.set_corpse_level(v);
 }
 
+#if !(defined(_MSC_VER) && !defined(__clang__))
+#include "game/config/core.h"                          // g_app_obj (GameApp::apply_antialiasing, port only)
+extern MissionUi* g_video_aa;                           // winmain_and_menu_screens.cpp (port only)
+extern MissionUi* g_video_fps;
+#endif
+
 // ---- the page ----------------------------------------------------------------------------------------
 #include "game/ui/screens/screen_records.h"       // Recf0: the video options page record (slot 3 is update 0x4d63b0)
 
@@ -222,6 +228,23 @@ void Recf0::frame_update(float)
         run_settings_probe();
         update_perf();
     }
+
+#if !(defined(_MSC_VER) && !defined(__clang__))
+    // port only: the anti-aliasing button (cycles Off/2x/4x/8x, applied at once by a device reset) and the frame-rate
+    // toggle (winmain_and_menu_screens.cpp's Recf0::init_screen); Done below writes both to rgl_config.txt with the rest.
+    if (g_video_aa && g_video_aa->clear_mask(0x10000)) {
+        int s = g_cfg.antialiasing;
+        g_cfg.antialiasing = s == 2 ? 4 : s == 4 ? 8 : s == 8 ? 0 : 2;
+        s = g_cfg.antialiasing;
+        tstring t(s == 8 ? "8x" : s == 4 ? "4x" : s == 2 ? "2x" : "Off");
+        g_video_aa->set_text(t);
+        g_app_obj.apply_antialiasing();
+    }
+    if (g_video_fps && g_video_fps->clear_mask(0x10000)) {
+        g_cfg.show_framerate = settings_value(g_video_fps) ? 1 : 0;
+        set_enabled_text(g_video_fps);
+    }
+#endif
 
     if (done->clear_mask(0x10000)) {
         f_ed = 1;

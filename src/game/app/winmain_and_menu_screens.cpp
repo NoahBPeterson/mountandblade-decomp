@@ -1677,6 +1677,14 @@ static __forceinline UiA* new_medium_button_i(MissionUi* parent, const tstring& 
 #define DD_TEXT(dd, text) { tstring t_(text); dd->append(&t_); }
 
 #include "game/data/list_modes.h"   // the body must be visible here (see there); after the _Tidy specialization above
+#if !(defined(_MSC_VER) && !defined(__clang__))
+// port only: the Video page's anti-aliasing and frame-rate drop-downs (Recf0's layout is the original's, so they live here;
+// video_page.cpp's Recf0::frame_update reads them while the page is open, init_screen re-creates them every time)
+MissionUi* g_video_aa = 0;
+MissionUi* g_video_fps = 0;
+static MissionUi* video_aa_label = 0;
+static MissionUi* video_fps_label = 0;
+#endif
 // @ 0x4e05c0
 void Recf0::init_screen()
 {
@@ -1876,6 +1884,24 @@ void Recf0::init_screen()
         DD_ITEM(plant_shadows, "ui_full")
         plant_shadows->set15c(g_options.i7c);
     }
+#if !(defined(_MSC_VER) && !defined(__clang__))
+    {   // port only: anti-aliasing and the frame-rate counter, in the free right column beside the Dynamic Lighting /
+        // Character Shadows toggles (video_page.cpp applies them). Anti-aliasing is a button that cycles Off/2x/4x/8x.
+        { tstring t("Anti-aliasing:"); video_aa_label = make_hint(window, t, 0.67f, 0.26f, 0.17f, 0.035f); }
+        LABEL_STYLE(video_aa_label, 4)
+        {
+            int s = g_cfg.antialiasing;
+            tstring t(s == 8 ? "8x" : s == 4 ? "4x" : s == 2 ? "2x" : "Off");
+            g_video_aa = new_medium_button_i((MissionUi*)window, t, 0.84f, 0.265f, 0.035f);
+        }
+        { tstring t("Show FPS:"); video_fps_label = make_hint(window, t, 0.67f, 0.22f, 0.17f, 0.035f); }
+        LABEL_STYLE(video_fps_label, 4)
+        { tstring k_("ui_enabled"); g_video_fps = new_medium_button_i((MissionUi*)window, *g_strtable_c.lookup(k_), 0.84f, 0.225f, 0.035f); }
+        ((UiA*)g_video_fps)->f184 = 1;                      // a toggle, like the QBTN rows
+        g_video_fps->set15c(g_cfg.show_framerate ? 1 : 0);
+        set_enabled_text(g_video_fps);
+    }
+#endif
     QBTN(quality[3], 0.105f, g_options.i20)
     QBTN(quality[4], 0.065f, g_options.i38)
     QBTN(quality[5], 0.025f, g_cfg.fake_reflections)

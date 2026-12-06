@@ -7064,10 +7064,22 @@ void Agent::start_ragdoll()
                 // the next ancestor that has capsules. The original's loop, exactly: when the chain ends it steps to items[-1]
                 // and tests whatever bytes precede the array (the allocator's header: non-empty there, so it falls out with
                 // j = -1). Restored 2026-11-29 at the user's request (ef666c7c had ended the walk at parent < 0).
+#if defined(_MSC_VER) && !defined(__clang__)
                 do {
                     j = jr->parent;
                     jr = &items[j];
                 } while (jr->bodies.size() == 0);
+#else
+                // port: items[-1] is not the allocator header at 64 bits (its vector reads as empty), so the original walk
+                // never left the loop: the game froze in Agent::start_ragdoll as soon as an agent ragdolled (2026-12-06).
+                // Stop at the end of the chain instead, which is what the original's header bytes amounted to.
+                do {
+                    j = jr->parent;
+                    if (j < 0)
+                        break;
+                    jr = &items[j];
+                } while (jr->bodies.size() == 0);
+#endif
             } while (j >= 0);
         }
     }

@@ -250,6 +250,23 @@ void GameApp::update_view_rect()
     g_gui.screen_h = m_d3dsdBackBuffer.Height;
 }
 
+#if !(defined(_MSC_VER) && !defined(__clang__))
+// port only: the in-game Video page's anti-aliasing drop-down. Store the sample count for both window modes and reset the
+// device (CD3DApplication::Reset3DEnvironment rebuilds the present parameters from m_d3dSettings, the native device
+// recreates its swap targets with that many samples, RestoreDeviceObjects brings the game's resources back).
+void GameApp::apply_antialiasing()
+{
+    int s = g_cfg.antialiasing;
+    D3DMULTISAMPLE_TYPE t = (s == 2 || s == 4 || s == 8) ? (D3DMULTISAMPLE_TYPE)s : D3DMULTISAMPLE_NONE;
+    m_d3dSettings.Windowed_MultisampleType = t;
+    m_d3dSettings.Windowed_MultisampleQuality = 0;
+    m_d3dSettings.Fullscreen_MultisampleType = t;
+    m_d3dSettings.Fullscreen_MultisampleQuality = 0;
+    if (m_pd3dDevice)
+        Reset3DEnvironment();
+}
+#endif
+
 // @ 0x4bad70
 int GameApp::init_d3d()
 {

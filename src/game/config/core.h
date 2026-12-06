@@ -75,6 +75,9 @@ struct GameApp : CD3DApplication {
     tstring* mod_name(int i) { return module_names + i; }
 
     void update_view_rect();                            // 0x4bace0 (config.cpp)
+#if !(defined(_MSC_VER) && !defined(__clang__))
+    void apply_antialiasing();                          // port only (config.cpp): g_cfg.antialiasing -> device reset
+#endif
     int  init_d3d();                                    // 0x4bad70
     // the launcher's options dialog (its window is options_hwnd) and its main page (hwnd, the hbmp picture):
     // game/config/launcher_options_dialog.cpp and game/editor/editor_selection_and_translation.cpp (the slices called this object OptionsDlg / ConfigDialog / MapDialog)

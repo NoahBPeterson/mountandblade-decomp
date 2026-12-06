@@ -542,6 +542,12 @@ EndWindowedDeviceComboSearch:
     }
     m_d3dSettings.Windowed_MultisampleType = *(D3DMULTISAMPLE_TYPE*)pBestDeviceCombo->pMultiSampleTypeList->GetPtr(0);
     m_d3dSettings.Windowed_MultisampleQuality = 0;
+#if !(defined(_MSC_VER) && !defined(__clang__))
+    // port: the original applies rgl_config.txt's antialiasing only in fullscreen (GameApp::choose_dx_settings); the
+    // native build honours it in a window too (2 / 4 / 8 samples; anything else is off). The in-game Video page sets it.
+    if (g_cfg.antialiasing == 2 || g_cfg.antialiasing == 4 || g_cfg.antialiasing == 8)
+        m_d3dSettings.Windowed_MultisampleType = (D3DMULTISAMPLE_TYPE)g_cfg.antialiasing;
+#endif
     m_d3dSettings.Windowed_VertexProcessingType = *(VertexProcessingType*)pBestDeviceCombo->pVertexProcessingTypeList->GetPtr(0);
     m_d3dSettings.Windowed_PresentInterval = *(UINT*)pBestDeviceCombo->pPresentIntervalList->GetPtr(0);
     return true;
