@@ -34,6 +34,20 @@
 #endif
 
 // ---- data this module owns (values read from the image once by tools/relink/gen_data.py; docs/standalone_data.md) ----
+#if !(defined(_MSC_VER) && !defined(__clang__))
+// port: the original's highest graphics settings are the defaults: unlimited corpses and ragdolls (max_dead / max_ragdolls
+// as set_corpse_level(5) / set_ragdoll_level(5) give), blood stains everywhere, grass density 100%, character detail and
+// character shadow detail at the top of their sliders; options.dat, once saved, overrides all of it as before
+options g_options = {
+    /*corpse_level*/ 5, /*ragdoll_level*/ 5, /*f08*/ 0.4f, /*f0c*/ 1.0f, /*f10*/ 0.5f, /*i14*/ 0,
+    /*i18*/ 2, /*i1c*/ 1, /*i20*/ 1, /*i24*/ 1, /*i28*/ 1, /*i2c*/ 1,
+    /*i30*/ 1, /*i34*/ 100, /*i38*/ 1, /*i3c*/ 9999999, /*i40*/ 9999999, /*i44*/ 2,
+    /*i48*/ 0, /*i4c*/ 0, /*i50*/ 0, /*i54*/ 1, /*i58*/ 1, /*i5c*/ 1,
+    /*i60*/ 1, /*i64*/ 1, /*i68*/ 0, /*i6c*/ 2, /*i70*/ 0, /*f74*/ 0.3422f,
+    /*i78*/ 1, /*i7c*/ 2, /*f80*/ 2.2f, /*f84*/ 1.0f, /*f88*/ 1.0f, /*i8c*/ 0,
+    /*i90*/ 0, /*i94*/ 0, /*i98*/ 0
+};
+#else
 options g_options = {  // 0x5aa008
     /*corpse_level*/ 3, /*ragdoll_level*/ 3, /*f08*/ 0.4f, /*f0c*/ 1.0f, /*f10*/ 0.5f, /*i14*/ 0,
     /*i18*/ 1, /*i1c*/ 1, /*i20*/ 1, /*i24*/ 1, /*i28*/ 1, /*i2c*/ 1,
@@ -43,6 +57,7 @@ options g_options = {  // 0x5aa008
     /*i78*/ 1, /*i7c*/ 2, /*f80*/ 2.2f, /*f84*/ 0.5f, /*f88*/ 0.5f, /*i8c*/ 0,
     /*i90*/ 0, /*i94*/ 0, /*i98*/ 0
 };
+#endif
 
 
 // ---- binary file streams ---------------------------------------------------------------------

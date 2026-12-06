@@ -49,6 +49,17 @@
 
 // ---- data this module owns (values read from the image once by tools/relink/gen_data.py; docs/standalone_data.md) ----
 renderer g_render;                                         // 0xa17910 (constructed by the compiler: renderer::renderer 0x4bc2d0)
+#if !(defined(_MSC_VER) && !defined(__clang__))
+// port: the original's highest graphics settings are the defaults (texture detail 100, real water reflections, 4x
+// anti-aliasing, Ultra High shadow maps); the byte-exact build keeps the original's values below
+Config g_cfg = {
+    /*first_time*/ 1, /*texture_detail*/ 100, /*show_framerate*/ 0, /*max_framerate*/ 100, /*start_windowed*/ 0, /*skip_tutorial*/ 0,
+    /*enable_edit_mode*/ 0, /*force_single_threading*/ 0, /*debug_mode*/ 0, /*cheat_mode*/ 0, /*enable_blood*/ 1, /*fake_reflections*/ 0,
+    /*disable_frequency_variation*/ 0, /*use_vertex_shaders*/ 1, /*use_pixel_shaders*/ 1, /*disable_music*/ 0, /*disable_sound*/ 0, /*unk44*/ 0,
+    /*render_buffer_size*/ 15, /*display_width*/ 0, /*display_height*/ 0, /*display_bits*/ 32, /*antialiasing*/ 4, /*sample_quality*/ 0,
+    /*force_vsync*/ 0, /*unk64*/ 1, /*shadowmap_quality*/ 2, /*unk6c*/ 2
+};
+#else
 Config g_cfg = {  // 0x5a9f98
     /*first_time*/ 1, /*texture_detail*/ 50, /*show_framerate*/ 0, /*max_framerate*/ 100, /*start_windowed*/ 0, /*skip_tutorial*/ 0,
     /*enable_edit_mode*/ 0, /*force_single_threading*/ 0, /*debug_mode*/ 0, /*cheat_mode*/ 0, /*enable_blood*/ 1, /*fake_reflections*/ 1,
@@ -56,6 +67,7 @@ Config g_cfg = {  // 0x5a9f98
     /*render_buffer_size*/ 15, /*display_width*/ 0, /*display_height*/ 0, /*display_bits*/ 32, /*antialiasing*/ 1, /*sample_quality*/ 0,
     /*force_vsync*/ 0, /*unk64*/ 1, /*shadowmap_quality*/ 1, /*unk6c*/ 1
 };
+#endif
 
 
 // ---- imports and library functions the slices declared by hand ------------------------------------------------------
@@ -772,6 +784,14 @@ void Config::init_defaults()
     unk64 = 1;
     shadowmap_quality = 1;
     shadow_quality_req = 1;
+#if !(defined(_MSC_VER) && !defined(__clang__))
+    // port: the original's highest graphics settings (see g_cfg above)
+    texture_detail = 100;
+    fake_reflections = 0;
+    antialiasing = 4;
+    shadowmap_quality = 2;
+    shadow_quality_req = 2;
+#endif
 }
 
 // @ 0x4bc090
