@@ -32,6 +32,8 @@ Effort: S < 1 wk, M 1-6 wk, L 6-12 wk, XL > 12 wk (estimates, one engineer with 
 | [024](024-native-battle-visuals.md) | Native Quick Battle: floating trees, magenta shields, 180-degree look, odd lance numbers, black top band | port / bugs | M | high | 012 |
 | [025](025-native-world-map.md) | Native world map: camera view (no defect found, default zoom 5 per the binary) and Space (hold-to-advance; test tool held keys) | port / bugs | S | med | 024 |
 | [026](026-controller-support.md) | Controller (gamepad) support: SDL3 gamepad -> the DirectInput shim first, analog movement and GUI focus navigation later | port / input | S (map) .. M-L | med | 007 |
+| [027](027-windowed-mouse-offset.md) | Windowed mouse offset: update_view_rect guesses a 4 px XP border and ignores the menu bar; use ClientToScreen/GetClientRect, refresh on move/size | play patch / port input | S | med | - |
+| [028](028-frame-limiter-hang.md) | File > Go/stop or Single step hangs forever in the frame limiter (stopped timer); limiter busy-waits a core; sleep instead | play patch / port | S | med | - |
 
 Order of attack: 003 (in flight) and 004/002/005 -> 007 -> 009+008 with 010 and 011 stubbed first -> 006 in parallel per header -> 012/013 -> 014/015/016 -> 017 continuously.
 
