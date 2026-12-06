@@ -247,6 +247,17 @@ bool Device::begin_pass(bool clear_color, D3DCOLOR color, bool clear_depth, floa
         GpuImage* di = ds->img.get();
         if ((di->msaa != nullptr) != (ci->msaa != nullptr) || di->level_w(ds->level) < rt[0]->width() || di->level_h(ds->level) < rt[0]->height()) {
             has_ds = false;    // D3D9 would refuse to draw with this pair; SDL would fault
+            static uint64_t seen[16]; static int nseen = 0;
+            uint64_t key = ((uint64_t)rt[0]->width() << 40) ^ ((uint64_t)rt[0]->height() << 24) ^ ((uint64_t)di->level_w(ds->level) << 8)
+                         ^ (uint64_t)(ci->msaa ? 1 : 0) ^ ((uint64_t)(di->msaa ? 1 : 0) << 1);
+            bool fresh = true;
+            for (int i = 0; i < nseen; i++) if (seen[i] == key) fresh = false;
+            if (fresh && nseen < 16) {
+                seen[nseen++] = key;
+                fprintf(stderr, "MBG pass without depth: render target %ux%u (%u samples) vs depth surface %ux%u (%u samples)\n",
+                        rt[0]->width(), rt[0]->height(), ci->msaa ? ci->samples : 1u, di->level_w(ds->level), di->level_h(ds->level),
+                        di->msaa ? di->samples : 1u);
+            }
         } else {
             dt.texture = di->msaa ? di->msaa : di->tex;
             dt.clear_depth = z;

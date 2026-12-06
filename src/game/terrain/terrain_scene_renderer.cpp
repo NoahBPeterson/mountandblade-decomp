@@ -216,6 +216,19 @@ void render_batch::render_scene(scene* sc)
             if (sc->fog->shadow) {
                 IDirect3DBaseTexture9* t = tex_current(sc->fog->shadow, 0.0f);
                 g_effect->SetTexture("shadowmap_texture", t);
+#if !(defined(_MSC_VER) && !defined(__clang__))
+                {   // port diagnosis: MB_DUMP_SHADOW=<n> saves the shadow map the n-th time a scene binds it (shadowmap_dump.bmp)
+                    static int seen = 0;
+                    static const char* want = getenv("MB_DUMP_SHADOW");
+                    if (want && t && ++seen == atoi(want)) {
+                        IDirect3DSurface9* sf = 0;
+                        if (((IDirect3DTexture9*)t)->GetSurfaceLevel(0, &sf) >= 0 && sf) {
+                            D3DXSaveSurfaceToFileA("shadowmap_dump.bmp", D3DXIFF_BMP, sf, 0, 0);
+                            sf->Release();
+                        }
+                    }
+                }
+#endif
                 D3DXMATRIX proj = sc->fog->fr.projection();
                 D3DXMATRIX view = sc->fog->fr.view_matrix();
                 D3DXMATRIX svp = view * proj * shadow_bias(0.5f / (float)sc->fog->shadow->height + 0.5f,
