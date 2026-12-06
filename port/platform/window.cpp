@@ -87,6 +87,9 @@ void init_once()
     // macOS: fullscreen covers the whole display (the notch band too) instead of a Space below the menu bar; no effect elsewhere
     SDL_SetHint("SDL_VIDEO_MAC_FULLSCREEN_SPACES", "0");
     SDL_SetHint("SDL_VIDEO_MAC_FULLSCREEN_MENU_VISIBILITY", "0");
+    // SDL minimises a (non-Spaces) fullscreen window when it loses focus; on macOS nothing brings it back: Cmd+Tab to the game
+    // activated the app with its only window still in the Dock (2026-12-06). Keep it fullscreen behind the other app instead.
+    SDL_SetHint("SDL_VIDEO_MINIMIZE_ON_FOCUS_LOSS", "0");
     if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS)) {
         fprintf(stderr, "mb: SDL_Init failed: %s\n", SDL_GetError());
         return;
