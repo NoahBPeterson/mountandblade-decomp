@@ -77,6 +77,7 @@ struct GameApp : CD3DApplication {
     void update_view_rect();                            // 0x4bace0 (config.cpp)
 #if !(defined(_MSC_VER) && !defined(__clang__))
     void apply_antialiasing();                          // port only (config.cpp): g_cfg.antialiasing -> device reset
+    void apply_frame_cap();                             // port only (config.cpp): g_cfg.max_framerate -> m_fMinFrameTime
 #endif
     int  init_d3d();                                    // 0x4bad70
     // the launcher's options dialog (its window is options_hwnd) and its main page (hwnd, the hbmp picture):

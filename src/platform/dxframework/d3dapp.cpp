@@ -823,8 +823,26 @@ HRESULT CD3DApplication::Render3DEnvironment()
         return S_OK;
 
     // M&B: frame limiter
+#if !(defined(_MSC_VER) && !defined(__clang__))
+    // port: sleep for all but the last ~2 ms instead of spinning a core, and leave the wait when the timer is stopped
+    // (File > Go/stop: the original's loop then never ends, ticket 028)
+    if( fElapsedAppTime < m_fMinFrameTime && m_bFrameMoving )
+    {
+        DWORD t0 = GetTickCount();
+        while( fElapsedAppTime < m_fMinFrameTime )
+        {
+            FLOAT left = m_fMinFrameTime - fElapsedAppTime;
+            if( left > 0.002f )
+                Sleep( (DWORD)( left * 1000.0f ) - 1 );
+            fElapsedAppTime += DXUtil_Timer( TIMER_GETELAPSEDTIME );
+            if( GetTickCount() - t0 > 1000 )
+                break;
+        }
+    }
+#else
     while( fElapsedAppTime < m_fMinFrameTime )
         fElapsedAppTime += DXUtil_Timer( TIMER_GETELAPSEDTIME );
+#endif
 
     // FrameMove (animate) the scene
     if( m_bFrameMoving || m_bSingleStep )

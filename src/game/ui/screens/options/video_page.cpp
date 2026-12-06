@@ -77,6 +77,7 @@ static inline void set_quality(int v, int which)
 #include "game/config/core.h"                          // g_app_obj (GameApp::apply_antialiasing, port only)
 extern MissionUi* g_video_aa;                           // winmain_and_menu_screens.cpp (port only)
 extern MissionUi* g_video_fps;
+extern MissionUi* g_video_cap;
 #endif
 
 // ---- the page ----------------------------------------------------------------------------------------
@@ -243,6 +244,18 @@ void Recf0::frame_update(float)
     if (g_video_fps && g_video_fps->clear_mask(0x10000)) {
         g_cfg.show_framerate = settings_value(g_video_fps) ? 1 : 0;
         set_enabled_text(g_video_fps);
+    }
+    if (g_video_cap && g_video_cap->clear_mask(0x10000)) {     // the frame-rate cap: 60 -> 120 -> 144 -> 240 -> Unlimited
+        static const int caps[5] = {60, 120, 144, 240, 1000};
+        int i = 0;
+        while (i < 4 && caps[i] <= g_cfg.max_framerate) i++;
+        if (g_cfg.max_framerate >= 1000) i = 0;
+        g_cfg.max_framerate = caps[i];
+        char buf[16];
+        if (caps[i] >= 1000) strcpy(buf, "Unlimited"); else sprintf(buf, "%d", caps[i]);
+        tstring t(buf);
+        g_video_cap->set_text(t);
+        g_app_obj.apply_frame_cap();
     }
 #endif
 

@@ -140,7 +140,11 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         _beginthread((void (__cdecl*)(void*))loader_thread_body, 0x40000, NULL);
     }
 
+#if !(defined(_MSC_VER) && !defined(__clang__))
+    g_app_obj.apply_frame_cap();                    // port: 1000 or more = no cap (the in-game Video page sets it)
+#else
     g_app_obj.m_fMinFrameTime = 1.0f / (float)g_cfg.max_framerate;
+#endif
     g_app_obj.m_bStartFullscreen = (g_cfg.start_windowed == 0);
     STARTUPINFOA si;
     memset(&si, 0, sizeof(si));
@@ -1682,6 +1686,8 @@ static __forceinline UiA* new_medium_button_i(MissionUi* parent, const tstring& 
 // video_page.cpp's Recf0::frame_update reads them while the page is open, init_screen re-creates them every time)
 MissionUi* g_video_aa = 0;
 MissionUi* g_video_fps = 0;
+MissionUi* g_video_cap = 0;
+static MissionUi* video_cap_label = 0;
 static MissionUi* video_aa_label = 0;
 static MissionUi* video_fps_label = 0;
 #endif
@@ -1900,6 +1906,15 @@ void Recf0::init_screen()
         ((UiA*)g_video_fps)->f184 = 1;                      // a toggle, like the QBTN rows
         g_video_fps->set15c(g_cfg.show_framerate ? 1 : 0);
         set_enabled_text(g_video_fps);
+        { tstring t("Frame rate cap:"); video_cap_label = make_hint(window, t, 0.67f, 0.18f, 0.17f, 0.035f); }
+        LABEL_STYLE(video_cap_label, 4)
+        {
+            char buf[16];
+            int v = g_cfg.max_framerate;
+            if (v <= 0 || v >= 1000) strcpy(buf, "Unlimited"); else sprintf(buf, "%d", v);
+            tstring t(buf);
+            g_video_cap = new_medium_button_i((MissionUi*)window, t, 0.84f, 0.185f, 0.035f);
+        }
     }
 #endif
     QBTN(quality[3], 0.105f, g_options.i20)

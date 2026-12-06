@@ -53,7 +53,7 @@ renderer g_render;                                         // 0xa17910 (construc
 // port: the original's highest graphics settings are the defaults (texture detail 100, real water reflections, 4x
 // anti-aliasing, Ultra High shadow maps); the byte-exact build keeps the original's values below
 Config g_cfg = {
-    /*first_time*/ 1, /*texture_detail*/ 100, /*show_framerate*/ 0, /*max_framerate*/ 100, /*start_windowed*/ 0, /*skip_tutorial*/ 0,
+    /*first_time*/ 1, /*texture_detail*/ 100, /*show_framerate*/ 0, /*max_framerate*/ 1000, /*start_windowed*/ 0, /*skip_tutorial*/ 0,
     /*enable_edit_mode*/ 0, /*force_single_threading*/ 0, /*debug_mode*/ 0, /*cheat_mode*/ 0, /*enable_blood*/ 1, /*fake_reflections*/ 0,
     /*disable_frequency_variation*/ 0, /*use_vertex_shaders*/ 1, /*use_pixel_shaders*/ 1, /*disable_music*/ 0, /*disable_sound*/ 0, /*unk44*/ 0,
     /*render_buffer_size*/ 15, /*display_width*/ 0, /*display_height*/ 0, /*display_bits*/ 32, /*antialiasing*/ 4, /*sample_quality*/ 0,
@@ -266,6 +266,13 @@ void GameApp::update_view_rect()
 // port only: the in-game Video page's anti-aliasing drop-down. Store the sample count for both window modes and reset the
 // device (CD3DApplication::Reset3DEnvironment rebuilds the present parameters from m_d3dSettings, the native device
 // recreates its swap targets with that many samples, RestoreDeviceObjects brings the game's resources back).
+void GameApp::apply_frame_cap()
+{
+    // 1000 or more means no cap (the in-game Video page's "Unlimited"); never 1 / 0
+    int v = g_cfg.max_framerate;
+    m_fMinFrameTime = (v <= 0 || v >= 1000) ? 0.0f : 1.0f / (float)v;
+}
+
 void GameApp::apply_antialiasing()
 {
     int s = g_cfg.antialiasing;
@@ -785,7 +792,8 @@ void Config::init_defaults()
     shadowmap_quality = 1;
     shadow_quality_req = 1;
 #if !(defined(_MSC_VER) && !defined(__clang__))
-    // port: the original's highest graphics settings (see g_cfg above)
+    // port: the original's highest graphics settings (see g_cfg above), and no frame-rate cap
+    max_framerate = 1000;
     texture_detail = 100;
     fake_reflections = 0;
     antialiasing = 4;
