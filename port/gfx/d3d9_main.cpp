@@ -59,9 +59,16 @@ void D3D9::enum_modes()
     int n = 0;
     SDL_DisplayMode** list = SDL_GetFullscreenDisplayModes(disp, &n);
     std::vector<SDL_DisplayMode> tmp;
-    for (int i = 0; i < n; i++) tmp.push_back(*list[i]);
+    // SDL lists modes in points; the Win32 layer and the back buffer are in pixels (mbp_dpi_scale: 2 on Retina), so the
+    // game's fullscreen pick must be the pixel size too, or it draws at half size while the pointer moves in pixels
+    const float k = mbp_dpi_scale();
+    auto to_px = [k](SDL_DisplayMode m) { m.w = (int)(m.w * k); m.h = (int)(m.h * k); return m; };
+    for (int i = 0; i < n; i++) tmp.push_back(to_px(*list[i]));
     SDL_free(list);
-    const SDL_DisplayMode* desk = SDL_GetDesktopDisplayMode(disp);
+    const SDL_DisplayMode* desk0 = SDL_GetDesktopDisplayMode(disp);
+    SDL_DisplayMode desk_px{};
+    if (desk0) desk_px = to_px(*desk0);
+    const SDL_DisplayMode* desk = desk0 ? &desk_px : nullptr;
     if (desk) tmp.push_back(*desk);
     // the classic 4:3 / 16:9 modes as windowed sizes when the display lists few (macOS lists mostly scaled modes)
     static const int extra[][2] = {{640, 480}, {800, 600}, {1024, 768}, {1280, 720}, {1280, 1024}, {1366, 768}, {1600, 900}, {1920, 1080}};
@@ -129,8 +136,8 @@ HRESULT D3D9::GetAdapterDisplayMode(UINT Adapter, D3DDISPLAYMODE* pMode)
     if (Adapter != 0 || !pMode) return D3DERR_INVALIDCALL;
     mbp_sdl_init();   // the platform layer sets the SDL hints (macOS fullscreen) before video starts
     const SDL_DisplayMode* m = SDL_GetDesktopDisplayMode(SDL_GetPrimaryDisplay());
-    pMode->Width = m ? (UINT)m->w : 1920;
-    pMode->Height = m ? (UINT)m->h : 1080;
+    pMode->Width = m ? (UINT)(m->w * mbp_dpi_scale()) : 1920;    // SDL modes are in points; the Win32 layer is in pixels
+    pMode->Height = m ? (UINT)(m->h * mbp_dpi_scale()) : 1080;
     pMode->RefreshRate = m ? (UINT)(m->refresh_rate + 0.5f) : 60;
     pMode->Format = D3DFMT_X8R8G8B8;
     return D3D_OK;
@@ -302,3 +309,7 @@ extern "C" IDirect3D9* WINAPI Direct3DCreate9(UINT SDKVersion)
 // diagnostics for tests / the integration: draws issued and skipped (shader or pipeline failure), pipelines and shaders
 // created, shader compile errors, bytes uploaded
 extern "C" unsigned long long mbg_stat(int which) { return which >= 0 && which < mbg::STAT_COUNT ? mbg::g_stats[which] : 0; }
+
+// mb_gfx alone (the gfx tests) has no Win32 window layer: points are pixels there. The game links port/platform/window.cpp,
+// whose definition (the Retina factor) replaces this weak one.
+extern "C" __attribute__((weak)) float mbp_dpi_scale(void) { return 1.0f; }

@@ -54,6 +54,21 @@ static SDL_GPUPresentMode present_mode(SDL_GPUDevice* g, SDL_Window* w, UINT int
     return SDL_GPU_PRESENTMODE_VSYNC;
 }
 
+// Fullscreen: the back buffer is the fullscreen window's own pixel size, whatever mode the game asked for. On macOS the
+// switch is asynchronous (wait for it), the space below the camera notch is the whole screen (3456x1942 on a 16" panel,
+// not the 3456x2234 display), and SDL modes are in points: the game's pick (1728x1117) was half the size of the window
+// and stretched, and its mouse mapping (screen_w / screen_h = the back buffer) put the pointer at twice its distance from
+// the corner (2026-12-06). The size goes back to the game through *p and the back buffer's description.
+static void fullscreen_size(SDL_Window* window, D3DPRESENT_PARAMETERS& pp)
+{
+    if (pp.Windowed || !window) return;
+    SDL_SetWindowFullscreen(window, true);
+    SDL_SyncWindow(window);
+    int w = 0, h = 0;
+    SDL_GetWindowSizeInPixels(window, &w, &h);
+    if (w > 0 && h > 0) { pp.BackBufferWidth = (UINT)w; pp.BackBufferHeight = (UINT)h; }
+}
+
 bool Device::init(D3D9* parent, HWND focus, DWORD flags, D3DPRESENT_PARAMETERS* p)
 {
     d3d = parent;
@@ -75,15 +90,15 @@ bool Device::init(D3D9* parent, HWND focus, DWORD flags, D3DPRESENT_PARAMETERS* 
     pp = *p;
     if (pp.BackBufferWidth == 0 || pp.BackBufferHeight == 0) {
         int w = 0, h = 0;
-        SDL_GetWindowSize(window, &w, &h);
+        SDL_GetWindowSizeInPixels(window, &w, &h);
         if (pp.BackBufferWidth == 0) pp.BackBufferWidth = (UINT)std::max(1, w);
         if (pp.BackBufferHeight == 0) pp.BackBufferHeight = (UINT)std::max(1, h);
     }
     if (pp.BackBufferFormat == D3DFMT_UNKNOWN) pp.BackBufferFormat = D3DFMT_X8R8G8B8;
     if (pp.BackBufferCount == 0) pp.BackBufferCount = 1;
+    fullscreen_size(window, pp);
     *p = pp;
     SDL_SetGPUSwapchainParameters(gpu, window, SDL_GPU_SWAPCHAINCOMPOSITION_SDR, present_mode(gpu, window, pp.PresentationInterval));
-    if (!pp.Windowed) SDL_SetWindowFullscreen(window, true);
 
     // dummy textures for unbound samplers
     SDL_GPUTextureCreateInfo ci{};
@@ -123,6 +138,12 @@ bool Device::init(D3D9* parent, HWND focus, DWORD flags, D3DPRESENT_PARAMETERS* 
 bool Device::create_swap_targets()
 {
     UINT samples = pp.MultiSampleType >= D3DMULTISAMPLE_2_SAMPLES ? (UINT)pp.MultiSampleType : 1;
+    {
+        int ww = 0, wh = 0;
+        if (window) SDL_GetWindowSizeInPixels(window, &ww, &wh);
+        fprintf(stderr, "MBG swap targets: back buffer %ux%u, %u samples, %s; window %dx%d pixels\n", pp.BackBufferWidth,
+                pp.BackBufferHeight, samples, pp.Windowed ? "windowed" : "fullscreen", ww, wh);
+    }
     auto mk = [&](D3DFORMAT f, DWORD usage, UINT s) -> Surface* {
         auto img = make_image(pp.BackBufferWidth, pp.BackBufferHeight, 1, usage, f, D3DPOOL_DEFAULT, s);
         if (!img) return nullptr;
@@ -254,8 +275,8 @@ HRESULT Device::GetDisplayMode(UINT, D3DDISPLAYMODE* m)
     if (!m) return D3DERR_INVALIDCALL;
     SDL_DisplayID did = SDL_GetDisplayForWindow(window);
     const SDL_DisplayMode* dm = SDL_GetCurrentDisplayMode(did ? did : SDL_GetPrimaryDisplay());
-    m->Width = dm ? (UINT)dm->w : pp.BackBufferWidth;
-    m->Height = dm ? (UINT)dm->h : pp.BackBufferHeight;
+    m->Width = dm ? (UINT)(dm->w * mbp_dpi_scale()) : pp.BackBufferWidth;    // SDL modes are in points; the Win32 layer is in pixels
+    m->Height = dm ? (UINT)(dm->h * mbp_dpi_scale()) : pp.BackBufferHeight;
     m->RefreshRate = dm ? (UINT)(dm->refresh_rate + 0.5f) : 60;
     m->Format = D3DFMT_X8R8G8B8;
     return D3D_OK;
@@ -326,13 +347,14 @@ HRESULT Device::Reset(D3DPRESENT_PARAMETERS* p)
     pp = *p;
     if (pp.BackBufferWidth == 0 || pp.BackBufferHeight == 0) {
         int w = 0, h = 0;
-        SDL_GetWindowSize(window, &w, &h);
+        SDL_GetWindowSizeInPixels(window, &w, &h);
         if (pp.BackBufferWidth == 0) pp.BackBufferWidth = (UINT)std::max(1, w);
         if (pp.BackBufferHeight == 0) pp.BackBufferHeight = (UINT)std::max(1, h);
     }
     if (pp.BackBufferFormat == D3DFMT_UNKNOWN) pp.BackBufferFormat = D3DFMT_X8R8G8B8;
+    if (pp.Windowed) SDL_SetWindowFullscreen(window, false);
+    else fullscreen_size(window, pp);
     *p = pp;
-    SDL_SetWindowFullscreen(window, !pp.Windowed);
     SDL_SetGPUSwapchainParameters(gpu, window, SDL_GPU_SWAPCHAINCOMPOSITION_SDR, present_mode(gpu, window, pp.PresentationInterval));
     if (!create_swap_targets()) return D3DERR_NOTAVAILABLE;
     for (int i = 0; i < MAX_SAMPLERS; i++) set_ref(st.tex[i], (IDirect3DBaseTexture9*)nullptr);

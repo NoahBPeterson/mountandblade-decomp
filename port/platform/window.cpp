@@ -49,6 +49,17 @@ int g_warp_x = 0, g_warp_y = 0, g_warp_pending = 0;
 // window edge, as DirectInput does on Windows (an absolute pointer stops at the edge and so did the camera's turning).
 // The hidden pointer is then virtual: g_rel_x / g_rel_y (screen points, clamped to the clip rectangle) answer GetCursorPos.
 bool g_rel = false;
+// High-density displays (Retina): SDL works in points, the drawable has g_dpi pixels per point. The Win32 layer works in
+// PIXELS throughout (window rectangles, client size, cursor, clip, display bounds), so the game's back buffer is the
+// window's full pixel size and the mouse maps onto it 1:1. SDL coordinates are scaled at this boundary only: px() on the
+// way in, pt() on the way out. Relative motion (DirectInput deltas, camera turning) stays in SDL units, as before.
+// MBP_HIGHDPI=0 turns it off (g_dpi = 1: points are pixels, the old behaviour).
+float g_dpi = 1.0f;
+inline int px(float v) { return (int)SDL_floorf(v * g_dpi + 0.5f); }
+inline float pxf(float v) { return v * g_dpi; }
+inline int pt(int v) { return (int)SDL_floorf((float)v / g_dpi + 0.5f); }
+inline float ptf(double v) { return (float)(v / g_dpi); }
+bool highdpi_wanted() { const char* hd = getenv("MBP_HIGHDPI"); return !(hd && *hd == '0'); }
 void cur_global(float& x, float& y);
 void rel_clamp();
 double g_rel_x = 0, g_rel_y = 0;
@@ -113,6 +124,7 @@ void cur_global(float& x, float& y)
 {
     if (g_rel) { x = (float)g_rel_x; y = (float)g_rel_y; return; }
     SDL_GetGlobalMouseState(&x, &y);
+    x = pxf(x); y = pxf(y);
 }
 
 // keep the virtual pointer inside the clip rectangle (ClipCursor), else the main window
@@ -138,7 +150,7 @@ void set_relative(bool on)
     if (on) {
         float x = 0, y = 0;
         if (g_virt_valid) { x = (float)g_virt_x; y = (float)g_virt_y; }
-        else SDL_GetGlobalMouseState(&x, &y);
+        else { SDL_GetGlobalMouseState(&x, &y); x = pxf(x); y = pxf(y); }
         g_rel_x = x; g_rel_y = y;
         g_rel = true;
         SDL_SetWindowRelativeMouseMode(w->sdl, true);
@@ -147,7 +159,7 @@ void set_relative(bool on)
         SDL_SetWindowRelativeMouseMode(w->sdl, false);
         g_warp_x = (int)g_rel_x; g_warp_y = (int)g_rel_y; g_warp_pending = 1;
         g_virt_x = g_warp_x; g_virt_y = g_warp_y; g_virt_valid = true;
-        SDL_WarpMouseGlobal((float)g_rel_x, (float)g_rel_y);
+        SDL_WarpMouseGlobal(ptf(g_rel_x), ptf(g_rel_y));
     }
 }
 
@@ -193,10 +205,18 @@ void handle_event(const SDL_Event& ev0)
     case SDL_EVENT_WINDOW_RESIZED: {
         Win* w = window_by_sdl(e.window.windowID);
         if (!w) break;
-        w->w = e.window.data1; w->h = e.window.data2;
+        w->w = px((float)e.window.data1); w->h = px((float)e.window.data2);
         if (g_clip_is_window && w == main_window()) clip_apply(w);
         queue_size(w);
         w->invalid = true;
+        // CD3DApplication resets its device to a new client size only at the end of a drag (WM_EXITSIZEMOVE ->
+        // HandlePossibleSizeChange), and SDL never sends that pair: frame both around every resize of the main window, so
+        // the back buffer follows (macOS fullscreen finishes its animation after the device is made: 3456x1942 back
+        // buffer in a 3456x2234 window, the pointer off by the difference, 2026-12-06). Balanced Pause(true)/Pause(false).
+        if (w == main_window()) {
+            queue_msg((HWND)w, WM_ENTERSIZEMOVE, 0, 0);
+            queue_msg((HWND)w, WM_EXITSIZEMOVE, 0, 0);
+        }
         break;
     }
     case SDL_EVENT_WINDOW_MINIMIZED: case SDL_EVENT_WINDOW_MAXIMIZED: case SDL_EVENT_WINDOW_RESTORED: {
@@ -207,7 +227,7 @@ void handle_event(const SDL_Event& ev0)
     case SDL_EVENT_WINDOW_MOVED: {
         Win* w = window_by_sdl(e.window.windowID);
         if (!w) break;
-        w->x = e.window.data1; w->y = e.window.data2;
+        w->x = px((float)e.window.data1); w->y = px((float)e.window.data2);
         if (g_clip_is_window && w == main_window()) clip_apply(w);
         queue_msg((HWND)w, WM_MOVE, 0, MAKELPARAM(w->x, w->y));
         break;
@@ -263,9 +283,11 @@ void handle_event(const SDL_Event& ev0)
     case SDL_EVENT_MOUSE_MOTION: {
         Win* w = window_by_sdl(e.motion.windowID);
         if (g_rel) {
-            g_rel_x += e.motion.xrel; g_rel_y += e.motion.yrel;
+            g_rel_x += pxf(e.motion.xrel); g_rel_y += pxf(e.motion.yrel);
             rel_clamp();
             e.motion.x = (float)(g_rel_x - (w ? w->x : 0)); e.motion.y = (float)(g_rel_y - (w ? w->y : 0));
+        } else {
+            e.motion.x = pxf(e.motion.x); e.motion.y = pxf(e.motion.y);
         }
         int gx = (int)e.motion.x + (w ? w->x : 0), gy = (int)e.motion.y + (w ? w->y : 0);
         if (g_rel) {
@@ -286,6 +308,7 @@ void handle_event(const SDL_Event& ev0)
     case SDL_EVENT_MOUSE_BUTTON_DOWN: case SDL_EVENT_MOUSE_BUTTON_UP: {
         Win* w = window_by_sdl(e.button.windowID);
         if (g_rel && w) { e.button.x = (float)(g_rel_x - w->x); e.button.y = (float)(g_rel_y - w->y); }
+        else { e.button.x = pxf(e.button.x); e.button.y = pxf(e.button.y); }
         on_sdl_event_for_input(e);
         if (!w) break;
         bool d = e.button.down;
@@ -478,16 +501,16 @@ HWND create_window(DWORD ex, const std::string& clsname, const std::string& titl
         if (!g_init_ok) { delete w; set_last_error(1400); return nullptr; }
         SDL_PropertiesID p = SDL_CreateProperties();
         SDL_SetStringProperty(p, SDL_PROP_WINDOW_CREATE_TITLE_STRING, title.c_str());
-        SDL_SetNumberProperty(p, SDL_PROP_WINDOW_CREATE_WIDTH_NUMBER, W);
-        SDL_SetNumberProperty(p, SDL_PROP_WINDOW_CREATE_HEIGHT_NUMBER, H);
-        SDL_SetNumberProperty(p, SDL_PROP_WINDOW_CREATE_X_NUMBER, X == CW_USEDEFAULT ? SDL_WINDOWPOS_CENTERED : X);
-        SDL_SetNumberProperty(p, SDL_PROP_WINDOW_CREATE_Y_NUMBER, Y == CW_USEDEFAULT ? SDL_WINDOWPOS_CENTERED : Y);
+        // the game asks in pixels (it saw pixel-sized display bounds): SDL creates in points
+        SDL_SetNumberProperty(p, SDL_PROP_WINDOW_CREATE_WIDTH_NUMBER, pt(W));
+        SDL_SetNumberProperty(p, SDL_PROP_WINDOW_CREATE_HEIGHT_NUMBER, pt(H));
+        SDL_SetNumberProperty(p, SDL_PROP_WINDOW_CREATE_X_NUMBER, X == CW_USEDEFAULT ? SDL_WINDOWPOS_CENTERED : pt(X));
+        SDL_SetNumberProperty(p, SDL_PROP_WINDOW_CREATE_Y_NUMBER, Y == CW_USEDEFAULT ? SDL_WINDOWPOS_CENTERED : pt(Y));
         SDL_SetBooleanProperty(p, SDL_PROP_WINDOW_CREATE_HIDDEN_BOOLEAN, true);
         SDL_SetBooleanProperty(p, SDL_PROP_WINDOW_CREATE_BORDERLESS_BOOLEAN, (style & WS_POPUP) || !(style & WS_CAPTION));
         SDL_SetBooleanProperty(p, SDL_PROP_WINDOW_CREATE_RESIZABLE_BOOLEAN, (style & WS_THICKFRAME) != 0);
         SDL_SetBooleanProperty(p, SDL_PROP_WINDOW_CREATE_ALWAYS_ON_TOP_BOOLEAN, (ex & WS_EX_TOPMOST) != 0);
-        const char* hd = getenv("MBP_HIGHDPI");
-        SDL_SetBooleanProperty(p, SDL_PROP_WINDOW_CREATE_HIGH_PIXEL_DENSITY_BOOLEAN, hd && *hd == '1');
+        SDL_SetBooleanProperty(p, SDL_PROP_WINDOW_CREATE_HIGH_PIXEL_DENSITY_BOOLEAN, highdpi_wanted());
         w->sdl = SDL_CreateWindowWithProperties(p);
         SDL_DestroyProperties(p);
         if (!w->sdl) {
@@ -497,8 +520,14 @@ HWND create_window(DWORD ex, const std::string& clsname, const std::string& titl
             return nullptr;
         }
         w->sdl_id = SDL_GetWindowID(w->sdl);
-        SDL_GetWindowPosition(w->sdl, &w->x, &w->y);
-        SDL_GetWindowSize(w->sdl, &w->w, &w->h);
+        if (highdpi_wanted()) {
+            float d = SDL_GetWindowPixelDensity(w->sdl);
+            if (d > 0.0f) g_dpi = d;
+        }
+        int sx = 0, sy = 0, sw = 0, sh = 0;
+        SDL_GetWindowPosition(w->sdl, &sx, &sy);
+        SDL_GetWindowSize(w->sdl, &sw, &sh);
+        w->x = px((float)sx); w->y = px((float)sy); w->w = px((float)sw); w->h = px((float)sh);
         SDL_StartTextInput(w->sdl);
     }
     {
@@ -750,10 +779,10 @@ BOOL WINAPI SetWindowPos(HWND h, HWND after, int X, int Y, int cx, int cy, UINT 
 {
     Win* w = win_of(h);
     if (!w) return FALSE;
-    if (!(flags & SWP_NOMOVE)) { w->x = X; w->y = Y; if (w->sdl) SDL_SetWindowPosition(w->sdl, X, Y); }
+    if (!(flags & SWP_NOMOVE)) { w->x = X; w->y = Y; if (w->sdl) SDL_SetWindowPosition(w->sdl, pt(X), pt(Y)); }
     if (!(flags & SWP_NOSIZE) && cx > 0 && cy > 0) {
         w->w = cx; w->h = cy;
-        if (w->sdl) SDL_SetWindowSize(w->sdl, cx, cy);
+        if (w->sdl) SDL_SetWindowSize(w->sdl, pt(cx), pt(cy));
     }
     if (w->sdl && !(flags & SWP_NOZORDER)) {
         if (after == HWND_TOPMOST) SDL_SetWindowAlwaysOnTop(w->sdl, true);
@@ -1040,14 +1069,38 @@ int WINAPI ShowCursor(BOOL show)
     if (mbp_sdl_init()) apply_cursor_visibility();
     return g_cursor_count;
 }
+// MBP_MOUSE_LOG=<file>: once a second, the raw SDL pointer, what GetCursorPos answers and the main window (mouse mapping checks)
+static void mouse_log(const POINT& p, const char* how)
+{
+    static const char* path = getenv("MBP_MOUSE_LOG");
+    static Uint64 last = 0;
+    if (!path || !*path) return;
+    Uint64 now = SDL_GetTicks();
+    if (now - last < 1000) return;
+    last = now;
+    FILE* f = fopen(path, "a");
+    if (!f) return;
+    float gx = 0, gy = 0, wx = 0, wy = 0;
+    SDL_GetGlobalMouseState(&gx, &gy);
+    SDL_GetMouseState(&wx, &wy);
+    Win* w = main_window();
+    int sx = 0, sy = 0, sw = 0, sh = 0, pw = 0, ph = 0;
+    if (w && w->sdl) { SDL_GetWindowPosition(w->sdl, &sx, &sy); SDL_GetWindowSize(w->sdl, &sw, &sh); SDL_GetWindowSizeInPixels(w->sdl, &pw, &ph); }
+    fprintf(f, "%llu %s dpi %.2f sdl_global %.0f,%.0f sdl_win %.0f,%.0f -> %ld,%ld | win px %d,%d %dx%d | sdl pt %d,%d %dx%d px %dx%d | rel %d\n",
+            (unsigned long long)now, how, g_dpi, gx, gy, wx, wy, p.x, p.y, w ? w->x : 0, w ? w->y : 0, w ? w->w : 0, w ? w->h : 0,
+            sx, sy, sw, sh, pw, ph, (int)g_rel);
+    fclose(f);
+}
+
 BOOL WINAPI GetCursorPos(LPPOINT p)
 {
-    if (g_rel) { p->x = (LONG)g_rel_x; p->y = (LONG)g_rel_y; return TRUE; }
-    if (g_virt_valid) { p->x = g_virt_x; p->y = g_virt_y; return TRUE; }
+    if (g_rel) { p->x = (LONG)g_rel_x; p->y = (LONG)g_rel_y; mouse_log(*p, "rel"); return TRUE; }
+    if (g_virt_valid) { p->x = g_virt_x; p->y = g_virt_y; mouse_log(*p, "virt"); return TRUE; }
     if (!mbp_sdl_init()) return FALSE;
     float x = 0, y = 0;
     SDL_GetGlobalMouseState(&x, &y);
-    p->x = (LONG)SDL_floorf(x); p->y = (LONG)SDL_floorf(y);
+    p->x = (LONG)SDL_floorf(pxf(x)); p->y = (LONG)SDL_floorf(pxf(y));
+    mouse_log(*p, "abs");
     return TRUE;
 }
 BOOL WINAPI SetCursorPos(int X, int Y)
@@ -1056,7 +1109,7 @@ BOOL WINAPI SetCursorPos(int X, int Y)
     if (g_rel) { g_rel_x = X; g_rel_y = Y; rel_clamp(); return TRUE; }
     g_warp_x = X; g_warp_y = Y; g_warp_pending = 1;
     g_virt_x = X; g_virt_y = Y; g_virt_valid = true;
-    return SDL_WarpMouseGlobal((float)X, (float)Y);
+    return SDL_WarpMouseGlobal(ptf(X), ptf(Y));
 }
 // SDL's mouse rectangle (window-relative) and the virtual pointer's clamp for the current g_clip
 namespace {
@@ -1064,7 +1117,7 @@ void clip_apply(Win* w)
 {
     if (!w || !w->sdl) return;
     if (g_clip_is_window) { g_clip.left = w->x; g_clip.top = w->y; g_clip.right = w->x + w->w; g_clip.bottom = w->y + w->h; }
-    SDL_Rect rel = {g_clip.left - w->x, g_clip.top - w->y, g_clip.right - g_clip.left, g_clip.bottom - g_clip.top};
+    SDL_Rect rel = {pt(g_clip.left - w->x), pt(g_clip.top - w->y), pt(g_clip.right - g_clip.left), pt(g_clip.bottom - g_clip.top)};
     SDL_SetWindowMouseRect(w->sdl, &rel);
     SDL_SetWindowMouseGrab(w->sdl, true);
     if (g_rel) rel_clamp();
@@ -1126,6 +1179,11 @@ static bool display_rects(SDL_DisplayID d, SDL_Rect* bounds, SDL_Rect* usable)
     if (d) SDL_GetDisplayBounds(d, &b);
     u = b;
     if (d) SDL_GetDisplayUsableBounds(d, &u);
+    // pixels, like every other coordinate of this layer (g_dpi): the display's density before the first window exists
+    float k = g_dpi;
+    if (k == 1.0f && highdpi_wanted() && d) { float c = SDL_GetDisplayContentScale(d); if (c > 0.0f) k = c; }
+    auto sc = [k](SDL_Rect& r) { r.x = (int)(r.x * k); r.y = (int)(r.y * k); r.w = (int)(r.w * k); r.h = (int)(r.h * k); };
+    sc(b); sc(u);
     if (bounds) *bounds = b;
     if (usable) *usable = u;
     return d != 0;
@@ -1259,3 +1317,12 @@ int WINAPI MessageBoxW(HWND h, LPCWSTR text, LPCWSTR cap, UINT type)
 }
 void WINAPI InitCommonControls(void) {}      // the common-control classes are the virtual dialog controls (dialog.cpp)
 }   // extern "C"
+
+// the pixels-per-point factor of the Win32 layer (gfx: display modes, the back buffer's fallback size)
+float mbp_dpi_scale(void)
+{
+    if (g_dpi != 1.0f || !highdpi_wanted()) return g_dpi;
+    SDL_DisplayID d = SDL_GetPrimaryDisplay();
+    float c = d ? SDL_GetDisplayContentScale(d) : 1.0f;
+    return c > 0.0f ? c : 1.0f;
+}

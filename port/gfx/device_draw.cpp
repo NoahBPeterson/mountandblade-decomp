@@ -392,8 +392,26 @@ void Device::clear_quad(DWORD flags, D3DCOLOR color, float z, DWORD stencil, con
 SDL_GPUSampler* Device::sampler_for(DWORD stage)
 {
     const DWORD* s = st.ss[stage];
-    DWORD key[8] = {s[D3DSAMP_MINFILTER], s[D3DSAMP_MAGFILTER], s[D3DSAMP_MIPFILTER], s[D3DSAMP_ADDRESSU], s[D3DSAMP_ADDRESSV],
-                    s[D3DSAMP_ADDRESSW], s[D3DSAMP_MAXANISOTROPY] | (s[D3DSAMP_MAXMIPLEVEL] << 8), s[D3DSAMP_MIPMAPLODBIAS]};
+    // D3D9-era hardware cannot filter 32-bit float textures (D3DUSAGE_QUERY_FILTER fails for R32F / G32R32F /
+    // A32B32G32R32F): a LINEAR sampler on one is point-sampled. mb.fx relies on that: its shadow map is R32F with a
+    // LINEAR sampler (ShadowmapTextureSampler) and GetSunAmount does its own 4-tap PCF on the raw depths. Metal does
+    // filter R32F, which blended leaf and ground depths at every edge of a plant's shadow (blocky shadow holes on the
+    // terrain, 2026-12-06). So a 32-bit float texture is always point-sampled here, as on the original's hardware.
+    bool float32 = false;
+    if (IDirect3DBaseTexture9* bt = st.tex[stage]) {
+        Texture* t = static_cast<Texture*>(static_cast<IDirect3DTexture9*>(bt));
+        if (t->img) {
+            D3DFORMAT f = t->img->format;
+            float32 = f == D3DFMT_R32F || f == D3DFMT_G32R32F || f == D3DFMT_A32B32G32R32F;
+        }
+    }
+    DWORD key[9] = {s[D3DSAMP_MINFILTER], s[D3DSAMP_MAGFILTER], s[D3DSAMP_MIPFILTER], s[D3DSAMP_ADDRESSU], s[D3DSAMP_ADDRESSV],
+                    s[D3DSAMP_ADDRESSW], s[D3DSAMP_MAXANISOTROPY] | (s[D3DSAMP_MAXMIPLEVEL] << 8), s[D3DSAMP_MIPMAPLODBIAS],
+                    (DWORD)float32};
+    if (float32) {
+        key[0] = key[1] = D3DTEXF_POINT;
+        if (key[2] != D3DTEXF_NONE) key[2] = D3DTEXF_POINT;
+    }
     uint64_t h = hash_bytes(key, sizeof key);
     auto it = samplers.find(h);
     if (it != samplers.end()) return it->second;

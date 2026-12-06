@@ -14,6 +14,8 @@ SDL_Window* mbp_sdl_window(struct HWND__* hwnd);
 struct HWND__* mbp_hwnd_from_sdl(SDL_Window* w);
 // Initialise SDL's video + events subsystems (idempotent). Called by every window / input entry point.
 bool mbp_sdl_init(void);
+// pixels per SDL point of the Win32 layer (window.cpp): 2 on a Retina display unless MBP_HIGHDPI=0, else 1
+float mbp_dpi_scale(void);
 // Run the SDL event pump now (what PeekMessage does each call). The gfx lane need not call it.
 void mbp_pump_events(void);
 // For IDirect3DDevice9::ShowCursor(TRUE/FALSE): the device cursor overrides a Win32 SetCursor(NULL) hide (d3dapp.cpp's WM_SETCURSOR
