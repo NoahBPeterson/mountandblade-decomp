@@ -127,6 +127,9 @@ template Skin* std::vector<Skin>::_Ucopy(std::vector<Skin>::const_iterator, std:
 #include "game/ui/window_mgr.h"                 // g_id_stack (0xa739f8, a73a04, a73a08), current_screen_id
 
 struct Viewport { int x, y, w, h; float minz, maxz; };
+#if !(defined(_MSC_VER) && !defined(__clang__))
+extern "C" float mbp_dpi_scale(void);   // port/platform/window.cpp: pixels per point (2 on Retina)
+#endif
 
 HRESULT GameApp::Render()
 {
@@ -158,7 +161,14 @@ HRESULT GameApp::Render()
             vp2.minz = 0.0f; vp2.maxz = 1.0f;
             g_render.dev->SetViewport((D3DVIEWPORT9*)&vp2);
 
+#if !(defined(_MSC_VER) && !defined(__clang__))
+            {   // port: inset from the corner (a Mac display's rounded corner cut off "fps" at 2, 0), in Retina pixels
+                float k = mbp_dpi_scale();
+                font->DrawText(14.0f * k, 4.0f * k, 0xffffff00, m_strFrameStats, 0);
+            }
+#else
             font->DrawText(2.0f, 0.0f, 0xffffff00, m_strFrameStats, 0);
+#endif
 
             if (g_cfg.debug_mode != 0 || g_cfg.enable_edit_mode != 0) {
                 Viewport vp3;

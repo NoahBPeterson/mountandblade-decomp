@@ -451,6 +451,11 @@ HRESULT CD3DFont::DrawText( FLOAT sx, FLOAT sy, DWORD dwColor,
     m_pStateBlockDrawText->Apply();
     m_pd3dDevice->SetFVF( D3DFVF_FONT2DVERTEX );
     m_pd3dDevice->SetPixelShader( NULL );
+#if !(defined(_MSC_VER) && !defined(__clang__))
+    // port: the font's pre-transformed quads need the fixed-function path; a vertex shader the game's effect left
+    // bound (the native D3DX effect does not restore it at End) took them and the frame-rate counter never appeared
+    m_pd3dDevice->SetVertexShader( NULL );
+#endif
     m_pd3dDevice->SetStreamSource( 0, m_pVB, 0, sizeof(FONT2DVERTEX) );
 
     // Set filter states

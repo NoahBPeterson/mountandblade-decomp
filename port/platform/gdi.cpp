@@ -3,6 +3,7 @@
 // A window DC (GetDC / BeginPaint) has no pixel store: the window's pixels belong to the renderer, so drawing into it
 // is accepted and has no visible effect (the launcher's paint of a dialog whose controls are virtual, dialog.cpp).
 #include "mbp_win.h"
+#include "mb_sdl.h"
 #include <SDL3_ttf/SDL_ttf.h>
 #include <algorithm>
 #include <ctype.h>
@@ -275,7 +276,7 @@ HFONT WINAPI CreateFontA(int h, int, int, int, int weight, DWORD italic, DWORD, 
 int WINAPI GetDeviceCaps(HDC, int idx)
 {
     switch (idx) {
-    case 88: case 90: return 96;                       // LOGPIXELSX / LOGPIXELSY
+    case 88: case 90: return (int)(96 * mbp_dpi_scale() + 0.5f);   // LOGPIXELSX / LOGPIXELSY: 192 on Retina, where the Win32 layer is in pixels
     case 8: return GetSystemMetrics(SM_CXSCREEN);      // HORZRES
     case 10: return GetSystemMetrics(SM_CYSCREEN);     // VERTRES
     case 12: return 32;                                // BITSPIXEL
