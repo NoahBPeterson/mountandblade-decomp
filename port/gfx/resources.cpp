@@ -170,6 +170,7 @@ HRESULT Surface::UnlockRect()
 // ---- Texture ----
 Texture::~Texture()
 {
+    if (font_sdf) font_sdf->Release();
     for (Surface* s : surfaces) {
         s->container = nullptr;
         delete s;

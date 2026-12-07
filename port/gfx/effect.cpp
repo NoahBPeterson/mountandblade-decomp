@@ -1439,6 +1439,20 @@ HRESULT Effect::SetTexture(D3DXHANDLE h, LPDIRECT3DBASETEXTURE9 t)
     FxParam* p = param(h);
     if (!p || p->kind != FxParam::Texture) return D3DERR_INVALIDCALL;
     set_ref(p->tex, t);
+    if (p->name == "diffuse_texture") {
+        // port: font.dds carries a distance-field companion (d3dx_misc.cpp make_font_sdf); bind it beside it for the
+        // font shaders inject_font_sdf rewrote, and tell them whether this texture has one
+        ::mbg::Texture* sdf = (t && t->GetType() == D3DRTYPE_TEXTURE) ? static_cast<::mbg::Texture*>(t)->font_sdf : nullptr;
+        auto ps = by_name.find("mbp_font_sdf");
+        if (ps != by_name.end() && (sdf || ps->second->tex)) set_ref(ps->second->tex, (IDirect3DBaseTexture9*)sdf);
+        auto po = by_name.find("mbp_font_sdf_on");
+        if (po != by_name.end()) {
+            float on = sdf ? 1.0f : 0.0f;
+            uint32_t bits;
+            memcpy(&bits, &on, 4);
+            if (po->second->v.empty() || po->second->v[0] != bits) SetFloat(po->second->handle.c_str(), on);
+        }
+    }
     return D3D_OK;
 }
 HRESULT Effect::GetTexture(D3DXHANDLE h, LPDIRECT3DBASETEXTURE9* t)
@@ -1586,6 +1600,52 @@ float GetSunAmount(uniform const int PcfMode, float4 ShadowTexCoord, float2 Texe
     text.replace(at, head.size(), "float GetSunAmount_mbp_original(uniform const int PcfMode, float4 ShadowTexCoord, float2 TexelPos)");
 }
 
+
+// Port enhancement: sharp text at any scale. font.dds's companion distance field (d3dx_misc.cpp make_font_sdf) is bound
+// as mbp_font_sdf next to it; the two font shaders that read the atlas's coverage (city names on the world map use
+// both) read the letters' edge from the distance field instead, antialiased over one screen pixel (the outline
+// glow, red, stays the original's soft one). Any other texture drawn with
+// them (mbp_font_sdf_on = 0) keeps the original coverage.
+static void inject_font_sdf(std::string& text)
+{
+    const std::string sampler_head = "sampler FontTextureSampler";
+    size_t at = text.find(sampler_head);
+    if (at == std::string::npos) return;
+    size_t end = text.find("};", at);
+    if (end == std::string::npos) return;
+    const std::string decl = R"(
+
+texture mbp_font_sdf;
+float mbp_font_sdf_on = 0.0f;
+sampler MbpFontSdfSampler =
+sampler_state
+{
+    Texture = <mbp_font_sdf>;
+    MipFilter = LINEAR;
+    MinFilter = LINEAR;
+    MagFilter = LINEAR;
+	AddressU  = WRAP;
+	AddressV  = WRAP;
+};
+// coverage of a distance-field texel value (0.5 = the edge), antialiased over about one screen pixel
+float mbp_sdf_cover(float d)
+{
+	float w = max(fwidth(d), 0.0001f) * 0.7f;
+	return smoothstep(0.5f - w, 0.5f + w, d);
+}
+)";
+    text.insert(end + 2, decl);
+    auto swap = [&](const std::string& from, const std::string& to) {
+        size_t i = text.find(from);
+        if (i != std::string::npos) text.replace(i, from.size(), to);
+    };
+    swap("Output.RGBColor.a *= tex2D(FontTextureSampler, In.Tex0).a;",
+         "Output.RGBColor.a *= (mbp_font_sdf_on > 0.5f) ? mbp_sdf_cover(tex2D(MbpFontSdfSampler, In.Tex0).a) : tex2D(FontTextureSampler, In.Tex0).a;");
+    swap("float4 sample = tex2D(FontTextureSampler, In.Tex0);",
+         "float4 sample = tex2D(FontTextureSampler, In.Tex0);\n"
+         "    if (mbp_font_sdf_on > 0.5f) sample.a = mbp_sdf_cover(tex2D(MbpFontSdfSampler, In.Tex0).a);");
+}
+
 extern "C" HRESULT WINAPI D3DXCreateEffectFromFileA(LPDIRECT3DDEVICE9 pDevice, LPCSTR file, CONST D3DXMACRO* defines, LPD3DXINCLUDE, DWORD,
                                                    LPD3DXEFFECTPOOL, LPD3DXEFFECT* ppEffect, LPD3DXBUFFER* ppErrors)
 {
@@ -1615,6 +1675,7 @@ extern "C" HRESULT WINAPI D3DXCreateEffectFromFileA(LPDIRECT3DDEVICE9 pDevice, L
         return D3DERR_INVALIDCALL;
     }
     inject_soft_shadows(text);
+    inject_font_sdf(text);
     std::string pre;
     for (const D3DXMACRO* d = defines; d && d->Name; d++) pre += std::string("#define ") + d->Name + " " + (d->Definition ? d->Definition : "1") + "\n";
     Effect* fx = new Effect();

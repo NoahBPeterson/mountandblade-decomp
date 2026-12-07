@@ -396,6 +396,110 @@ HRESULT WINAPI D3DXCreateTexture(LPDIRECT3DDEVICE9 dev, UINT w, UINT h, UINT mip
     return hr;
 }
 
+
+// ---- font distance fields (port enhancement) ----
+// The game's text is a 2048x1024 coverage atlas (font.dds: glyph coverage in alpha, the outline mask in red) that the
+// world map magnifies for its city names, which then blur. For font.dds this builds a companion texture holding a signed
+// distance field of the glyphs (alpha; 0.5 = the edge, spread +-kSdfSpread texels), which the
+// port's mb.fx font shaders (effect.cpp, inject_font_sdf) turn back into an edge as sharp as the screen at any scale.
+static const float kSdfSpread = 6.0f;
+
+// squared Euclidean distance transform, Felzenszwalb & Huttenlocher, 1D pass over f (in place)
+static void edt_1d(float* f, int n, std::vector<float>& d, std::vector<int>& v, std::vector<float>& z)
+{
+    const float INF = 1e20f;
+    int k = 0;
+    v[0] = 0; z[0] = -INF; z[1] = INF;
+    for (int q = 1; q < n; q++) {
+        float s;
+        for (;;) {
+            s = ((f[q] + (float)q * q) - (f[v[k]] + (float)v[k] * v[k])) / (2.0f * q - 2.0f * v[k]);
+            if (s > z[k]) break;
+            k--;
+        }
+        k++;
+        v[k] = q; z[k] = s; z[k + 1] = INF;
+    }
+    k = 0;
+    for (int q = 0; q < n; q++) {
+        while (z[k + 1] < q) k++;
+        d[q] = (float)(q - v[k]) * (q - v[k]) + f[v[k]];
+    }
+    for (int q = 0; q < n; q++) f[q] = d[q];
+}
+// squared distance from every texel to the nearest texel where `seed` is set
+static std::vector<float> edt_2d(const std::vector<uint8_t>& seed, int w, int h)
+{
+    std::vector<float> g((size_t)w * h);
+    for (size_t i = 0; i < g.size(); i++) g[i] = seed[i] ? 0.0f : 1e20f;
+    int n = std::max(w, h);
+    std::vector<float> f(n), d(n), z(n + 1);
+    std::vector<int> v(n);
+    for (int x = 0; x < w; x++) {
+        for (int y = 0; y < h; y++) f[y] = g[(size_t)y * w + x];
+        edt_1d(f.data(), h, d, v, z);
+        for (int y = 0; y < h; y++) g[(size_t)y * w + x] = f[y];
+    }
+    for (int y = 0; y < h; y++) edt_1d(&g[(size_t)y * w], w, d, v, z);
+    return g;
+}
+// one channel (byte offset c of BGRA texels) -> distance field bytes into the same channel of out
+static void sdf_channel(const std::vector<uint8_t>& bgra, int w, int h, int c, std::vector<uint8_t>& out)
+{
+    size_t n = (size_t)w * h;
+    // the coverage through a 3x3 binomial blur first: the atlas is DXT5, whose 4x4-block alpha errors a sharp edge
+    // would show as wobbles
+    std::vector<float> cov(n);
+    for (int y = 0; y < h; y++)
+        for (int x = 0; x < w; x++) {
+            float sum = 0.0f;
+            for (int j = -1; j <= 1; j++)
+                for (int i = -1; i <= 1; i++) {
+                    int xx = std::min(w - 1, std::max(0, x + i)), yy = std::min(h - 1, std::max(0, y + j));
+                    sum += bgra[((size_t)yy * w + xx) * 4 + c] * (float)((i ? 1 : 2) * (j ? 1 : 2));
+                }
+            cov[(size_t)y * w + x] = sum / (16.0f * 255.0f);
+        }
+    std::vector<uint8_t> in(n), outside(n);
+    for (size_t i = 0; i < n; i++) { in[i] = cov[i] >= 0.5f; outside[i] = !in[i]; }
+    std::vector<float> to_in = edt_2d(in, w, h), to_out = edt_2d(outside, w, h);
+    for (size_t i = 0; i < n; i++) {
+        // signed distance in texels (negative inside), the edge half way between texel centres; the coverage of the
+        // texels next to the edge refines it below a texel
+        float sd = in[i] ? -(sqrtf(to_out[i]) - 0.5f) : (sqrtf(to_in[i]) - 0.5f);
+        if (fabsf(sd) < 1.0f) sd = 0.5f - cov[i];
+        sd -= 0.25f;     // a quarter texel bolder: the original's blur read heavier than a 0.5 threshold
+        float e = 0.5f - sd / (2.0f * kSdfSpread);
+        out[i * 4 + c] = (uint8_t)(std::min(1.0f, std::max(0.0f, e)) * 255.0f + 0.5f);
+    }
+}
+static Texture* make_font_sdf(IDirect3DDevice9* dev, const Image& img)
+{
+    int w = (int)img.w, h = (int)img.h;
+    std::vector<uint8_t> bgra((size_t)w * h * 4);
+    if (!decode_to_bgra(img.fmt, img.levels[0].data(), format_pitch(img.fmt, img.w), img.w, img.h, bgra.data(), img.w * 4)) return nullptr;
+    std::vector<uint8_t> sdf((size_t)w * h * 4, 0);
+    sdf_channel(bgra, w, h, 3, sdf);     // alpha: the glyphs
+    std::vector<std::vector<uint8_t>> levels;
+    levels.push_back(std::move(sdf));
+    UINT lw = img.w, lh = img.h;
+    while (lw > 1 || lh > 1) {
+        UINT nw, nh;
+        levels.push_back(half_bgra(levels.back(), lw, lh, nw, nh));
+        lw = nw; lh = nh;
+    }
+    IDirect3DTexture9* t = nullptr;
+    if (FAILED(dev->CreateTexture(img.w, img.h, (UINT)levels.size(), 0, D3DFMT_A8R8G8B8, D3DPOOL_MANAGED, &t, nullptr))) return nullptr;
+    for (UINT l = 0; l < levels.size(); l++) {
+        D3DLOCKED_RECT lr;
+        if (FAILED(t->LockRect(l, &lr, nullptr, 0))) continue;
+        UINT pw = std::max(1u, img.w >> l), ph = std::max(1u, img.h >> l);
+        for (UINT r = 0; r < ph; r++) memcpy((uint8_t*)lr.pBits + (size_t)r * lr.Pitch, levels[l].data() + (size_t)r * pw * 4, (size_t)pw * 4);
+        t->UnlockRect(l);
+    }
+    return static_cast<Texture*>(t);
+}
+
 HRESULT WINAPI D3DXCreateTextureFromFileExA(LPDIRECT3DDEVICE9 dev, LPCSTR file, UINT w, UINT h, UINT mips, DWORD usage, D3DFORMAT fmt,
                                             D3DPOOL pool, DWORD filter, DWORD mip_filter, D3DCOLOR key, D3DXIMAGE_INFO* info,
                                             PALETTEENTRY*, LPDIRECT3DTEXTURE9* out)
@@ -472,6 +576,14 @@ HRESULT WINAPI D3DXCreateTextureFromFileExA(LPDIRECT3DDEVICE9 dev, LPCSTR file, 
     IDirect3DTexture9* t = nullptr;
     HRESULT hr = dev->CreateTexture(img.w, img.h, levels, usage, img.fmt, pool, &t, nullptr);
     if (FAILED(hr)) return hr;
+    {   // font.dds: also build its distance-field companion (see make_font_sdf)
+        std::string base = file;
+        size_t sl = base.find_last_of("/\\");
+        if (sl != std::string::npos) base = base.substr(sl + 1);
+        for (char& c : base) c = (char)tolower((unsigned char)c);
+        if (base == "font.dds" && !getenv("MBG_NO_FONT_SDF"))
+            static_cast<Texture*>(t)->font_sdf = make_font_sdf(dev, img);
+    }
     for (UINT l = 0; l < levels; l++) {
         D3DLOCKED_RECT lr;
         if (FAILED(t->LockRect(l, &lr, nullptr, 0))) continue;

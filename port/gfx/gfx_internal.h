@@ -261,6 +261,7 @@ struct Texture : public Com<IDirect3DTexture9> {
     std::vector<Surface*> surfaces;          // one per level (owned)
     DWORD lod = 0;
     D3DTEXTUREFILTERTYPE autogen_filter = D3DTEXF_LINEAR;
+    Texture* font_sdf = nullptr;             // port: font.dds's distance-field companion (d3dx_misc.cpp), bound with it by Effect
     ~Texture() override;
     HRESULT STDMETHODCALLTYPE GetDevice(IDirect3DDevice9** pp) override;
     HRESULT STDMETHODCALLTYPE SetPrivateData(REFGUID, CONST void*, DWORD, DWORD) override { return D3D_OK; }
