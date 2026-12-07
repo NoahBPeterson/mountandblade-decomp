@@ -68,6 +68,9 @@ struct scene : scene_vp_local, scene_vp_alt {
     ~scene();                   // 0x41f4e0 (src/engine/scene/fx_element_pool.cpp)
     void reset();               // 0x428f30
     mesh* get_mesh(skin* r);                        // 0x412c30
+#if !(defined(_MSC_VER) && !defined(__clang__))
+    mesh* get_mesh_room(skin* r, unsigned add);     // port: get_mesh, but a mesh of r that still has room for add vertices
+#endif
     void apply_state();                             // 0x46ca50 (game/terrain/terrain_render.cpp: the per-frame Direct3D setup of the scene)
 };
 

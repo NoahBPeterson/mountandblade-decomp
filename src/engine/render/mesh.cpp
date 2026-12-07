@@ -512,6 +512,32 @@ mesh* scene::get_mesh(skin* r)
     return vat(cache, n);
 }
 
+#if !(defined(_MSC_VER) && !defined(__clang__))
+// port: the batched meshes are drawn with 16-bit indices, so one merged mesh can address 65536 vertices. A 2000-troop
+// battle merges far more distant costumes than that into one (119444 vertices): the indices past 65535 wrapped onto
+// other troops' vertices, the dark streaks stretched between troops. A full mesh gets a sibling for the same material.
+mesh* scene::get_mesh_room(skin* r, unsigned add)
+{
+    for (unsigned i = 0; i < cache.size(); i++) {
+        mesh* c = cache[i];
+        if (c->res == r && c->vertices.size() + add <= 0x10000)
+            return c;
+    }
+    mesh* m = get_mesh(r);                  // the first mesh of r, or a new one
+    if (m->vertices.size() + add <= 0x10000)
+        return m;
+    m = new mesh;                           // as get_mesh builds one
+    m->res = r;
+    m->flags |= 0xa0000000;
+    m->slots[1].f4 = 1;
+    m->slots[0].f4 = 1;
+    m->radius = 10000.0f;
+    m->force_alpha = true;
+    cache.push_back(m);
+    return m;
+}
+#endif
+
 // @ 0x412ee0
 void mesh::ensure_local()
 {
@@ -725,7 +751,12 @@ int mesh::render(scene* sc, const matrix& frame)
     if (should_batch()) {
         std::vector<point20>& pts = (local_points ? points : parent->get70());
         if (pts.size() > 0) {
+#if !(defined(_MSC_VER) && !defined(__clang__))
+            std::vector<vertex60>& vs = local_points ? vertices : parent->get50();
+            mesh* mm = sc->get_mesh_room(res, (unsigned)vs.size());
+#else
             mesh* mm = sc->get_mesh(res);
+#endif
             mm->append(this, &frame);
             goto done;
         }
