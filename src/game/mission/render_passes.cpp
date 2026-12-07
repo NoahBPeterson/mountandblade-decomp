@@ -12,6 +12,9 @@
 
 // ---- data this module owns (values read from the image once by tools/relink/gen_data.py; docs/standalone_data.md) ----
 char g_scene_dirty;                                 // 0x5e2938 (set when the device must be rebuilt before the next pass)
+#if !(defined(_MSC_VER) && !defined(__clang__))
+char g_mbp_buffer_grow;                             // port: a batch buffer's capacity went up (dev_buffer::upload)
+#endif
 
 
 using namespace rgl;
@@ -66,6 +69,14 @@ again:
         g_scene_dirty = 0;
         gfx_restore();
     }
+#if !(defined(_MSC_VER) && !defined(__clang__))
+    if (g_mbp_buffer_grow) {                        // recreate only the buffers whose count went past what is loaded
+        g_mbp_buffer_grow = 0;
+        for (int i = 0; i < 5; i++)
+            vf[i].restore_all();
+        ib.restore_all();
+    }
+#endif
 
     for (std::vector<rgl::scene*>::iterator c = tmp.begin(); c != tmp.end(); ++c) {
         for (std::vector<rgl::idx_weight>::iterator r = SC(*c)->queue.begin(); r != SC(*c)->queue.end(); ++r) {

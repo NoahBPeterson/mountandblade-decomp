@@ -87,6 +87,9 @@ extern unsigned __int64 g_bit[];                // 0x5a8e68 (g_bit[i] == 1 << i)
 // ---- scene view setup (0x46ca50) -------------------------------------------------------------------------------------
 // (the vertex / index buffer uploader 0x46d060 is dev_buffer::upload, src/engine/render/dev_buffer.h)
 extern char g_scene_dirty;                    // 0x5e2938 (set when a buffer must be recreated larger)
+#if !(defined(_MSC_VER) && !defined(__clang__))
+extern char g_mbp_buffer_grow;                // port: set instead when only a batch buffer must be recreated larger (render_passes.cpp)
+#endif
 
 // ---- shadow-view draw pass (0x46d8c0) ------------------------------------------------------------------------------------
 #include "engine/math/mat4_include.h"

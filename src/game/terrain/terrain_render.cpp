@@ -1411,9 +1411,18 @@ void rgl::scene::apply_state()
         ls = &ls->w_int(pcap);                                                                \
         ls->w_cstr("\n");                                                                          \
         *pcap = *pcap / 32 * 32;                                                             \
-        g_scene_dirty = 1;                                                                       \
+        MBP_GROW_LATCH();                                                                        \
         return 0xfff3ebc3;                                                                         \
     } while (0)
+
+#if !(defined(_MSC_VER) && !defined(__clang__))
+// port: a batch buffer that ran out is recreated on its own (render_batch::render); the original rebuilt the whole device
+// for it (g_scene_dirty: gfx_restore), which a 2000-troop battle hit every few seconds as the static buffers grew by a
+// quarter at a time: every render target came back blank for a frame (purple shields) and the lighting flashed.
+#define MBP_GROW_LATCH() (g_mbp_buffer_grow = 1)
+#else
+#define MBP_GROW_LATCH() (g_scene_dirty = 1)
+#endif
 
 // @ 0x46d060
 int dev_buffer::upload(void* scratch, int tag)
