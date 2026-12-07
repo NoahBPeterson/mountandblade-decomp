@@ -45,6 +45,12 @@ target_compile_features(mb_physics PRIVATE cxx_std_17)
 target_link_libraries(mb_physics PRIVATE Jolt)
 set_target_properties(mb_physics PROPERTIES CXX_EXTENSIONS OFF POSITION_INDEPENDENT_CODE ON)
 
+# Stress / correctness test of the adapter (free fall, 30 m/s collisions, piles of up to a million capsules at 100, 10
+# and 1 fps); ctest runs its --quick form
+add_executable(physics_stress tests/stress.cpp)
+target_compile_features(physics_stress PRIVATE cxx_std_17)
+target_link_libraries(physics_stress PRIVATE mb_physics)
+
 add_executable(physics_ragdoll_drop tests/ragdoll_drop.cpp)
 target_compile_features(physics_ragdoll_drop PRIVATE cxx_std_17)
 target_link_libraries(physics_ragdoll_drop PRIVATE mb_physics)
@@ -60,6 +66,7 @@ if(CMAKE_HOST_SYSTEM_NAME STREQUAL CMAKE_SYSTEM_NAME)
   add_test(NAME physics_trace_replay_ref
            COMMAND physics_trace_replay ${CMAKE_CURRENT_SOURCE_DIR}/trace/ref/attract_2ragdolls.bin.gz --quiet)
   add_test(NAME physics_ragdoll_drop COMMAND physics_ragdoll_drop)
+  add_test(NAME physics_stress_quick COMMAND physics_stress --quick)
 elseif(NOT MB_SKIP_CROSS_TESTS)   # -DMB_SKIP_CROSS_TESTS=ON: build only (CI has no Wine)
   # Cross-built from a Unix host: PE binaries run through Wine (the port's Windows lane gate).
   # Wine for the cross-built PEs (see port/platform/tests/CMakeLists.txt: the .app's Contents/MacOS/wine is an

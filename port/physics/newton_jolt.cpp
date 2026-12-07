@@ -18,6 +18,7 @@
 //  * a step is dt clamped to [1/1000, 1/60]; damping is per step (v *= 1 - c/50), linear default 0.1045 (traced).
 //  * GetSleepingState is 1 while awake (traced); Set* calls do not wake a sleeping body (traced).
 //  * the world size box deactivates bodies that leave it.
+#include <cstdio>
 #include <Jolt/Jolt.h>
 #include <Jolt/RegisterTypes.h>
 #include <Jolt/Core/Factory.h>
@@ -74,6 +75,7 @@ public:
 };
 
 std::once_flag g_initOnce;
+bool g_bigTemp = false;   // mbp_newton_set_capacity raised the limits: tempAlloc uses malloc
 JobSystemThreadPool* g_jobs = nullptr;   // never freed: a static destructor joining threads at exit can hang
 
 void initJolt()
@@ -90,8 +92,13 @@ void initJolt()
 
 TempAllocator& tempAlloc()
 {
-    thread_local std::unique_ptr<TempAllocatorImpl> t(new TempAllocatorImpl(4 * 1024 * 1024));
-    return *t;
+    // a fixed 4 MB block covers a world of the game's (one ragdoll); once mbp_newton_set_capacity raised the limits
+    // (tests), Jolt's malloc-backed allocator, which cannot run out (the fixed one aborts when it does)
+    thread_local std::unique_ptr<TempAllocatorImpl> fixed(new TempAllocatorImpl(4 * 1024 * 1024));
+    thread_local std::unique_ptr<TempAllocatorMalloc> grown(new TempAllocatorMalloc);
+    if (g_bigTemp)
+        return *grown;
+    return *fixed;
 }
 
 // ---- Newton row-major matrix <-> Jolt ---------------------------------------------------------------------------
@@ -177,8 +184,13 @@ struct NewtonWorld {
     bool hasBounds = false;
     Vec3 bmin = Vec3::sZero(), bmax = Vec3::sZero();
     uint32 groupCounter = 0;
+    unsigned updateErrors = 0;                 // EPhysicsUpdateError bits seen by any NewtonUpdate (caches / contacts full)
     BodyInterface& bi() { return sys.GetBodyInterface(); }
 };
+
+// capacity of the next NewtonCreate's Jolt system (the game's worlds hold one ragdoll: <= 32 bones, a tree body and a
+// few capsules); mbp_newton_set_capacity lets a test raise it
+static unsigned g_capBodies = 512, g_capPairs = 1024, g_capContacts = 2048;
 
 namespace {
 
@@ -266,7 +278,7 @@ NewtonWorld* NewtonCreate(void*, void*)
 {
     initJolt();
     auto* w = new NewtonWorld;
-    w->sys.Init(512, 0, 1024, 2048, w->bpLayers, w->objVsBp, w->pairFilter);
+    w->sys.Init(g_capBodies, 0, g_capPairs, g_capContacts, w->bpLayers, w->objVsBp, w->pairFilter);
     w->sys.SetGravity(Vec3::sZero());
     PhysicsSettings ps = w->sys.GetPhysicsSettings();
     ps.mPointVelocitySleepThreshold = 0.1f;
@@ -276,6 +288,14 @@ NewtonWorld* NewtonCreate(void*, void*)
     w->sys.SetPhysicsSettings(ps);
     return w;
 }
+
+// port extensions (not Newton API): capacity for later NewtonCreate calls, and the overflow bits a world has seen
+void mbp_newton_set_capacity(unsigned maxBodies, unsigned maxBodyPairs, unsigned maxContacts)
+{
+    g_capBodies = maxBodies; g_capPairs = maxBodyPairs; g_capContacts = maxContacts;
+    g_bigTemp = maxBodies > 512 || maxBodyPairs > 1024 || maxContacts > 2048;
+}
+unsigned mbp_newton_update_errors(const NewtonWorld* w) { return w ? w->updateErrors : 0; }
 
 void NewtonDestroy(const NewtonWorld* cw)
 {
@@ -328,7 +348,34 @@ void NewtonUpdate(const NewtonWorld* cw, float timestep)
             if (bone->body && bi.IsActive(bone->body->id))
                 rd->cb(bone->body);
     }
-    w->sys.Update(h, 1, &tempAlloc(), g_jobs);
+    // collision substeps: Jolt sweeps a fast (LinearCast) body against the others where they stand, so two bodies
+    // closing fast can step past each other inside one update (physics_stress: capsules meeting head-on at 30 m/s
+    // each passed through at 10 and 1 fps, whose updates are the full 1/60 s). Split the update so two bodies at the
+    // fastest speed close at most 0.1 m per substep (the game's capsule radii are 0.05-0.15 m); at most 8. Only when
+    // the world holds two independent moving objects (a ragdoll's bones never collide with each other): a lone
+    // ragdoll keeps one step per update, as 1.53 integrated it (traced)
+    float vmax = 0.0f;
+    int movers = 0;
+    for (auto& rd : w->ragdolls)
+        for (auto& bone : rd->bones)
+            if (bone->body && bi.IsActive(bone->body->id)) { movers++; break; }
+    for (NewtonBody* b : w->bodies)
+        if (!b->tree && b->mass > 0.0f && bi.IsActive(b->id)) {
+            if (!b->bone) movers++;
+            vmax = std::max(vmax, bi.GetLinearVelocity(b->id).Length());
+        }
+    int steps = movers < 2 ? 1 : std::min(8, std::max(1, (int)std::ceil(2.0f * vmax * h / 0.1f)));
+    EPhysicsUpdateError err = w->sys.Update(h, steps, &tempAlloc(), g_jobs);
+    if (err != EPhysicsUpdateError::None) {
+        // Jolt dropped body pairs / contacts this step (its caches are sized at NewtonCreate): bodies may sink into
+        // each other. Say so once per process; mbp_newton_update_errors reports it per world
+        static bool said = false;
+        if (!said) {
+            said = true;
+            fprintf(stderr, "newton_jolt: NewtonUpdate overflowed a Jolt cache (error bits %x): raise the capacity\n", (unsigned)err);
+        }
+        w->updateErrors |= (unsigned)err;
+    }
     if (w->hasBounds) {
         for (NewtonBody* b : w->bodies) {
             if (b->tree || !bi.IsActive(b->id))
