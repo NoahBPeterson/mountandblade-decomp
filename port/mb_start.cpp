@@ -640,7 +640,7 @@ extern "C" void mbp_frame_hook()     // C linkage: port/audio/fmod_sdl.cpp's wea
     g_menu_frames++;
     if (scr == 7 && g_game && g_frames_on_screen % 120 == 0) {
         Party* mp = g_game->parties.get(g_game->main_party);
-        state("map_frame %d action %d target %d at %.5f %.5f dest %.5f %.5f order %.5f %.5f speed_flag %d step %.4f", g_frames_on_screen, (int)mp->action, (int)mp->target, (double)mp->pos.x, (double)mp->pos.y, (double)mp->dest.x, (double)mp->dest.y, (double)mp->order_pos.x, (double)mp->order_pos.y, (int)g_game->f13aa4, (double)g_game->f14058);
+        state("map_frame %d action %d target %d at %.5f %.5f dest %.5f %.5f order %.5f %.5f speed_flag %d step %.4f", g_frames_on_screen, (int)mp->action, (int)mp->target, (double)mp->pos.x, (double)mp->pos.y, (double)mp->dest.x, (double)mp->dest.y, (double)mp->order_pos.x, (double)mp->order_pos.y, (int)g_game->map_time_mode, (double)g_game->map_time_step);
     }
     if (g_bearing && scr == 14 && g_mission && g_mission->player_id >= 0 && g_mission_frames % 15 == 0) {
         Agent& me = g_mission->agents[g_mission->player_id];
@@ -649,7 +649,7 @@ extern "C" void mbp_frame_hook()     // C linkage: port/audio/fmod_sdl.cpp's wea
         unsigned end = g_mission->agents.count;
         for (unsigned i = g_mission->agents.first_used(); i < end; g_mission->agents.next_used(&i)) {
             Agent& o = g_mission->agents[i];
-            if ((int)i == g_mission->player_id || o.team == me.team || o.state != 1 || o.f5830 != 2 || o.kind != 0)   // kind 0: a person (the horses are agents of their own, the player's at the player's position)
+            if ((int)i == g_mission->player_id || o.team == me.team || o.state != 1 || o.body_state != 2 || o.kind != 0)   // kind 0: a person (the horses are agents of their own, the player's at the player's position)
                 continue;
             enemies++;
             float dx = o.pos.x - me.pos.x, dy = o.pos.y - me.pos.y, d = dx * dx + dy * dy;
