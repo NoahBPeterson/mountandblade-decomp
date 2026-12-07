@@ -1084,6 +1084,9 @@ HRESULT build_shader()
         g_shadow_map.pick_size();
         g_effect->SetFloat("fShadowMapNextPixel", 1.0f / (float)g_shadow_map.w);
         g_effect->SetFloat("fShadowMapSize", (float)g_shadow_map.w);
+#if !(defined(_MSC_VER) && !defined(__clang__))
+        g_app_obj.apply_shadow_filter();
+#endif
         float inv = 1.0f / g_options.scale_x;
         D3DXVECTOR4 gv, iv;
         gv.x = g_options.scale_x; gv.y = g_options.scale_x; gv.z = g_options.scale_x; gv.w = g_options.scale_x;

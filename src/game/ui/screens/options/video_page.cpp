@@ -78,6 +78,8 @@ static inline void set_quality(int v, int which)
 extern MissionUi* g_video_aa;                           // winmain_and_menu_screens.cpp (port only)
 extern MissionUi* g_video_fps;
 extern MissionUi* g_video_cap;
+extern MissionUi* g_video_shf;
+extern int g_shadow_filter;
 #endif
 
 // ---- the page ----------------------------------------------------------------------------------------
@@ -256,6 +258,12 @@ void Recf0::frame_update(float)
         tstring t(buf);
         g_video_cap->set_text(t);
         g_app_obj.apply_frame_cap();
+    }
+    if (g_video_shf && g_video_shf->clear_mask(0x10000)) {     // the sun-shadow edge filter: Original <-> Smooth
+        g_shadow_filter = !g_shadow_filter;
+        tstring t(g_shadow_filter ? "Smooth" : "Original");
+        g_video_shf->set_text(t);
+        g_app_obj.apply_shadow_filter();
     }
 #endif
 

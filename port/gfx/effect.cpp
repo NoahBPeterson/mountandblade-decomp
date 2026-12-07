@@ -1540,6 +1540,52 @@ HRESULT Effect::End()
 
 using namespace mbg;
 
+
+// Port enhancement, off unless the game sets mbp_shadow_soft (the in-game Video page's Shadow filter): the original
+// GetSunAmount is one bilinear 2x2 depth compare on the R32F sun shadow map, whose texels show as stair steps on the
+// ground. Rename it and wrap it: with mbp_shadow_soft on, average a 3x3 grid of those bilinear compares (a smooth
+// ~3-texel penumbra, 16 texel reads); off (or the NVIDIA hardware-shadow path), the original alone.
+static void inject_soft_shadows(std::string& text)
+{
+    const std::string head = "float GetSunAmount(uniform const int PcfMode, float4 ShadowTexCoord, float2 TexelPos)";
+    size_t at = text.find(head);
+    if (at == std::string::npos) return;
+    size_t open = text.find('{', at);
+    if (open == std::string::npos) return;
+    int depth = 0;
+    size_t end = open;
+    for (; end < text.size(); end++) {
+        if (text[end] == '{') depth++;
+        else if (text[end] == '}' && --depth == 0) break;
+    }
+    if (end >= text.size()) return;
+    const std::string wrap = R"(
+
+float mbp_shadow_soft = 0.0f;
+float GetSunAmount(uniform const int PcfMode, float4 ShadowTexCoord, float2 TexelPos)
+{
+	if (PcfMode == PCF_NVIDIA || mbp_shadow_soft < 0.5f)
+		return GetSunAmount_mbp_original(PcfMode, ShadowTexCoord, TexelPos);
+	// a 3x3 grid of the original's bilinear 2x2 compares, offsets -1..1 texels: together they weigh the 4x4 texels
+	// -1..2 by (1-f, 1, 1, f) per axis (f = frac(TexelPos)), so each texel is read and compared once (16 reads, not 36)
+	float2 f = frac(TexelPos);
+	float wx[4] = { 1.0f - f.x, 1.0f, 1.0f, f.x };
+	float wy[4] = { 1.0f - f.y, 1.0f, 1.0f, f.y };
+	float sum = 0.0f;
+	for (int y = 0; y < 4; y++)
+		for (int x = 0; x < 4; x++)
+		{
+			float2 uv = ShadowTexCoord.xy + float2(x - 1, y - 1) * fShadowMapNextPixel;
+			float lit = (tex2D(ShadowmapTextureSampler, uv).r < ShadowTexCoord.z) ? 0.0f : 1.0f;
+			sum += lit * wx[x] * wy[y];
+		}
+	return sum * (1.0f / 9.0f);
+}
+)";
+    text.insert(end + 1, wrap);
+    text.replace(at, head.size(), "float GetSunAmount_mbp_original(uniform const int PcfMode, float4 ShadowTexCoord, float2 TexelPos)");
+}
+
 extern "C" HRESULT WINAPI D3DXCreateEffectFromFileA(LPDIRECT3DDEVICE9 pDevice, LPCSTR file, CONST D3DXMACRO* defines, LPD3DXINCLUDE, DWORD,
                                                    LPD3DXEFFECTPOOL, LPD3DXEFFECT* ppEffect, LPD3DXBUFFER* ppErrors)
 {
@@ -1568,6 +1614,7 @@ extern "C" HRESULT WINAPI D3DXCreateEffectFromFileA(LPDIRECT3DDEVICE9 pDevice, L
         if (ppErrors) *ppErrors = make_buffer(m, sizeof m);
         return D3DERR_INVALIDCALL;
     }
+    inject_soft_shadows(text);
     std::string pre;
     for (const D3DXMACRO* d = defines; d && d->Name; d++) pre += std::string("#define ") + d->Name + " " + (d->Definition ? d->Definition : "1") + "\n";
     Effect* fx = new Effect();

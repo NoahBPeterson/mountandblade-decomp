@@ -1688,6 +1688,9 @@ MissionUi* g_video_aa = 0;
 MissionUi* g_video_fps = 0;
 MissionUi* g_video_cap = 0;
 static MissionUi* video_cap_label = 0;
+MissionUi* g_video_shf = 0;
+static MissionUi* video_shf_label = 0;
+extern int g_shadow_filter;
 static MissionUi* video_aa_label = 0;
 static MissionUi* video_fps_label = 0;
 #endif
@@ -1914,6 +1917,12 @@ void Recf0::init_screen()
             if (v <= 0 || v >= 1000) strcpy(buf, "Unlimited"); else sprintf(buf, "%d", v);
             tstring t(buf);
             g_video_cap = new_medium_button_i((MissionUi*)window, t, 0.84f, 0.185f, 0.035f);
+        }
+        { tstring t("Shadow filter:"); video_shf_label = make_hint(window, t, 0.67f, 0.14f, 0.17f, 0.035f); }
+        LABEL_STYLE(video_shf_label, 4)
+        {
+            tstring t(g_shadow_filter ? "Smooth" : "Original");
+            g_video_shf = new_medium_button_i((MissionUi*)window, t, 0.84f, 0.145f, 0.035f);
         }
     }
 #endif

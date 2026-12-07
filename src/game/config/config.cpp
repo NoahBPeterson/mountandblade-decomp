@@ -263,9 +263,15 @@ void GameApp::update_view_rect()
 }
 
 #if !(defined(_MSC_VER) && !defined(__clang__))
-// port only: the in-game Video page's anti-aliasing drop-down. Store the sample count for both window modes and reset the
-// device (CD3DApplication::Reset3DEnvironment rebuilds the present parameters from m_d3dSettings, the native device
-// recreates its swap targets with that many samples, RestoreDeviceObjects brings the game's resources back).
+extern ID3DXEffect* g_effect;   // 0x5e293c (renderer.h)
+int g_shadow_filter = 1;     // port: sun-shadow edge filter, 0 = the original 4-tap, 1 = smooth (3x3 bilinear taps)
+
+void GameApp::apply_shadow_filter()
+{
+    if (g_effect)
+        g_effect->SetFloat("mbp_shadow_soft", g_shadow_filter ? 1.0f : 0.0f);
+}
+
 void GameApp::apply_frame_cap()
 {
     // 1000 or more means no cap (the in-game Video page's "Unlimited"); never 1 / 0
@@ -273,6 +279,9 @@ void GameApp::apply_frame_cap()
     m_fMinFrameTime = (v <= 0 || v >= 1000) ? 0.0f : 1.0f / (float)v;
 }
 
+// port only: the in-game Video page's anti-aliasing drop-down. Store the sample count for both window modes and reset the
+// device (CD3DApplication::Reset3DEnvironment rebuilds the present parameters from m_d3dSettings, the native device
+// recreates its swap targets with that many samples, RestoreDeviceObjects brings the game's resources back).
 void GameApp::apply_antialiasing()
 {
     int s = g_cfg.antialiasing;
@@ -728,6 +737,9 @@ void Config::set(tstring& key, tstring& value)
     if (key.equals("antialiasing")) { antialiasing = value_as_int(value); return; }
     if (key.equals("sample_quality")) { sample_quality = value_as_int(value); return; }
     if (key.equals("force_vsync")) { force_vsync = value_as_int(value); return; }
+#if !(defined(_MSC_VER) && !defined(__clang__))
+    if (key.equals("shadow_filter")) { g_shadow_filter = value_as_int(value); return; }   // port: 0 original, 1 smooth
+#endif
     if (key.equals("shadowmap_quality")) {
         int q = value_as_int(value);
         shadowmap_quality = q;

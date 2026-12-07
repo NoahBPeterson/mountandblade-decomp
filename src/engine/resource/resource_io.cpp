@@ -291,6 +291,10 @@ void Config::save(FILE* f)
     // port: save the quality the Video page asked for. The applied shadowmap_quality only catches up when the next scene
     // renders (PolyMesh's shadow setup), so Done in the menus wrote the old one back and Ultra High never stuck.
     WRITE_OPT(f, "shadowmap_quality", shadow_quality_req);
+    {
+        extern int g_shadow_filter;
+        WRITE_OPT(f, "shadow_filter", g_shadow_filter);
+    }
 #else
     WRITE_OPT(f, "shadowmap_quality", shadowmap_quality);
 #endif
