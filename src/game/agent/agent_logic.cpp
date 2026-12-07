@@ -11748,8 +11748,25 @@ void Agent::update(float dt)
         process_blow(dt0);
         update_controls(dt0);
         update_attack(dt0);
-        if (horse == -1)
+        if (horse == -1) {
+#if !(defined(_MSC_VER) && !defined(__clang__))
+            // port: move_step tests the capsule only where the frame's move ends, so a fast agent at a low frame rate
+            // (a galloping horse at 10 fps moves ~0.75 m, more than a body's width) can land on the far side of whoever
+            // it meets. A move longer than 0.2 m is split into substeps, as if the frame rate were higher; slow agents
+            // and agents on a moving floor (move_step carries them by the floor's whole-frame displacement) keep one step.
+            float sp = (float)sqrt(vel_xy.x * vel_xy.x + vel_xy.y * vel_xy.y) +
+                       (float)sqrt(v56a4.x * v56a4.x + v56a4.y * v56a4.y + v56a4.z * v56a4.z);
+            int n = (int)(sp * dt0 / 0.2f) + 1;
+            if (n > 8)
+                n = 8;
+            if (floor_face != 0 && floor_face->mc >= 0)
+                n = 1;
+            for (int s = 0; s < n; s++)
+                move_step(dt0 / (float)n);
+#else
             move_step(dt0);
+#endif
+        }
     }
     update_pitch(dt0);
     int j = 0;
