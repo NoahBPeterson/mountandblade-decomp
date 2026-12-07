@@ -1475,6 +1475,14 @@ int dev_buffer::upload(void* scratch, int tag)
                         n = 0;
                     }
                     char* dst = (char*)scratch + elem_size * n;
+#if !(defined(_MSC_VER) && !defined(__clang__))
+                    // port: one mesh bigger than the staging area (the merged far-LOD costumes of a 2000-troop battle: 119444
+                    // vertices, 4.3 MB) overran it into frame, cur_mat and sh0..sh3. It goes straight into the locked buffer,
+                    // which the capacity check above sized for every mesh.
+                    const bool mbp_direct = (long long)((rgl::mesh*)*it)->count(type) * elem_size >= 0x418000;
+                    if (mbp_direct)
+                        dst = locked + written;
+#endif
                     if (type == 1)
                         ((rgl::mesh*)*it)->fill_indices((unsigned short*)dst);
                     else
@@ -1486,6 +1494,12 @@ int dev_buffer::upload(void* scratch, int tag)
                     int k = type;
                     rgl::mesh* tm = (rgl::mesh*)*it;
                     n += tm->count(k);
+#if !(defined(_MSC_VER) && !defined(__clang__))
+                    if (mbp_direct) {               // written in place: nothing staged (n was 0 after the flush above)
+                        written += elem_size * tm->count(k);
+                        n = 0;
+                    }
+#endif
                     base += tm->count(k);
                 }
             }
@@ -1523,6 +1537,14 @@ int dev_buffer::upload(void* scratch, int tag)
                 n = 0;
             }
             char* dst = (char*)scratch + elem_size * n;
+#if !(defined(_MSC_VER) && !defined(__clang__))
+            // port: one mesh bigger than the staging area (the merged far-LOD costumes of a 2000-troop battle: 119444
+            // vertices, 4.3 MB) overran it into frame, cur_mat and sh0..sh3. It goes straight into the locked buffer,
+            // which the capacity check above sized for every mesh.
+            const bool mbp_direct = (long long)((rgl::mesh*)*it)->count(type) * elem_size >= 0x418000;
+            if (mbp_direct)
+                dst = locked + written;
+#endif
             if (type == 1)
                 ((rgl::mesh*)*it)->fill_indices((unsigned short*)dst);
             else
@@ -1535,6 +1557,12 @@ int dev_buffer::upload(void* scratch, int tag)
             int k = type;
             base += tm->count(k);
             n += tm->count(k);
+#if !(defined(_MSC_VER) && !defined(__clang__))
+            if (mbp_direct) {               // written in place: nothing staged (n was 0 after the flush above)
+                written += elem_size * tm->count(k);
+                n = 0;
+            }
+#endif
         }
         memcpy(locked + written, scratch, elem_size * n);
         if (type == 1) {
@@ -1576,6 +1604,14 @@ int dev_buffer::upload(void* scratch, int tag)
             n = 0;
         }
         char* dst = (char*)scratch + elem_size * n;
+#if !(defined(_MSC_VER) && !defined(__clang__))
+        // port: one mesh bigger than the staging area (the merged far-LOD costumes of a 2000-troop battle: 119444
+        // vertices, 4.3 MB) overran it into frame, cur_mat and sh0..sh3. It goes straight into the locked buffer,
+        // which the capacity check above sized for every mesh.
+        const bool mbp_direct = (long long)((rgl::mesh*)*it)->count(type) * elem_size >= 0x418000;
+        if (mbp_direct)
+            dst = locked + written;
+#endif
         if (type == 1)
             ((rgl::mesh*)*it)->fill_indices((unsigned short*)dst);
         else
@@ -1586,6 +1622,12 @@ int dev_buffer::upload(void* scratch, int tag)
         rgl::mesh* tm = (rgl::mesh*)*it;
         base += tm->count(k);
         n += tm->count(k);
+#if !(defined(_MSC_VER) && !defined(__clang__))
+        if (mbp_direct) {               // written in place: nothing staged (n was 0 after the flush above)
+            written += elem_size * tm->count(k);
+            n = 0;
+        }
+#endif
     }
     memcpy(locked + written, scratch, elem_size * n);
     if (type == 1) {
