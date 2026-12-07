@@ -1,5 +1,7 @@
 # 029: Map time runs on by itself right after loading a save
 
+Status (2026-12-06): closed, does not reproduce (maintainer).
+
 Reported by the maintainer (2026-12-06): loading `sg03` ("nmnknkn") in the native build, the map clock ran with no input
 and the party was taken prisoner before they could act ("I keep getting taken prisoner instead of loading into the exact save").
 

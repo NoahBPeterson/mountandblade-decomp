@@ -1,5 +1,7 @@
 # 005 Removing the MSVC-only constructs that block a clang build
 
+Status (2026-12-06): done for the portable build (clang compiles every TU on 5 targets through the prelude and shims); the constructs stay in src/ under the cl build where they are needed for byte-exactness.
+
 Area: port | Effort: M | Impact: high | Depends on: 004
 
 ## Summary

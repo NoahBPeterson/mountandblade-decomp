@@ -36,8 +36,8 @@ Effort: S < 1 wk, M 1-6 wk, L 6-12 wk, XL > 12 wk (estimates, one engineer with 
 | [028](028-frame-limiter-hang.md) | File > Go/stop or Single step hangs forever in the frame limiter (stopped timer); limiter busy-waits a core; sleep instead | play patch / port | S | med | - |
 | [029](029-rest-timer-after-load.md) | Map time resumes right after loading (rest timer from the save?), party captured before the player can act; check vanilla first | port / game | S | med | - |
 
-Status (2026-12-06): done 020, 023, 024, 025, 027, 028 (see each ticket's status line). Open for play: 029 (map time
-after a load), 026 (controller). Open engine / modding work: 001, 003, 005, 006, 008-017, 019, 021, 022.
+Status (2026-12-06): done 003, 005, 011, 020, 023, 024, 025, 027, 028; 029 closed (does not reproduce). Open for play: 026 (controller).
+Engine / modding: 012-017, 019, 021, 022 open; 006-010 to audit (the native build has them working in some form).
 
 Order of attack: 003 (in flight) and 004/002/005 -> 007 -> 009+008 with 010 and 011 stubbed first -> 006 in parallel per header -> 012/013 -> 014/015/016 -> 017 continuously.
 

@@ -1,5 +1,7 @@
 # 003 Make `src/` self-contained: data, literals, vtables, traps (the gate for every other build)
 
+Status (2026-12-06): done for the portable build: the native build links from src/ alone with 0 trapped names on 5 targets (macOS arm64/x86_64, Linux arm64/x86_64, Windows x86_64); port/link holds only duplicate / alias bookkeeping. The 32-bit relink still uses its glue.
+
 Area: port-gate | Effort: XL | Impact: very high | Depends on: none (already in flight; memory "standalone-independence")
 
 ## Summary

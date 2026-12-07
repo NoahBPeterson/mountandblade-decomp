@@ -1,5 +1,7 @@
 # 011 Physics: replace Newton 1.x behind a `phys::` interface
 
+Status (2026-12-06): done. port/physics/newton_jolt.cpp implements the 41 Newton 1.x entry points src/ uses over Jolt, traced against Newton 1.53 (tests/ragdoll_drop.cpp, trace replay).
+
 Area: physics | Effort: L-XL | Impact: very high, highest gameplay risk | Depends on: 004, 006 (soft)
 
 ## Summary
