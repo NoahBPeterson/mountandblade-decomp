@@ -24,12 +24,12 @@ struct NavCell {                // 0x88 bytes (0x479980, 0x472650: the cell's gr
     int zone_pair[2];           // +0x4c a blocked cell's two neighbouring zones (-1: none) 0x51d7c0, 0x48efa0
     rgl::vector4 trans;         // +0x54 plane (normal, distance)
     float scale;                // +0x64
-    int f68;                    // +0x68
+    int face_flags;                    // +0x68
     int gen;                    // +0x6c search generation of the world-map path finder (compared with NavData::m64; 0x4b6b40)
     int parent;                 // +0x70 the record the search came from (0x4b6b40)
     rgl::vector4 pos;           // +0x74 x, y, z of the record and (w) its keep distance (0x4b6b40 copies them together)
     face* obj;                  // +0x84
-    NavCell() { kind = 0; gen = 0; parent = 0; f68 = 0; obj = 0; scale = 1.0f; zone = -1; zone_pair[0] = -1; zone_pair[1] = -1; }   // 0x4246f0
+    NavCell() { kind = 0; gen = 0; parent = 0; face_flags = 0; obj = 0; scale = 1.0f; zone = -1; zone_pair[0] = -1; zone_pair[1] = -1; }   // 0x4246f0
     // ---- the world map's path finder reads the corner / side block field by field (game/mission) ----
     int* verts() { return vidx; }
     int* edge_ids() { return edges; }
@@ -64,7 +64,7 @@ struct NavData {                // 0x68 bytes
     std::vector<NavEdge> edges;      // +0x20
     OpenQ open;                 // +0x30 the path search's open list (find_path 0x4b6b40; the comparator is at +0x40)
     rgl::vector4 e44;           // +0x44
-    rgl::vector4 f54;           // +0x54
+    rgl::vector4 bounds_max;           // +0x54
     int m64;                    // +0x64
     NavData();                  // 0x478150 (game/terrain/poly_mesh.cpp)
     int add(int n, const rgl::vector4* pts);    // 0x424220 (engine/physics/world_grid.cpp: one polygon -> n vertices + a cell; returns the cell index)

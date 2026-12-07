@@ -63,7 +63,7 @@ GameData* g_game;                                           // 0x5e2930 the game
 // @ 0x50cc60 MissionUi::flag1
 unsigned MissionUi::flag1() const
 {
-    return f104 & 1;
+    return state_flags & 1;
 }
 
 // the text box (vtable 0x597050, size 0x188): game/ui/widgets/container.h's container with nothing added. Its slot 0 is the container's
@@ -125,7 +125,7 @@ static inline const char* name_of_2(int id)
 {
     FactionRec* rec = &g_game->factions[id];
     const tstring* t = &rec->name;
-    if (rec->f10 == 0) {
+    if (rec->name_overridden == 0) {
         const tstring* q = g_strtable.find(&rec->key);
         if (q != 0)
             t = q;

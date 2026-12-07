@@ -66,8 +66,8 @@ int widget_mgr::create_slider_overlay(int vmin, int vmax)
     w->update_bounds();
     w->set_xy(V2(0.25f, w->rect_max.y));                         // 0x495a65 (+0xf4)
     float fmin = (float)vmin;
-    w->f16c = fmin;
-    w->f170 = (float)vmax;
+    w->range_min = fmin;
+    w->range_max = (float)vmax;
     w->set168(fmin);                                            // 0x495a99: the float's bits are pushed
     scene->add_child(w);
     widgets.push_back(w);
@@ -535,7 +535,7 @@ void UiC::animate(int)
         float inv = 1.0f / dur(4);
         float rest = dur(4) - t4;
         V2 z = mh_fade_mix(t4, anim_size_to, rest, anim_size_from) * inv;
-        f194 = -23234124.0f;                     // 0xcbb14326: never a real frame, so refresh rebuilds
+        built_value = -23234124.0f;                     // 0xcbb14326: never a real frame, so refresh rebuilds
         rgl::vector4 c(z.x * 0.38940808f, z.y, 1.0f);
         v198 = c;
         ((rgl::mesh*)tracks[0])->set_color(rgl::vector4(z.x / cur_size.x, z.y / cur_size.y, 1.0f));
@@ -548,7 +548,7 @@ void UiC::animate(int)
         rgl::vector4 c(anim_size_to.x * 0.38940808f, anim_size_to.y, 1.0f);
         v198 = c;
         c4 = 0;
-        f194 = -23234124.0f;
+        built_value = -23234124.0f;
         ((rgl::mesh*)tracks[0])->set_color(rgl::vector4(anim_size_to.x / cur_size.x, anim_size_to.y / cur_size.y, 1.0f));
         ((rgl::mesh*)tracks[2])->set_color(rgl::vector4(anim_size_to.x / cur_size.x, anim_size_to.y / cur_size.y, 1.0f));
         update_bounds();
@@ -562,14 +562,14 @@ void UiC::animate(int)
         float v = (ab().a * (dur(1) - t1) + aa().a * t1) * (1.0f / dur(1));
         col = round_float(&v) << 24;
         mask = col;
-        f194 = -23234124.0f;
+        built_value = -23234124.0f;
         tracks[0]->color = (tracks[0]->color & 0xffffff) | mask;
         tracks[2]->color = (tracks[2]->color & 0xffffff) | mask;
         col |= color14c & 0xffffff;
         set_color(col);
     } else if (c1) {
         mask = aa().dword;
-        f194 = -23234124.0f;
+        built_value = -23234124.0f;
         c1 = 0;
         tracks[0]->color = (tracks[0]->color & 0xffffff) | mask;
         tracks[2]->color = (tracks[2]->color & 0xffffff) | mask;
@@ -717,21 +717,21 @@ void UiE::animate(int)
 void UiC::update_children()
 {
     if (tracks[1]) {
-        if (f194 == v168)
+        if (built_value == v168)
             return;
     }
     delete tracks[1];
     if (src) {
         rgl::mesh* m = ((rgl::mesh*)(src))->clone();
-        float f = (1.0f / rect_max.x) * f17c;
+        float f = (1.0f / rect_max.x) * handle_size;
         vector4 col = v198;
-        col[f178] = ((1.0f - 2.0f * f) * ((v168 - f16c) / (f170 - f16c)) + f) * col[f178];
+        col[axis] = ((1.0f - 2.0f * f) * ((v168 - range_min) / (range_max - range_min)) + f) * col[axis];
         tracks[1] = m;
         m->set_color(col);
         tracks[1]->color = (tracks[1]->color & 0xffffff) | mask;
-        f17c = v198.x * 0.020544001f;            // 0x59272c (0.020544f rounds one ulp short)
+        handle_size = v198.x * 0.020544001f;            // 0x59272c (0.020544f rounds one ulp short)
     }
-    f194 = v168;
+    built_value = v168;
 }
 
 // @ 0x498390
@@ -739,9 +739,9 @@ void UiD::update_children(float arg)
 {
     if (tracks[2]) {
         vector4 v(1.0f, 1.0f, 1.0f);
-        v[f178] = rect_max[f178] / f17c * arg;
+        v[axis] = rect_max[axis] / handle_size * arg;
         ((rgl::mesh*)tracks[2])->set_color(v);
-        f17c = arg * rect_max[f178];
+        handle_size = arg * rect_max[axis];
     }
 }
 
@@ -762,7 +762,7 @@ void Camera::scroll_refresh(const vec2& size)
     scale.y = size.y * 1.5576323f;
     scale.z = 1.0f;
     follow[1]->set_xy(V2(0.01f, size.y));       // an 8-byte temporary, as in the animate family
-    follow[1]->f17c = (float)(size.y * 1.5576323f) * 0.31f;    // two fmuls (0x4984ac, 0x4984ba): the cast stops cl folding the constants
+    follow[1]->handle_size = (float)(size.y * 1.5576323f) * 0.31f;    // two fmuls (0x4984ac, 0x4984ba): the cast stops cl folding the constants
 
     if (follow[1]->tracks[0]) {
         delete follow[1]->tracks[0];

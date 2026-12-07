@@ -354,7 +354,7 @@ void PlacedObj::reset()
     ent2 = 0;
     rgl::mat4 ident;
     md8 = *(rgl::mat4*)identity_pos((pos*)&ident);      // 0x40cd00 (global pos* identity_pos(pos*), declared above)
-    f16c = 1.0f;
+    tween_duration = 1.0f;
     scale = vector4(1.0f, 1.0f, 1.0f);
 }
 // @ 0x4353a0
@@ -597,7 +597,7 @@ void Agent::camera_params(capsule* p)
         p->l1.z = 2.1f;
         p->radius = 0.01f;
     }
-    if (kind == 0 && f5830 != 2) {
+    if (kind == 0 && body_state != 2) {
         p->l0.z = 4.0f;
         p->l1.z = 4.1f;
         p->radius = 0.001f;

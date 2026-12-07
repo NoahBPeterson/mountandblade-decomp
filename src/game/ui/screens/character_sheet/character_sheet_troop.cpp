@@ -11,7 +11,7 @@ void CharSheet::apply_to_troop()
     { Troop* t = &g_game->chars[w14]; t->skill_points = f_508; }
     { Troop* t = &g_game->chars[w14]; t->attr_points = f_50c; }
     { Troop* t = &g_game->chars[w14]; t->prof_points = f_510; }
-    { Troop* t = &g_game->chars[w14]; t->fa0 = f_504; }
+    { Troop* t = &g_game->chars[w14]; t->hit_points_bits = f_504; }
     { Troop* t = &g_game->chars[w14]; t->attributes[0] = f_4d8; }
     { Troop* t = &g_game->chars[w14]; t->attributes[1] = f_4dc; }
     { Troop* t = &g_game->chars[w14]; t->attributes[2] = f_4e0; }

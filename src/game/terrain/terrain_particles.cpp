@@ -47,7 +47,7 @@ void Terrain::emit_particle(particle_list* l, int type, const rgl::matrix* frame
         e->anim = anim;
         e->cy = cy;
         e->cx = cx;
-        e->f0c = 0;
+        e->triangle = 0;
         ptype* t = &g_ptypes[type];
         anim += t->nframes * 30;
         e->anim = anim;
@@ -165,33 +165,33 @@ void Terrain::load_layer(TerrainDesc* desc, int idx)
 {
     if (desc != 0 && idx < desc->n) {
         if (desc->layers[idx].type == -0x1e71) {
-            // height offset layer: f88 is the offset, pz = h2 + offset
+            // height offset layer: elevation_offset is the offset, pz = h2 + offset
             if (desc->layers[idx].data == 0) {
                 for (int y = 0; y <= h; y++)
                     for (int x = 0; x <= w; x++) {
                         // the zero is stored through at() and read back through c: cl then keeps the reload
-                        // (mov [f88],0; fld [f88]; fadd [h2]) instead of folding 0.0f + h2
-                        at(x, y).f88 = 0.0f;
+                        // (mov [elevation_offset],0; fld [elevation_offset]; fadd [h2]) instead of folding 0.0f + h2
+                        at(x, y).elevation_offset = 0.0f;
                         terrain_cell* c = &at(x, y);
-                        c->pos.z = c->f88 + c->h2;
+                        c->pos.z = c->elevation_offset + c->h2;
                     }
             } else {
                 for (int y = 0; y <= h; y++)
                     for (int x = 0; x <= w; x++) {
                         terrain_cell* c = &at(x, y);
-                        c->f88 = desc->layers[idx].data[x * 420 + y];
-                        c->pos.z = c->f88 + c->h2;
+                        c->elevation_offset = desc->layers[idx].data[x * 420 + y];
+                        c->pos.z = c->elevation_offset + c->h2;
                     }
             }
         } else if (desc->layers[idx].type == -0x3115) {
             if (desc->layers[idx].data == 0) {
                 for (int y = 0; y <= h; y++)
                     for (int x = 0; x <= w; x++)
-                        at(x, y).f8c = -1;
+                        at(x, y).leveling_value = -1;
             } else {
                 for (int y = 0; y <= h; y++)
                     for (int x = 0; x <= w; x++)
-                        at(x, y).f8c = ((int*)desc->layers[idx].data)[x * 420 + y];
+                        at(x, y).leveling_value = ((int*)desc->layers[idx].data)[x * 420 + y];
             }
         } else {
             if (desc->layers[idx].data == 0) {
@@ -212,7 +212,7 @@ void Terrain::load_layer(TerrainDesc* desc, int idx)
                 l->type = t;
                 l->mat = tt->mat;
                 l->uv_scale = tt->uv_scale;
-                l->flags = tt->f1c;
+                l->flags = tt->flags;
                 l->path_bit = -1;
             } else {
                 l->type = t;
@@ -255,7 +255,7 @@ void Mission::copy_slot(int i)
 // @ 0x467740
 float Mission::speed_factor(float x)
 {
-    float base = g_options.f74 * 2.5f + 0.833333f;
+    float base = g_options.battle_size * 2.5f + 0.833333f;
     float t = (x + 15.0f) * 0.06666667f;
     return base * (t < 0.2f ? 0.2f : (t >= 2.5f ? 2.5f : t));
 }
@@ -276,8 +276,8 @@ void Mission::add_amount(int idx, unsigned flags)
         amount = g_game->scenes[scene_idx].visitor_counts[idx];
     } else {
         int v;
-        if ((rf & 1) || ((rf & 0x40) && f6214 == 1) || ((rf & 0x80) && f6214 == 0)
-            || (f6214 == 2 && (rf & 0x40) && f6218 == 0) || (f6214 == 2 && (rf & 0x80) && f6218 == 1))
+        if ((rf & 1) || ((rf & 0x40) && player_side == 1) || ((rf & 0x80) && player_side == 0)
+            || (player_side == 2 && (rf & 0x40) && chosen_side == 0) || (player_side == 2 && (rf & 0x80) && chosen_side == 1))
             v = -advantage;
         else
             v = advantage;
@@ -366,7 +366,7 @@ void PlacedObj::animate(float)
 {
     if (m168 >= 0) {
         __int64 dt = g_ticks[tween_clock.clock] - tween_clock.start;
-        float t = (dt * 1e-5f) / f16c;
+        float t = (dt * 1e-5f) / tween_duration;
         if (t > 1.0f) {
             frame = md8;
             m168 = -1;
@@ -394,14 +394,14 @@ void PlacedObj::animate(float)
 // @ 0x467fb0
 void Missile::init()
 {
-    f54 = 0.01f;
+    capsule_radius = 0.01f;
     int& n = state; n = 0;
     clk.restamp();
     spent = 0;
     mode = 0;
     hit = 1.0f;
     sound = -1;
-    f9c = 1;
+    fresh = 1;
     vector4 d(g_mission->view.o.x - pos.x, g_mission->view.o.y - pos.y, g_mission->view.o.z - pos.z);
     if (0.1f < d.x * vel.x + (d.z * vel.z + d.y * vel.y))
         mode = 1;

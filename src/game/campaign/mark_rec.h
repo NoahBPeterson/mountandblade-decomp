@@ -20,9 +20,9 @@ struct MarkRec {
     int f108, f10c;                             // +0x108 (evidence: no function of src/ names them: the timer starts at the next 8-byte boundary)
     clock2_timer timer;                         // +0x110 (replace_mark restarts it)
     float delay;                                // +0x120 (replace_mark: 0.1 s; start_setup clears it)
-    float f124;                                 // +0x124 (6.0 from the constructor)
+    float delay_limit;                                 // +0x124 (6.0 from the constructor)
     face* floor;                                // +0x128
-    int f12c;                                   // +0x12c (evidence: no function of src/ names it; the constructor 0x4c2d10 leaves it)
+    int unused_after_floor;                                   // +0x12c (evidence: no function of src/ names it; the constructor 0x4c2d10 leaves it)
     MarkRec();                                  // 0x4c2d10
 };
 MB_LAYOUT32_ASSERT(MarkRec_size_check, sizeof(MarkRec) == 0x130);

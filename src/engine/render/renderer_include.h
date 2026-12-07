@@ -37,9 +37,9 @@ struct renderer {
     unsigned tex_factor2;           // 0x598  cached material colour 2
     int stage_samp[3];              // 0x59c                                      0x461d90
     char pad5a8[0x5b4 - 0x5a8];     // 0x5a8 evidence: no instruction of the 38 functions that reference g_render (0xa17910), nor of the renderer's members, has a displacement in +0x5a8..0x5b3
-    int f5b4;                       // 0x5b4                                      0x4617b0
+    int technique_cache;                       // 0x5b4                                      0x4617b0
     union {
-        int f5b8;                   // 0x5b8                                      0x4617b0
+        int bone_cache_key;                   // 0x5b8                                      0x4617b0
         void* bone_origin_cache;    //                                            0x46e590
     };
     int cull_setting;               // 0x5bc (0x4617b0 sets 2)
@@ -55,7 +55,7 @@ struct renderer {
     float f5f8, f5fc;
     float time_var;                 // 0x600                                      0x46e590
     float spec[3];                  // 0x604  "vSpecularColor" cache              0x4617b0, 0x461eb0
-    int f610;
+    int spec_cache_flag;
     unsigned char use_hw_shadow;    // 0x614  hardware shadow maps in use (a D24S8 depth texture; check_shadow_formats 0x4bc350)  0x46e590
     unsigned char use_df24_shadow;  // 0x615  else a DF24 depth texture (check_shadow_formats 0x4bc350)
     IDirect3DDevice9* dev;          // 0x618

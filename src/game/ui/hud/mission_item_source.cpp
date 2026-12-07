@@ -21,7 +21,7 @@
 // @ 0x4d5940
 __declspec(noinline) void UiD::on_value_changed(float arg)
 {
-    set_value((f17c / rect_max[f178] * arg) * 0.0005f + value());
+    set_value((handle_size / rect_max[axis] * arg) * 0.0005f + value());
 }
 
 // the overlay at index i: the original reaches it through begin() + i, the iterator's operator+ left out of line in its key
@@ -99,8 +99,8 @@ void widget_mgr::pick(int* arg)
                 g_script.param2 = (__int64)item_at(this, i)->get15c();
             } else if (widgets[i]->kind() == 6) {     // (inline here in the original: begin + i*4 from the reload above)
                 g_script.str[0] = item_at(this, i)->name;
-            } else if (item_at(this, i)->kind() == 8 && ((UiA*)item_at(this, i))->f184 == 1) {
-                g_script.param2 = ((UiA*)item_at(this, i))->f180 != 0;
+            } else if (item_at(this, i)->kind() == 8 && ((UiA*)item_at(this, i))->toggle_flags == 1) {
+                g_script.param2 = ((UiA*)item_at(this, i))->pressed != 0;
             }
             play_family_sound(kind, -0x3e);
         } else if (item_at(this, i)->clear_mask(2)) {
@@ -131,7 +131,7 @@ void Rec44::frame_update(float)
 // @ 0x4d59f0
 void Rec38::frame_update(float)
 {
-    if (f34->clear_mask(0x10000))
+    if (done_button->clear_mask(0x10000))
         g_windows.set_state(7);
 }
 
@@ -140,13 +140,13 @@ void Rec454::frame_update(float)
 {
     if (g_gui.wheel) {
         UiD* u = list->follow[1];
-        float v = (u->v168 - u->f16c) / (u->f170 - u->f16c) * (u->rect_max[u->f178] - u->f17c);
-        u->set_value((float)g_gui.wheel / u->rect_max[u->f178] * u->f17c * 0.0005f + v);
+        float v = (u->v168 - u->range_min) / (u->range_max - u->range_min) * (u->rect_max[u->axis] - u->handle_size);
+        u->set_value((float)g_gui.wheel / u->rect_max[u->axis] * u->handle_size * 0.0005f + v);
         list->follow[1]->set_key_flags(0x10000);
     }
     for (int i = 0; i < count; i++) {
         if (rows[i]->clear_mask(0x10000)) {
-            f250 = i;
+            selected_row = i;
             fill();
         }
     }

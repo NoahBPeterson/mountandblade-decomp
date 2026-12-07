@@ -29,11 +29,11 @@ struct stream_base;
 struct SlotHeader {
     tstring title;                              // +0x00 the save's title
     tstring body;                               // +0x10 (the hero's name in the loading panel)
-    int f20;                                    // +0x20 (the sub-reader's record: first word + 4 pad)
+    int trailer_word;                                    // +0x20 (the sub-reader's record: first word + 4 pad)
     float time;                                 // +0x24 (game hours)
     int year;                                   // +0x28 the file version word
     int month;                                  // +0x2c (the magic "WRDR" word in a valid file)
-    int f30;                                    // +0x30
+    int module_version;                                    // +0x30
     bool read_slot(stream_base* r);             // 0x4e54e0 (ret 4; game/ui/screens/progress_bar_and_load_screens.cpp)
 };
 
@@ -46,11 +46,11 @@ struct C4c2fb0 : head_rec {
     MissionUi* text;           // +0x34 the random "ui_hint" text line (flag 0x100)
     MissionUi* logo;           // +0x38 the "warrider_logo" picture
     int counter;               // +0x3c current step (the slot-2 builder clears it)
-    int f40;                   // +0x40 (cleared by the slot-2 builder; sub's unused argument)
+    int sub_unused_arg;                   // +0x40 (cleared by the slot-2 builder; sub's unused argument)
     bin_reader* save;          // +0x44 the save game being read (mode 1)
     tstring path;              // +0x48 save file name
     SlotHeader header;         // +0x58
-    int f8c;                   // +0x8c the value handed to Game::init (step 1)
+    int save_slot;                   // +0x8c the value handed to Game::init (step 1)
     C4c2fb0();                 // 0x4c2fb0
     virtual void reset_screen();      // slot 1  0x4c6e00: g_gui.reset()
     virtual void init_screen();      // slot 2  0x4daa10 (winmain_and_menu_screens.cpp)
@@ -103,8 +103,8 @@ struct C4c3290 : head_rec {
     MissionUi* bar;            // +0x38 the progress bar; update sets its value
     int step;                  // +0x3c current step
     int total;                 // +0x40
-    int f44;                   // +0x44 (the slot-2 builder stores 10; advance 0x50f440 the module-info table pointer)
-    int f48;                   // +0x48
+    int module_table_total;                   // +0x44 (the slot-2 builder stores 10; advance 0x50f440 the module-info table pointer)
+    int module_entry_index;                   // +0x48
     char pad4c[4];             // +0x4c evidence: none of the screen's functions (ctor 0x4c3290, slots 1..3, advance 0x50f440) reaches +0x4c..0x4f
     tstring t50;               // +0x50
     tstring_pair t60;          // +0x60, +0x70
@@ -127,7 +127,7 @@ struct C4c3050 : head_rec {
     MissionUi* rows[6];        // +0x38 the buttons
     int sel;                   // +0x50 the pressed button (-1 = none; the constructor sets it)
     int count;                 // +0x54 number of buttons (the constructor clears it)
-    char f58;                  // +0x58 (g_gui.show_cursor at the end of slot 2)
+    char saved_show_cursor;                  // +0x58 (g_gui.show_cursor at the end of slot 2)
     tstring t5c;               // +0x5c
     tstring buttons[6];        // +0x6c the six button texts
     C4c3050();                 // 0x4c3050
@@ -166,8 +166,8 @@ struct Rec118 : head_rec { MB_ZERO_TAIL(Rec118)   // vtable 0x595804
 };
 struct Rec38 : head_rec { MB_ZERO_TAIL(Rec38)   // vtable 0x595828
     ContainerBase* win;       // +0x2c
-    MissionUi* f30;           // +0x30
-    MissionUi* f34;           // +0x34 the "leave" button (slot 3, mission_item_source.cpp 0x4d59f0)
+    MissionUi* unused_widget;           // +0x30
+    MissionUi* done_button;           // +0x34 the "leave" button (slot 3, mission_item_source.cpp 0x4d59f0)
     virtual void reset_screen();
     virtual void init_screen();
     virtual void frame_update(float);
@@ -187,7 +187,7 @@ struct Rec44 : head_rec { MB_ZERO_TAIL(Rec44)   // vtable 0x5957e0 (the mission 
 };
 struct Rec34 : head_rec { MB_ZERO_TAIL(Rec34)   // vtable 0x59584c (the debrief window: slot 2 winmain_and_menu_screens.cpp 0x4de5b0)
     ContainerBase* win;       // +0x2c
-    MissionUi* f30;           // +0x30
+    MissionUi* done_button;           // +0x30
     virtual void reset_screen();
     virtual void init_screen();
     virtual void frame_update(float);
@@ -205,7 +205,7 @@ struct Rec454 : head_rec { MB_ZERO_TAIL(Rec454)   // vtable 0x595894 (the quest 
     MissionUi* panel2;           // +0x48
     int indices[0x80];        // +0x4c
     int count;                // +0x24c
-    int f250;                 // +0x250 selected row
+    int selected_row;                 // +0x250 selected row
     UiA* rows[0x80];             // +0x254
     void __fastcall refresh();                // 0x4ee840 (game/ui/screens/quest_log.cpp)
     void fill();                              // 0x4d5ba0 (game/ui/screens/options/quest_page.cpp: the selected quest into panel1 / panel2)
@@ -301,22 +301,22 @@ struct Recf0 : head_rec { MB_ZERO_TAIL(Recf0) // vtable 0x5958dc
 };
 struct Rec1bc : head_rec { MB_ZERO_TAIL(Rec1bc)   // vtable 0x595900 (the key-binding page: slot 2 winmain_and_menu_screens.cpp 0x4e25a0)
     ContainerBase* quad;                        // +0x2c the options_window container
-    MissionUi* f30;                             // +0x30 ui_done button
-    MissionUi* f34;                             // +0x34 ui_undo_changes
-    MissionUi* f38;                             // +0x38 ui_set_default_keys
+    MissionUi* done_button;                             // +0x30 ui_done button
+    MissionUi* undo_button;                             // +0x34 ui_undo_changes
+    MissionUi* default_keys_button;                             // +0x38 ui_set_default_keys
     MissionUi* slots[0x25];                     // +0x3c .. +0xd0 the 37 key-row labels
     MissionUi* slot_buttons[0x25];              // +0xd0 .. +0x164 their buttons
-    MissionUi* f164;                            // +0x164 "press a key" label
-    MissionUi* f168;                            // +0x168 battle controls caption
-    MissionUi* f16c;                            // +0x16c map controls caption
+    MissionUi* press_key_label;                            // +0x164 "press a key" label
+    MissionUi* battle_controls_caption;                            // +0x168 battle controls caption
+    MissionUi* map_controls_caption;                            // +0x16c map controls caption
     MissionUi* captions[7];                     // +0x170 .. +0x18c the 7 key names
     MissionUi* key_values[7];                   // +0x18c .. +0x1a8 their bound keys
-    MissionUi* f1a8;                            // +0x1a8 general controls caption
-    MissionUi* f1ac;                            // +0x1ac ui_take_screenshot
-    MissionUi* f1b0;                            // +0x1b0 "Ctrl + Insert"
-    char f1b4;                                  // +0x1b4 modified
+    MissionUi* general_controls_caption;                            // +0x1a8 general controls caption
+    MissionUi* screenshot_label;                            // +0x1ac ui_take_screenshot
+    MissionUi* screenshot_key_label;                            // +0x1b0 "Ctrl + Insert"
+    char keys_modified;                                  // +0x1b4 modified
     char pad1b5[3];
-    int f1b8;                                   // +0x1b8 the row being assigned, -1 for none
+    int assigning_row;                                   // +0x1b8 the row being assigned, -1 for none
     virtual void reset_screen();
     virtual void init_screen();
     virtual void frame_update(float);
@@ -331,8 +331,8 @@ struct Rec48 : head_rec { MB_ZERO_TAIL(Rec48) // vtable 0x59596c
     MissionUi* export_btn;                      // +0x38 ui_export_character / the progress bar
     MissionUi* panel;                           // +0x3c the character list panel (0x597050)
     void export_path(char* out);                // 0x4d9260 (ret 4; game/ui/screens/options/options_panel.cpp: does not read this)
-    int f40;                                    // +0x40
-    int f44;                                    // +0x44
+    int export_confirm;                                    // +0x40
+    int import_confirm;                                    // +0x44
     virtual void reset_screen();
     virtual void init_screen();
     virtual void frame_update(float);

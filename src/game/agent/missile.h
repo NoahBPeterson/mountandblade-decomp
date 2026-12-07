@@ -19,11 +19,11 @@ struct Missile : IfaceB {                               // vtable 0x590b78 (slot
     rgl::vector4 start;                                 // +0x30 the position at the start of the frame (0x47d3e0)
     rgl::vector4 vel;                                   // +0x40 unit direction (its dot with the camera offset decides mode in init 0x467fb0)
     rgl::entity* ent;                                   // +0x50 the flying mesh (world::create_entity(9), spawn_missile 0x44be50; 0 once removed)
-    float f54;                                          // +0x54 (init: 0.01)
+    float capsule_radius;                                          // +0x54 (init: 0.01)
     unsigned shooter;                                   // +0x58 the agent that shot it
     float speed;                                        // +0x5c
-    float f60;                                          // +0x60
-    float f64;                                          // +0x64
+    float launch_speed;                                          // +0x60
+    float base_damage;                                          // +0x64
     int state;                                          // +0x68 0 flying, 1 stuck, 2 removed, 3 hit the ground (init: 0)
     char pad6c[4];
     clock2_timer clk;                                   // +0x70 (the constructor starts it on clock 2; init restamps it)
@@ -33,7 +33,7 @@ struct Missile : IfaceB {                               // vtable 0x590b78 (slot
     char pad91[0x94 - 0x91];
     float hit;                                          // +0x94 (init: 1.0; swing_trace's scale)
     float tumble;                                       // +0x98 (6.0 for itcf_throw_axe, 12.0 for itcf_throw_knife, else 0) (0x44e2b0)
-    char f9c;                                           // +0x9c (init: 1)
+    char fresh;                                           // +0x9c (init: 1)
     char pad9d[3];
     int mode;                                           // +0xa0 (init: 1 when the missile flies away from the camera)
     int sound;                                          // +0xa4 the flight sound channel (init: -1)

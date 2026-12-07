@@ -21,7 +21,7 @@
 // @ 0x48b550
 float UiB::value()
 {
-    return (rect_max[f178] - (f17c + f17c)) * ((v168 - f16c) / (f170 - f16c)) + f17c;
+    return (rect_max[axis] - (handle_size + handle_size)) * ((v168 - range_min) / (range_max - range_min)) + handle_size;
 }
 
 // @ 0x48b590

@@ -17,7 +17,7 @@ void MissionBlocker::pick_entity()
     int set_junk = 0;
     Mission* sc = g_mission;
     sc->sel_marker->visible = 0;
-    if (g_game->f1a20c) {
+    if (g_game->ui_hidden) {
         g_gui.set_overlay(0, true);   // 0x42cdb0
         vector2 pp(0.5f, 0.23f);
         g_gui.set_view((const float*)&pp);   // 0x4c5190
@@ -181,7 +181,7 @@ void MissionBlocker::pick_entity()
     if (s_info2.len) g_gui.draw_string(&s_info2, 0.027f, color_b, 1);
     memcpy(&sc->sel_marker->local, &sel->frame, sizeof(rgl::matrix));
     select_entity(sc->sel_mesh, sel, 0x80229933);   // 0x4ea0c0
-    if (!placement_adjusted && !g_game->f1a20c)
+    if (!placement_adjusted && !g_game->ui_hidden)
         sc->sel_marker->visible = 1;
     sel_mode = -1;
 }

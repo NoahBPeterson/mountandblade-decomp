@@ -10,7 +10,7 @@
 #include "game/config/core.h"
 #include "game/ui/window_mgr.h"      // g_windows slots (slot_as<T>(i))
 #include "game/editor/map_editor_update.h"
-#include "game/data/mission_item_recs.h"   // MissionBlocker (slot 14): pick_entity 0x4ed8d0, f2f9
+#include "game/data/mission_item_recs.h"   // MissionBlocker (slot 14): pick_entity 0x4ed8d0, selection_dirty
 // the shared class headers again, directly (the resolution tools read the address annotations of the headers a source includes itself)
 #include "game/editor/editor_selection_and_translation.h"
 #include "engine/scene/world.h"
@@ -88,7 +88,7 @@ void MissionBlocker::update_editor()
         if (g_keyboard.down[0x1d] == 0 && g_keyboard.down[0x9d] == 0) {
             g_game->editor.sel.resize(0, 0);
             g_game->editor.sel_index = -1;
-            f2f9 = 1;
+            selection_dirty = 1;
         } else if (sel_target >= 0) {
             if (sel_target == g_game->editor.sel_index) {
                 for (unsigned i = 0; i < g_game->editor.sel.size(); i++)
@@ -100,7 +100,7 @@ void MissionBlocker::update_editor()
                     g_game->editor.sel_index = g_game->editor.sel[g_game->editor.sel.size() - 1];
                 else
                     g_game->editor.sel_index = -1;
-                f2f9 = 1;                sel_target = g_game->editor.sel_index;
+                selection_dirty = 1;                sel_target = g_game->editor.sel_index;
                 goto refresh_list;
             }
 
@@ -113,7 +113,7 @@ void MissionBlocker::update_editor()
             for (unsigned j = pos_ + 1; j < g_game->editor.sel.size(); j++)
                 g_game->editor.sel[j - 1] = g_game->editor.sel[j];
             g_game->editor.sel.pop_back();
-            f2f9 = 1;
+            selection_dirty = 1;
             sel_target = g_game->editor.sel_index;
             goto refresh_list;
         }
@@ -127,7 +127,7 @@ add_current:
                     g_game->editor.sel.pop_back();
                 }
             g_game->editor.sel.push_back(g_game->editor.sel_index);   // 0x53086e: _Insert_n gets the address of the referenced dword
-            f2f9 = 1;
+            selection_dirty = 1;
         }
 refresh_list:
         g_game->editor.list_dirty = 1;
@@ -142,7 +142,7 @@ refresh_list:
             g_game->editor.sel.push_back(i);
         if (g_game->editor.sel.size() > 0)
             g_game->editor.sel_index = g_game->editor.sel[0];
-        f2f9 = 1;
+        selection_dirty = 1;
         g_game->editor.list_dirty = 1;
         g_app_obj.refresh_editor_dialog();
     }
@@ -168,12 +168,12 @@ refresh_list:
 
     // 4. sync the cursor / selection markers with the selected record
     if (g_game->editor.sel_index >= 0) {
-        if (g_game->f1a20c == 0)
+        if (g_game->ui_hidden == 0)
             g_map_mission()->cursor->visible = 1;
         frame_of(g_map_mission()->cursor) = rec_at(g_game->editor.sel_index)->frame;
 
-        if (f2f9) {
-            f2f9 = 0;
+        if (selection_dirty) {
+            selection_dirty = 0;
             ::select_entity(g_map_mission()->cursor_fill, rec_at(g_game->editor.sel_index), 0xa0dd7711);   // 0x4ea0c0 (a free stdcall function, save_panel.cpp)
             if (g_game->editor.sel.size() > 0)   // 0x530d43..0x530d5e: an empty list skips the loop (size()-1 would wrap)
                 for (unsigned i = 0; i < g_game->editor.sel.size() - 1; i++)
@@ -201,7 +201,7 @@ refresh_list:
         g_game->editor.sel.resize(0, 0);
         g_app_obj.refresh_editor_objects();
         slot_as<MissionBlocker>(14)->pick_entity();   // 0x4ed8d0 (game/mission/pick_entity.cpp)
-        slot_as<MissionBlocker>(14)->f2f9 = 1;
+        slot_as<MissionBlocker>(14)->selection_dirty = 1;
         SetFocus(g_app_obj.m_hWnd);
     }
 

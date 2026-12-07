@@ -25,8 +25,8 @@ Slot::Slot()
     : t828(g_ticks[0]), t838(g_ticks[0])
 {
     memset(down, 0, sizeof down);
-    f818 = 0;
-    f81c = 0;
+    mouse_smooth_x = 0;
+    mouse_smooth_y = 0;
     axis[0] = 0;
     axis[1] = 0;
 }
@@ -130,12 +130,12 @@ void Slot::update(float dt)
         prev[i] = down[i];
     read_keys();
     read_state();
-    float g = f818 * decay_clamp(1.0f - dt * 0.14f);
-    f818 = g;
-    f81c *= decay_clamp(1.0f - dt * 0.14f);
+    float g = mouse_smooth_x * decay_clamp(1.0f - dt * 0.14f);
+    mouse_smooth_x = g;
+    mouse_smooth_y *= decay_clamp(1.0f - dt * 0.14f);
     if (axis[0] != 0.0f || axis[1] != 0.0f) {
-        f818 = g * 0.5f + axis[0];
-        f81c = f81c * 0.5f + axis[1];
+        mouse_smooth_x = g * 0.5f + axis[0];
+        mouse_smooth_y = mouse_smooth_y * 0.5f + axis[1];
     }
     for (int i = 0; i < 0x100; i++) {
         if (prev[i] != down[i])
@@ -374,9 +374,9 @@ void MissionUi::animate(int)
     if (e5 < periodF) {
         float h0 = 0.0f;
         float h1 = 0.0f;
-        if (f148 & 0x10)
+        if (text_layout_flags & 0x10)
             h0 = rect_max.x * 0.5f;
-        if (f148 & 0x1000)
+        if (text_layout_flags & 0x1000)
             h1 = rect_max.y * 0.5f;
         pair.x = ((anim_pos_to.x - h0) * e5 + (periodF - e5) * anim_pos_from.x) * (g_one / periodF);
         pair.y = ((periodF - e5) * anim_pos_from.y + (anim_pos_to.y - h1) * e5) * (g_one / periodF);
@@ -384,9 +384,9 @@ void MissionUi::animate(int)
     } else if (c5) {
         float h0 = 0.0f;
         float h1 = 0.0f;
-        if (f148 & 0x10)
+        if (text_layout_flags & 0x10)
             h0 = rect_max.x * 0.5f;
-        if (f148 & 0x1000)
+        if (text_layout_flags & 0x1000)
             h1 = rect_max.y * 0.5f;
         pair.x = anim_pos_to.x - h0;
         pair.y = anim_pos_to.y - h1;

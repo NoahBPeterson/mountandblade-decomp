@@ -57,29 +57,29 @@ static __declspec(noinline) void decode_utf8(const tstring* s, int* out_len, int
 // @ 0x48baa0
 void UiD::set_value(float x)
 {
-    float v = (f170 - f16c) * (x / (rect_max[f178] - f17c)) + f16c;
+    float v = (range_max - range_min) * (x / (rect_max[axis] - handle_size)) + range_min;
     v168 = v;
-    if (v < f16c) {
-        v168 = f16c;
+    if (v < range_min) {
+        v168 = range_min;
         return;
     }
-    if (f170 < v)
-        v168 = f170;
+    if (range_max < v)
+        v168 = range_max;
 }
 
 // @ 0x48bb10
 UiE::UiE()
 {
-    f180 = 0;
-    f181 = 0;
-    f184 = 0x1c;
+    pressed = 0;
+    has_selection = 0;
+    toggle_flags = 0x1c;
 }
 
 // @ 0x48bb50
 char UiE::key(unsigned p)
 {
     char b = 0;
-    if (f180) {
+    if (pressed) {
         if (p == 0x1000) {
             int buf[0x800];
             int out_len[2];
@@ -88,7 +88,7 @@ char UiE::key(unsigned p)
             int ch = g_gui.last_key;
             int maxn = 0x800;
             decode_utf8(&name, out_len, buf, &maxn);
-            if (ch >= 0x20 && out_len[0] < (int)f184) {
+            if (ch >= 0x20 && out_len[0] < (int)toggle_flags) {
                 char u[4];
                 if (ch < 0x80) {
                     u[0] = (char)ch;
@@ -122,25 +122,25 @@ char UiE::key(unsigned p)
                 goto leave_edit;
         } else if (p == 0x10) {
 leave_edit:
-            f180 = 0;
+            pressed = 0;
             g_gui.ui_active = 0;
             g_gui.play_sound();
             b = 1;
             set_key_flags(0x10000);
         }
     } else if (p == 0x10) {
-        f180 = 1;
+        pressed = 1;
         b = 1;
         g_gui.ui_active = this;
         g_gui.play_sound();
-        if (f181) {
+        if (has_selection) {
             {
                 tstring tmp("");
                 set_text(tmp);
             }
             unsigned c = 0xff000000;
             set_color(c);
-            f181 = 0;
+            has_selection = 0;
         }
     }
     set_key_flags(p);
@@ -150,11 +150,11 @@ leave_edit:
 // @ 0x48bda0
 void UiE::render(rgl::scene* a, float* b, float* c, float* d)
 {
-    if (f180 != 0)
-        f178 = 0;
+    if (pressed != 0)
+        idle = 0;
     else
-        f178 = 1;
-    if (f178 != 0) {
+        idle = 1;
+    if (idle != 0) {
         b11c[3] = 0;
         b11c[2] = 1;
         b11c[1] = 0;

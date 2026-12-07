@@ -86,7 +86,7 @@ void Event::write(stream_base* out)
     s = &out->w_float(p);
     q = p + 1;
     s->w_float(q);
-    p = &f34;
+    p = &dir_x;
     s = &out->w_float(p);
     q = p + 1;
     s->w_float(q);
@@ -112,7 +112,7 @@ void GameData::write_missions(stream_base* out)
         do {
             if (!(troops[e->troop].flags30 & 0x10)) {
                 out->w_float(&e->xp);
-                out->w_int(&e->f14);
+                out->w_int(&e->upgradable);
                 for (int k = 0; k < 0x20; k++)
                     out->w_int(&(*pk)[k]);
             }
@@ -188,7 +188,7 @@ void Party::write(stream_base* out)
     out->w_tstr(&extra_text);
     stream_base* s3 = &out->w_float(&morale);
     s3 = &s3->w_float(&zoom);
-    s3->w_float(&f84);
+    s3->w_float(&reserved_saved_float);
     out->w_float(&ai_patrol_radius);
     out->w_float(&ai_initiative);
     out->w_int(&in_sight);

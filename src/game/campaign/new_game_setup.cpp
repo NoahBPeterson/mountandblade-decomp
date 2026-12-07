@@ -138,7 +138,7 @@ void Party::read(stream_base* s, int flag)
         s->r_tstr((rgl::string*)&extra_text);
         stream_base* rs = &s->r_float(&morale);
         rs = &rs->r_float(&zoom);
-        rs->r_float(&f84);
+        rs->r_float(&reserved_saved_float);
         s->r_float(&ai_patrol_radius);
         s->r_float(&ai_initiative);
         s->r_int(&in_sight);
@@ -157,7 +157,7 @@ void Party::read(stream_base* s, int flag)
         deferred.resize(n2, 0);
         for (int i = 0; i < n2; i++)
             s->r_int(&deferred[i]);
-        f5a04 = 1;
+        spawn_deferred_emitters = 1;
         read_soa(s, &notes);
         std::vector<__int64>& sl = slots;
         int n3;
@@ -232,11 +232,11 @@ void Game::start_new_game()
 
     current_hours = -1;
     string_count = -1;
-    f13b30 = -1;
-    f13b34 = -1;
-    f13b38 = -1;
-    f13b60 = -1;
-    f13a34 = 0;
+    current_weeks = -1;
+    current_months = -1;
+    current_years = -1;
+    last_report_day = -1;
+    game_started = 0;
 
     tstream3 stream;
     {
@@ -256,9 +256,9 @@ void Game::start_new_game()
 
     for (i = 0; i < g_party_template_count; i++) {
         PartyTemplate* r = &g_party_templates[i];
-        r->f34 = 0;
-        r->f38 = 0;
-        r->f3c = 0;
+        r->num_created = 0;
+        r->num_destroyed = 0;
+        r->num_destroyed_by_player = 0;
         r->slots.clear();
     }
     for (i = 0; i < g_item_kind_count; i++)

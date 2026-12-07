@@ -83,7 +83,7 @@ inline __declspec(noinline) unsigned pack_signed_color(const float* c)
     return (((ca << 8 | cr) << 8) | cg) << 8 | cb;
 }
 static __forceinline vec2 cell_v2(float x, float y) { vec2 r; r.x = x; r.y = y; return r; }
-static __forceinline void cell_set_weight(terrain_cell* c, const float& v) { c->w[0] = v; c->f90 = v; }
+static __forceinline void cell_set_weight(terrain_cell* c, const float& v) { c->w[0] = v; c->color_scale = v; }
 inline __declspec(noinline) int rgl::mesh::add_vertex(int index, const vec2* uv, const unsigned* color, const vector4* pos, const int* f5c)
 {
     ensure_local();
@@ -92,7 +92,7 @@ inline __declspec(noinline) int rgl::mesh::add_vertex(int index, const vec2* uv,
     (&*vertices.begin())[n].index = index;
     (&*vertices.begin())[n].uv = *uv;
     (&*vertices.begin())[n].color = *color;
-    (&*vertices.begin())[n].f5c = *f5c;
+    (&*vertices.begin())[n].extra_word = *f5c;
     vertex60* vv = &vertices[n];
     vv->normal = *pos;
     vv->pos = *pos;
@@ -119,10 +119,10 @@ inline __declspec(noinline) void terrain_cell::init(const rgl::vector4* q)
     order = -1;
     for (int i = 1; i < 15; i++)
         w[i] = 0.0f;
-    f88 = 0.0f;
+    elevation_offset = 0.0f;
     cell_set_weight(this, 1.0f);
     h2 = pos.z;
-    f8c = -1;
+    leveling_value = -1;
 }
 
 inline __declspec(noinline) float rgl::vector4::normalize()
@@ -194,7 +194,7 @@ void Terrain::create_water(rgl::mesh** out)
                 if (0.0f > d)
                     d = 0.0f;
                 NavVert& nv = world->ground->verts[c->f14];
-                nv.level = d * c->f40;
+                nv.level = d * c->sun_visibility;
                 nv.level *= cmap;
             }
         }
@@ -420,7 +420,7 @@ void Terrain::tessellate()
                     float mult = 1.0f;
                     float* l = &c->w[14];
                     for (int m = 15; m != 0; m--) {     // a countdown, as the original (dec esi; jne at 0x481aa7): cl unrolls an up-count
-                        if (layer[m - 1].type >= 0 && (g_ground_types[layer[m - 1].type].f1c & 2))
+                        if (layer[m - 1].type >= 0 && (g_ground_types[layer[m - 1].type].flags & 2))
                             acc += mult * *l;
                         l -= 1;
                         mult *= 1.0f - l[1];        // 0x481aa1: fsub [ecx + 4] after the pointer step, i.e. the entry just used
@@ -428,9 +428,9 @@ void Terrain::tessellate()
                     rec.vidx[k] = c->f14;
                 }
 
-                rec.f68 |= 0x10;
+                rec.face_flags |= 0x10;
                 if (acc > 1.5f)
-                    rec.f68 |= 0x4000;
+                    rec.face_flags |= 0x4000;
                 g->cells.push_back(rec);
 
                 (&rows->cols[x][y].id)[qn] = vbase;
@@ -783,7 +783,7 @@ void Terrain::emit_particle(int layerno, int blend, int cx, int cy, float z)
                             f = (1.0f - c->w[blend]) * c->w[layerno] + c->w[blend];
                             balpha = round_clamp255(c->w[blend] * 255.0f);
                         }
-                        edi = round_clamp255(f * c->f90 * 255.0f);
+                        edi = round_clamp255(f * c->color_scale * 255.0f);
                         float s = layer[layerno].uv_scale;
                         Vec2 t(c->pos.x * 0.025f, c->pos.y * 0.025f);
                         uv = Vec2(t.x * s, t.y * s);
@@ -796,7 +796,7 @@ void Terrain::emit_particle(int layerno, int blend, int cx, int cy, float z)
                     if (layerno > 0 && layerno < 15) {
                         vector4 tmp;
                         rgb = *ground_color(&tmp, (const float*)c);
-                        vector4 tc = rgl::unpack_color((const unsigned*)&c->f8c);
+                        vector4 tc = rgl::unpack_color((const unsigned*)&c->leveling_value);
                         rgb.x *= tc.x;
                         rgb.y *= tc.y;
                         rgb.z *= tc.z;
@@ -804,7 +804,7 @@ void Terrain::emit_particle(int layerno, int blend, int cx, int cy, float z)
                     if (g_use_shaders == 0) {
                         if (m->res == 0 || (m->res->shader->stages[0].b & 0x1f) != 0x18) {
                             if (layerno < 15) {
-                                vector4 sl = sun_light(&c->nrm.x, &c->f40);
+                                vector4 sl = sun_light(&c->nrm.x, &c->sun_visibility);
                                 rgb.x = sl.x * rgb.x;
                                 rgb.y = sl.y * rgb.y;
                                 rgb.z = sl.z * rgb.z;
@@ -829,7 +829,7 @@ void Terrain::emit_particle(int layerno, int blend, int cx, int cy, float z)
                             cv.z = v_dot(Ld, fr.u);
                             cv.w = 1.0f;
                             float avg = ((sun_diffuse.x + sun_diffuse.z) + sun_diffuse.y) * 0.33333334f;
-                            double s = avg * (c->f40 + 0.02f);     // a double: kept to the end, fstp st(0) at 0x480959
+                            double s = avg * (c->sun_visibility + 0.02f);     // a double: kept to the end, fstp st(0) at 0x480959
                             cv.x *= s;
                             cv.y *= s;
                             cv.z *= s;
@@ -858,7 +858,7 @@ void Terrain::emit_particle(int layerno, int blend, int cx, int cy, float z)
                     int f5c = col;
                     unsigned cw = col;
                     c->f10 = m->add_vertex(pt, (const vec2*)&uv, &cw, &c->nrm, &f5c);
-                    { vertex60& v = m->vertices[c->f10]; v.f58 = col; v.f58 = fg; }     // stand-in: two uses at folding time give add eax,edx at 0x480ad0 (not it: one store, a vertex60& helper, `= col; if (blend >= 0) = fg`)
+                    { vertex60& v = m->vertices[c->f10]; v.linear_color = col; v.linear_color = fg; }     // stand-in: two uses at folding time give add eax,edx at 0x480ad0 (not it: one store, a vertex60& helper, `= col; if (blend >= 0) = fg`)
                     { vertex60& v = m->vertices[c->f10]; *(int*)&v.uv2.x = *(int*)&uv.x; *(int*)&v.uv2.y = *(int*)&uv.y; }
                 }
                 m->add_face(flat()[tri[0][0] * 251 + tri[0][1]].f10, flat()[tri[1][0] * 251 + tri[1][1]].f10, flat()[tri[2][0] * 251 + tri[2][1]].f10);

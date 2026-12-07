@@ -82,8 +82,8 @@ void restore_defaults()
     g_game->editor.rt_flag = 0;
     g_game->editor.list_top = -1;
     g_game->editor.list_sel = -1;
-    g_game->editor.f1a0c0 = -1;
-    g_game->editor.f1a0c4 = -1;
+    g_game->editor.prev_list_mode = -1;
+    g_game->editor.prev_list_sel = -1;
 
     // the map editor's scene entities (map_editor_update.h: +0x65d0 the selection cursor, +0x65dc the selection marker)
     g_mission->cursor->visible = 0;

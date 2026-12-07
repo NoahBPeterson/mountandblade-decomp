@@ -12,14 +12,14 @@ namespace rgl { struct vector4; }
 struct stream_base;
 struct EnvRow {
     tstring name;                                       // +0x00 the sky mesh (resmgr get_object)
-    int f10;                                            // +0x10 bits 0..1 time-of-day class, 4..7 season (start_setup), 0x10000000 no wind (setup_ambient)
-    float f14;                                          // +0x14 the sun's base angle in degrees (start_setup)
+    int sky_flags;                                            // +0x10 bits 0..1 time-of-day class, 4..7 season (start_setup), 0x10000000 no wind (setup_ambient)
+    float sun_heading;                                          // +0x14 the sun's base angle in degrees (start_setup)
     float sun_angle;                                    // +0x18 degrees (get_dir)
     float size;                                         // +0x1c lens flare / sky size
     float v20[4];                                       // +0x20 camera focus (x, y, z) / wind strength per axis
     float base[4];                                      // +0x30 ambient base vector (the 4th lane is read by post_spawn)
-    float f40;                                          // +0x40
-    unsigned f44;                                       // +0x44 ambient / fog colour
+    float fog_distance;                                          // +0x40
+    unsigned fog_color;                                       // +0x44 ambient / fog colour
     float rank;                                         // +0x48 the ambient-sound selection score (start_setup)
     void load(stream_base& a);                          // 0x4bddf0 (game/config/config.cpp: one row of data\skyboxes.txt)
     rgl::vector4 get_dir(int hour, int day);            // 0x463610 (returns by hidden pointer; game/data/troop_inventory.cpp)

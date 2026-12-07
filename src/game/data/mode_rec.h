@@ -27,8 +27,8 @@ struct SpawnRec {                               // 0x4c bytes: a mission spawn r
         int padc[4];
         struct { int f0c, f10, f14, f18; };     // +0x0c (game/mission/mission_start_setup.cpp 0x484590 reads f14, f18)
     };
-    int f1c;                                    // +0x1c
-    int f20;                                    // +0x20
+    int spawned_count;                                    // +0x1c
+    int ai_flags;                                    // +0x20
     int num_override_items;                     // +0x24 (script 0x4aa7d0 family)
     int override_items[8];                      // +0x28
     int pad48;
@@ -36,11 +36,8 @@ struct SpawnRec {                               // 0x4c bytes: a mission spawn r
 };
 struct MissionTemplate {                        // 0x58 bytes: a mission mode / template
     tstring name;                               // +0x00 (0x4c2300)
-    tstring f10;                                // +0x10
-    union {
-        int f20;                                // +0x20 (0x4c2300 r_int)
-        unsigned flags;                         // +0x20 bit 1 = mode_flag1 (0x435840)
-    };
+    tstring source_name;                                // +0x10
+    unsigned flags;                             // +0x20 bit 1 = mode_flag1 (0x435840; 0x4c2300 r_int)
     tstring display;                            // +0x24 (underscores become spaces)
     union {
         SpawnRec* spawns;                       // +0x34 -> 0x4c-byte records (0x473a60, 0x4677a0, loader 0x4c2300)
@@ -52,14 +49,11 @@ struct MissionTemplate {                        // 0x58 bytes: a mission mode / 
         int nrecs;
         int num_entries;                        // script
     };
-    union {
-        int f3c;                                // +0x3c (0x4c2300 r_int)
-        int type;                               // game/mission/mission_context.cpp
-    };
+    int type;                                   // +0x3c (0x4c2300 r_int; game/mission/mission_context.cpp)
     int f40, f44, f48;                          // +0x40
     TriggerVec triggers;                        // +0x4c count, data, cur (read 0x4c1c90); mesh_start / mesh_game call it the sound bank
     // the module loader's inline constructor (game/data/module_files_loader.cpp): the trigger vector's constructor runs first
-    MissionTemplate() { spawns = 0; f3c = -1; }
+    MissionTemplate() { spawns = 0; type = -1; }
     // inline: `delete[] g_mission_templates` (winmain_and_menu_screens.cpp FinalCleanup, module_files_loader.cpp) emits it into the vector deleting
     // destructor 0x4c3430, whose array path deletes the triggers through ~TriggerRec 0x431440 and its scalar path through 0x431480
     ~MissionTemplate() { if (spawns) delete[] spawns; delete[] triggers.data; }

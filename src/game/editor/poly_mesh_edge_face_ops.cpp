@@ -605,7 +605,7 @@ ItemKind::ItemKind()
     // the scalar fields are assigned in the body, not in an init list: the original emits their constant
     // stores only after the meshes loop (i.e. after every implicit member construction) and shares the 1.0f
     // constant in eax across +0x40/+0x21c/+0x224, which only happens when the three stores stay adjacent.
-    f40 = 1.0f;
+    mesh_scale = 1.0f;
     type_flags = 0;
     value = 10;
     modifiers = 0;

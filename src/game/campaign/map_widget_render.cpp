@@ -6,8 +6,8 @@
 // @ 0x4ed6f0
 void MapWidget::render(rgl::scene* sc, float* v, float* b, float* c)
 {
-    if (f354) {
-        f354 = 0;
+    if (skip_render) {
+        skip_render = 0;
         return;
     }
     scene3d.vp_local.X = grid_count((float)g_gui.screen_w * position.x);

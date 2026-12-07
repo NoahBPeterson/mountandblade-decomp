@@ -64,7 +64,7 @@ struct TerrainPage : head_rec { MB_ZERO_TAIL(TerrainPage)   // vtable 0x595c44
     MissionUi* size_box;                                       // +0x22c  terrain size (w22c)
     MissionUi* regen_btn;                                      // +0x230  regenerate (w230)
     MissionUi* back_btn;                                       // +0x234  back (w234)
-    int     f238;                                           // +0x238
+    int     unused_after_back_btn;                                           // +0x238
 
     virtual void reset_screen();                            // slot 1: 0x4cb650 (game/editor/poly_mesh_edge_face_ops.cpp)
     virtual void init_screen();                             // slot 2: 0x4f1460 (game/editor/terrain_page/terrain_page_init.cpp)

@@ -159,7 +159,7 @@ void CampaignScreen::camera_update(float dt)
     // --- frustum planes, the frame into this+0x238, then the widget's label matrix and the scene ---
     cam.m = frame;
     cam.build_planes();
-    MapWidget* w = f30;
+    MapWidget* w = map_widget;
     w->scene3d.fr = cam;
     rgl::world* sc = g_script.level;
     sc->cam_dir = vector4(-frame.u.x, -frame.u.y, -frame.u.z);   // w never written (3-component constructor)

@@ -162,7 +162,7 @@ void TerrainDesc::read(stream_base* s)
 // ---- the cell and quad records -------------------------------------------------------------------------------
 
 static __forceinline vec2 cell_v2(float x, float y) { vec2 r; r.x = x; r.y = y; return r; }
-static __forceinline void cell_set_weight(terrain_cell* c, const float& v) { c->w[0] = v; c->f90 = v; }
+static __forceinline void cell_set_weight(terrain_cell* c, const float& v) { c->w[0] = v; c->color_scale = v; }
 
 // @ 0x4644e0
 void terrain_cell::init(const rgl::vector4* q)
@@ -177,10 +177,10 @@ void terrain_cell::init(const rgl::vector4* q)
     order = -1;
     for (int i = 1; i < 15; i++)
         w[i] = 0.0f;
-    f88 = 0.0f;
+    elevation_offset = 0.0f;
     cell_set_weight(this, 1.0f);
     h2 = pos.z;
-    f8c = -1;
+    leveling_value = -1;
 }
 
 // @ 0x4645b0
@@ -217,7 +217,7 @@ void terrain_quad::init()
     diag = 0;
     tri[0] = 0;
     tri[1] = 0;
-    f34 = 0.0f;
+    particle_chance = 0.0f;
     nrm[0] = rgl::vector4(0.0f, 0.0f, 1.0f);
     nrm[1] = rgl::vector4(0.0f, 0.0f, 1.0f);
     slot[0] = -1;
@@ -407,7 +407,7 @@ static inline void fill_layer(TerrainLayer& l, int t)
         l.type = t;
         l.mat = gt->mat;
         l.uv_scale = gt->uv_scale;
-        l.flags = gt->f1c;
+        l.flags = gt->flags;
         l.path_bit = -1;
     } else {
         l.type = t;
@@ -429,14 +429,14 @@ void Terrain::init_layers()
         layer[0].type = 0;
         layer[0].mat = g_ground_types[0].mat;
         layer[0].uv_scale = g_ground_types[0].uv_scale;
-        layer[0].flags = g_ground_types[0].f1c;
+        layer[0].flags = g_ground_types[0].flags;
         layer[0].path_bit = -1;
         break;
     case 1:
         layer[0].type = 1;
         layer[0].mat = g_ground_types[1].mat;
         layer[0].uv_scale = g_ground_types[1].uv_scale;
-        layer[0].flags = g_ground_types[1].f1c;
+        layer[0].flags = g_ground_types[1].flags;
         layer[0].path_bit = -1;
         break;
     }
@@ -478,7 +478,7 @@ void Terrain::init_layers()
     layer[3].type = 8;
     layer[3].mat = g_ground_types[8].mat;
     layer[3].uv_scale = g_ground_types[8].uv_scale;
-    layer[3].flags = g_ground_types[8].f1c;
+    layer[3].flags = g_ground_types[8].flags;
     layer[3].path_bit = -1;
     layer[1].mat2 = 0;
     if (a >= 0)
@@ -1045,7 +1045,7 @@ void Terrain::accumulate_kinds()
                     sum += c.v50;
                 }
                 if (cnt > 2 && sum > 2.75f)
-                    this->quad(x, y).f34 = sum * 0.22727272f;
+                    this->quad(x, y).particle_chance = sum * 0.22727272f;
             }
         }
     }

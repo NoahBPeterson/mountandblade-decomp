@@ -83,8 +83,8 @@ int Party::consume_stack(int index, int amount, SeedRow* rows, char keep)
         if (e->wounded > v)
             e->wounded = v;
     }
-    if (e->f14 > v)
-        e->f14 = v;
+    if (e->upgradable > v)
+        e->upgradable = v;
     if (stacks[index].count <= 0) {
         remove_row(index, rows);
         r = 1;
@@ -230,7 +230,7 @@ int Party::add_members(int troop, int count, int flags, int wounded, char force)
         Stack* e = &stacks[nstacks];
         e->count = 0;
         e->flags = 0;
-        e->f14 = 0;
+        e->upgradable = 0;
         e->spawned = 0;
         e->wounded = 0;
         e->xp = 0;
@@ -238,7 +238,7 @@ int Party::add_members(int troop, int count, int flags, int wounded, char force)
         stacks[nstacks].troop = troop;
         stacks[nstacks].count = count;
         stacks[nstacks].wounded = wounded;
-        stacks[nstacks].f14 = 0;
+        stacks[nstacks].upgradable = 0;
         stacks[nstacks].xp = 0;
         stacks[nstacks].flags = flags;
         nstacks++;
@@ -766,7 +766,7 @@ void widget_mgr::set_alpha(int idx, unsigned a)
             OW(idx)->tracks[0]->color = (OW(idx)->tracks[0]->color & 0xffffff) | (a << 24);
             OW(idx)->tracks[2]->color = (OW(idx)->tracks[2]->color & 0xffffff) | (a << 24);
             ((UiC*)OW(idx))->mask = a << 24;
-            ((UiC*)OW(idx))->f194 = -12343243.0f;   // the 'no frame built' sentinel (bits 0xcb3c57cb)
+            ((UiC*)OW(idx))->built_value = -12343243.0f;   // the 'no frame built' sentinel (bits 0xcb3c57cb)
         } else if (OW(idx)->kind() == 5 || OW(idx)->kind() == 6) {
             OW(idx)->tracks[2]->color = (OW(idx)->tracks[2]->color & 0xffffff) | (a << 24);
             OW(idx)->tracks[1]->color = (OW(idx)->tracks[1]->color & 0xffffff) | (a << 24);
@@ -821,32 +821,32 @@ void widget_mgr::set_val(int idx, int v)
 {
     if (OW(idx)->kind() == 2 || OW(idx)->kind() == 3) {
         OW(idx)->set168((float)v);
-        if (OW(idx)->v168 < OW(idx)->f16c) {
-            OW(idx)->v168 = OW(idx)->f16c;
+        if (OW(idx)->v168 < OW(idx)->range_min) {
+            OW(idx)->v168 = OW(idx)->range_min;
             return;
         }
-        if (OW(idx)->v168 > OW(idx)->f170)
-            OW(idx)->v168 = OW(idx)->f170;
+        if (OW(idx)->v168 > OW(idx)->range_max)
+            OW(idx)->v168 = OW(idx)->range_max;
         return;
     }
     if (OW(idx)->kind() == 5) {
-        if (v < OW(idx)->f160)
-            v = OW(idx)->f160;
-        else if (v > OW(idx)->f164)
-            v = OW(idx)->f164;
+        if (v < OW(idx)->value_min)
+            v = OW(idx)->value_min;
+        else if (v > OW(idx)->value_max)
+            v = OW(idx)->value_max;
         OW(idx)->set15c(v);
         return;
     }
     if (OW(idx)->kind() != 8)
         return;
-    if (((XyzButton*)OW(idx))->f184 != 1)
+    if (((XyzButton*)OW(idx))->toggle_flags != 1)
         return;
     if (v < 0)
         v = 0;
     else if (v > 2)
         v = 2;
     OW(idx)->set15c(v);
-    ((XyzButton*)OW(idx))->f180 = v != 0;
+    ((XyzButton*)OW(idx))->pressed = v != 0;
 }
 
 // @ 0x48e4c0
@@ -854,14 +854,14 @@ void widget_mgr::set_limits(int idx, int lo, int hi)
 {
     if (OW(idx)->kind() != 2 && OW(idx)->kind() != 3)
         return;
-    OW(idx)->f16c = (float)lo / g_script.fixed_point_multiplier;
-    OW(idx)->f170 = (float)hi / g_script.fixed_point_multiplier;
-    if (OW(idx)->v168 < OW(idx)->f16c) {
-        OW(idx)->v168 = OW(idx)->f16c;
+    OW(idx)->range_min = (float)lo / g_script.fixed_point_multiplier;
+    OW(idx)->range_max = (float)hi / g_script.fixed_point_multiplier;
+    if (OW(idx)->v168 < OW(idx)->range_min) {
+        OW(idx)->v168 = OW(idx)->range_min;
         return;
     }
-    if (OW(idx)->v168 > OW(idx)->f170)
-        OW(idx)->v168 = OW(idx)->f170;
+    if (OW(idx)->v168 > OW(idx)->range_max)
+        OW(idx)->v168 = OW(idx)->range_max;
 }
 
 // @ 0x48e590

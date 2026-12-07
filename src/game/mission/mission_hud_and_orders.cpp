@@ -75,7 +75,7 @@ void MissionBlocker::update_view(float dt)
                     hand0 = (t == 2 || t == 3 || t == 4);
                 }
                 if (((hand0 && a->active == 1 && g_options.ctl_mode > 0 && a->anim[1].cur == a->snd_a) ||
-                     (w1.item < 0 && a->f5610 > 0 && g_options.stick_mode > 0 && a->anim[1].cur == a->block_anim_a)) &&
+                     (w1.item < 0 && a->blocking > 0 && g_options.stick_mode > 0 && a->anim[1].cur == a->block_anim_a)) &&
                     a->anim[1].scale < 0.6f)
                     k *= 0.1f;
             }
@@ -206,13 +206,13 @@ void MissionBlocker::update_view(float dt)
     }
 
     if (g_game_keys.clicked(0xe)) {
-        g_game->f139e4 = (g_game->f139e4 == 0);
+        g_game->third_person_view = (g_game->third_person_view == 0);
         update_equipment();
     }
     {
         unsigned id = g_mission->player_id;
         Agent** pages = &g_mission->agents.pages[0];
-        (pages[id >> 4] + (id & 0xf))->in_now.f4 = (g_game->f139e4 != 0);
+        (pages[id >> 4] + (id & 0xf))->in_now.f4 = (g_game->third_person_view != 0);
     }
 
     // ---- field of view ------------------------------------------------------------------------------
@@ -225,7 +225,7 @@ void MissionBlocker::update_view(float dt)
         zoom = zoom + dt * 350.0f;
 
     float limit = 97.0f;
-    if (g_game->f139e4 != 0)
+    if (g_game->third_person_view != 0)
         limit = 90.0f;
     if (zoom < 37.0f)
         zoom = 37.0f;
@@ -234,10 +234,10 @@ void MissionBlocker::update_view(float dt)
 
     // ---- the "use / attack" keys walk the agent table and hit the agent under the crosshair ---------
     if (g_cfg.cheat_mode != 0 && (g_keyboard.down[29] != 0 || g_keyboard.down[157] != 0) && g_keyboard.down[63] != 0 && g_keyboard.prev[63] == 0) {
-        if (agr_s284a0(g_mission->player_id).f7c == 2)
-            g_mission->agents.get(g_mission->player_id)->f7c = 1;
+        if (agr_s284a0(g_mission->player_id).control_mode == 2)
+            g_mission->agents.get(g_mission->player_id)->control_mode = 1;
         else
-            g_mission->agents.get(g_mission->player_id)->f7c = 2;
+            g_mission->agents.get(g_mission->player_id)->control_mode = 2;
     }
     if (g_cfg.cheat_mode != 0 && g_keyboard.down[29] != 0 && (char)g_keyboard.is_ready(0x3e)) {
         bool done = false;
@@ -714,7 +714,7 @@ void MissionBlocker::probe_interaction()
                 }
             } else if (a->kind == 1) {
                 // a ridden mount
-                if ((unsigned char)g_items[a->item.item].type_flags == 1 && a->rider == -1 && a->state == 1 && a->f5830 == 2) {
+                if ((unsigned char)g_items[a->item.item].type_flags == 1 && a->rider == -1 && a->state == 1 && a->body_state == 2) {
                     target = e->game_id;
                     mode = 2;
                     best = d.out_length();
@@ -904,7 +904,7 @@ no_selection:
     } else if (mode == 5) {
         int inv = g_mission->props[target].value;
         SceneFile* rec = &g_game->scenes[g_mission->scene_idx];
-        if (inv >= rec->f100 || inv < 0) {
+        if (inv >= rec->chest_count || inv < 0) {
             {
                 tstring k("ui_baggage");
                 name = *g_strtable.lookup(k);
@@ -1241,14 +1241,14 @@ bool Mission::order_agent(unsigned agent_id, ItemRef* order)
 void MissionBlocker::update_ui()
 {
     if (g_keyboard.down[35] != 0 && g_keyboard.prev[35] == 0)
-        g_game->f1a20c = (g_game->f1a20c == 0);
+        g_game->ui_hidden = (g_game->ui_hidden == 0);
 
     g_mission->cursor->visible = 0;
     g_mission->marker_entity->visible = 0;
 
     int m = g_game->editor.game_mode;
     if (m == 0) {
-    if (g_game->f1a20c != 0)
+    if (g_game->ui_hidden != 0)
         return;
 
     if (g_keyboard.down[57] == 0 || g_keyboard.prev[57] != 0)
@@ -1314,7 +1314,7 @@ L_bbc5:
 void MissionBlocker::update_ui_continue()
 {
     if (g_keyboard.down[35] != 0 && g_keyboard.prev[35] == 0)
-        g_game->f1a20c = (g_game->f1a20c == 0);
+        g_game->ui_hidden = (g_game->ui_hidden == 0);
 
     g_mission->cursor->visible = 0;
     g_mission->marker_entity->visible = 0;
@@ -1322,7 +1322,7 @@ void MissionBlocker::update_ui_continue()
     int m = g_game->editor.game_mode;
     if (m == 0) {
     L_bmode0:
-    if (g_game->f1a20c != 0)
+    if (g_game->ui_hidden != 0)
         return;
 
     if (g_keyboard.down[57] == 0 || g_keyboard.prev[57] != 0)

@@ -189,37 +189,37 @@ void head_rec::set_enabled_text(MissionUi* w)
 // @ 0x4d6e50
 void Rec1bc::frame_update(float)
 {
-    if (f1b8 >= 0) {
-        f164->show();
+    if (assigning_row >= 0) {
+        press_key_label->show();
         int pressed = -1;
         for (int i = 0; i < 0x100; i++)             // the last bound key wins
             if ((char)g_keyboard.is_ready(i))   // the caller tests al only
                 pressed = i;
         if (pressed >= 0) {
             if (pressed != 1) {
-                g_game_keys.forget(f1b8, pressed);
-                f1b4 = 1;
+                g_game_keys.forget(assigning_row, pressed);
+                keys_modified = 1;
             }
             refresh();
-            f1b8 = -1;
+            assigning_row = -1;
         }
     } else {
-        f164->hide();
+        press_key_label->hide();
         for (int i = 0; i < 0x25; i++)
             if (slot_buttons[i]->clear_mask(0x10000))
-                f1b8 = i;
-        if (f38->clear_mask(0x10000)) {
+                assigning_row = i;
+        if (default_keys_button->clear_mask(0x10000)) {
             g_game_keys.set_defaults();
-            f1b4 = 1;
+            keys_modified = 1;
             refresh();
         }
-        if (f34->clear_mask(0x10000)) {
+        if (undo_button->clear_mask(0x10000)) {
             g_game_keys.restore();
-            f1b4 = 0;
+            keys_modified = 0;
             refresh();
         }
-        if (f30->clear_mask(0x10000)) {
-            if (f1b4)
+        if (done_button->clear_mask(0x10000)) {
+            if (keys_modified)
                 g_game_keys.save();
             g_windows.set_state(w18);
         }
@@ -307,10 +307,10 @@ void Rec1bc::refresh()
         if (*(int*)((char*)g_game_keys.entry + i) == -1) unassigned = true;
     // 0x4d71e0: Done is greyed while any key is unbound (+0xb8), Undo only while nothing changed. Written when ui_widget.h
     // had the two slots swapped and not flipped with it, so Done was greyed with every key bound.
-    if (unassigned) f30->flag2_set();
-    else            f30->flag2_clear();
-    if (f1b4) f34->flag2_clear();
-    else      f34->flag2_set();
+    if (unassigned) done_button->flag2_set();
+    else            done_button->flag2_clear();
+    if (keys_modified) undo_button->flag2_clear();
+    else      undo_button->flag2_set();
 }
 
 // @ 0x4d7270

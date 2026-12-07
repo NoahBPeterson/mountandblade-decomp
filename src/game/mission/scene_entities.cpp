@@ -403,7 +403,7 @@ after_item_sound:
         }
         ent->local.o = pos;
     }
-    f9c = 0;
+    fresh = 0;
 }
 
 // ---- 0x47dc50 ----------------------------------------------------------------------------------------------------
@@ -416,8 +416,8 @@ void PhysSet::reset()
 {
     for (unsigned i = 0; i < recs.size(); i++)
         destroy_world(i);
-    f10 = -1;
-    f14 = 0;
+    world_handle = -1;
+    reset_flag = 0;
     pending.body = 0;
     recs.resize(0, PhysRec());
     nworlds = 0;
@@ -479,7 +479,7 @@ inline __declspec(noinline) void Skin::blend_indexed(mesh* m, ArrSet* s, int* in
             FaceKey* b = &face_keys[j];
             vector4* t = (vector4*)b->delta + bi;
             if (t->x * t->x + t->y * t->y + t->z * t->z > 1e-10f) {
-                float w = (b->f28 - b->f24) * weights[j] + b->f24;
+                float w = (b->morph_max - b->morph_min) * weights[j] + b->morph_min;
                 vector4 d;
                 point20* p = &m->points[i];
                 d.x = w * t->x;

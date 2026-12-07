@@ -804,7 +804,7 @@ unsigned Agent::find_talk_target()
     if (i < (unsigned)g_mission->agents.count) {
         do {
             Agent* o = &g_mission->agents.pages[i >> 4][i & 0xf];
-            if (o->kind == 1 && o->rider == -1 && o->state == 1 && o->f5830 == 2) {
+            if (o->kind == 1 && o->rider == -1 && o->state == 1 && o->body_state == 2) {
                 if (o->item.difficulty() <= g_game->skill_level(troop, 0x18)) {
                     vector4 d(o->pos.x - pos.x, o->pos.y - pos.y, o->pos.z - pos.z);
                     float len = d.normalize();
@@ -1187,7 +1187,7 @@ void Agent::update_anims(int unused)
                 }
                 start_channel(i, &defs->data[s->next].subs[v], &f1, &f2);
                 anim[i].sub = v;
-                s->f28 = defs->data[s->next].priority;
+                s->priority = defs->data[s->next].priority;
                 if (i == 0)
                     prev_scale1 = 1.0f;
             }
@@ -1243,8 +1243,8 @@ void Agent::update_anims(int unused)
         EnvRec* c = &body->fx->env[i];
         c->active_mask = nb;
         anim[i].prev_mask = nb;
-        if (anim[i].f10 != -1)
-            body->fx->env[i].bone = anim[i].f10;
+        if (anim[i].bone != -1)
+            body->fx->env[i].bone = anim[i].bone;
         i++;
     } while (i < 2);
 
@@ -1261,14 +1261,14 @@ void Agent::update_anims(int unused)
                 double v = asin(in_now.move.z);
                 if (v > 0.0) {
                     v = v * 1.0504225f;
-                    body->fx->env[i].wt.offs[1] = anim[i].f28;
+                    body->fx->env[i].wt.offs[1] = anim[i].priority;
                     body->fx->env[i].wt.w[1] = 0.0f;
                     if (v < 0.0) v = 0.0; else if (v > 1.0) v = 1.0;
                     body->fx->env[i].wt.w[1] = (float)v;
                     body->fx->env[i].wt.w[0] = (float)(1.0 - v);
                 } else {
                     v = v * -1.0504225f;
-                    body->fx->env[i].wt.offs[1] = -anim[i].f28;
+                    body->fx->env[i].wt.offs[1] = -anim[i].priority;
                     body->fx->env[i].wt.w[1] = 0.0f;
                     if (v < 0.0) v = 0.0; else if (v > 1.0) v = 1.0;
                     body->fx->env[i].wt.w[1] = (float)v;
@@ -1711,8 +1711,8 @@ int Agent::pick_attack_dir(unsigned tid)
     int alt = 0;
     int dir;
     if (g_options.ctl_mode > 0) {
-        float dx = g_keyboard.f818;
-        float dy = g_keyboard.f81c;
+        float dx = g_keyboard.mouse_smooth_x;
+        float dy = g_keyboard.mouse_smooth_y;
         if (g_options.invert != 0)
             dy = -dy;
         if (g_options.ctl_mode == 2) {
@@ -1939,8 +1939,8 @@ void Agent::pick_sound_ids(int* a, int* b, int* c)
                 mode = o->mode1;
         }
     } else if (g_options.stick_mode == 1) {
-        float dx = g_keyboard.f818;
-        float dy = g_keyboard.f81c;
+        float dx = g_keyboard.mouse_smooth_x;
+        float dy = g_keyboard.mouse_smooth_y;
         if (g_options.invert != 0)
             dy = -dy;
         if (dx > dy) {
@@ -2036,7 +2036,7 @@ inline __declspec(noinline) void Agent::get_dir(vec2* out)
         v.x = 0.0f;
         v.y = 1.0f;
     }
-    if (kind == 0 && horse != -1 && (active != 0 || f5610 != 0)) {
+    if (kind == 0 && horse != -1 && (active != 0 || blocking != 0)) {
         float t = cur;
         float c = (float)cos((double)t);
         float s = (float)sin((double)t);
@@ -2691,7 +2691,7 @@ int GameData::add_experience(int troop, int amount)
         amount = 0;
     else if (amount >= 30000)
         amount = 29999;
-    if (troop == player && amount > 0 && f13a34 != 0 && g_options.show_messages != 0) {
+    if (troop == player && amount > 0 && game_started != 0 && g_options.show_messages != 0) {
         {
             tstring key("ui_you_got_number_experience");
             sprintf(buf1, g_strtable.lookup(key)->c_str(), amount);
@@ -2780,7 +2780,7 @@ void Mission::queue_dead(Agent* a)
 {
     dead.push_back(a);
     while (dead.size() > g_options.max_dead) {
-        dead[0]->f5830 = 4;
+        dead[0]->body_state = 4;
         Agent* o = dead[0];
         Timer* tm = &o->tm;
         tm->start = g_ticks[tm->clock];      // Timer::restart inlined
@@ -3216,7 +3216,7 @@ void Agent::update_equipment_display()
             }
         }
     }
-    if (pool_id == g_mission->player_id && g_game->f139e4 != 0) {
+    if (pool_id == g_mission->player_id && g_game->third_person_view != 0) {
         for (j = 0; j < 4; j++) {
             if (pairs[j].item >= 0) {
                 ItemKind* ik = &g_items[pairs[j].item];
@@ -3408,7 +3408,7 @@ void Agent::on_wield_changed()
         }
     }
     active = 0;
-    f5610 = 0;
+    blocking = 0;
 }
 
 // ---- std::_Uninit_fill_n of the 0x38-byte PhysRec ---------------------------------------------------------------------------------------------
@@ -3811,7 +3811,7 @@ inline __declspec(noinline) int rgl::mesh::add_vertex(int index, const vec2* uv,
     (&*vertices.begin())[n].index = index;
     (&*vertices.begin())[n].uv = *uv;
     (&*vertices.begin())[n].color = *color;
-    (&*vertices.begin())[n].f5c = *f5c;
+    (&*vertices.begin())[n].extra_word = *f5c;
     vertex60* vv = &vertices[n];
     vv->normal = *pos;
     vv->pos = *pos;
@@ -4672,7 +4672,7 @@ void Agent::update_ai()
     }
 
 done:
-    if (g_mission->f6554 != 0 && pool_id == g_dialogs.partner_agent) {
+    if (g_mission->talk_ui_shown != 0 && pool_id == g_dialogs.partner_agent) {
         ai.simple_behavior = 0;
         flag_a = false;
         ai.target = g_mission->player_id;
@@ -5069,7 +5069,7 @@ weave_up:
         else
             h = 1.5f;
         op.z = (h - 0.2f) + op.z;
-        if (o->horse < 0 && o->f5610 == 0)
+        if (o->horse < 0 && o->blocking == 0)
             goto lead;
         if ((fl2 & 0x20) == 0)
             goto lead_done;
@@ -5272,7 +5272,7 @@ lead_done:
     }
 
     // ---- 6. combat state machine -----------------------------------------------------------------------------------------
-    if (g_mission->f6554 == 0 && this->kind == 0 && ai.target != 0xffffffff && (ai.move_mode & 2) != 0) {
+    if (g_mission->talk_ui_shown == 0 && this->kind == 0 && ai.target != 0xffffffff && (ai.move_mode & 2) != 0) {
         if (!is_enemy(agent_by_id(ai.target)) || agent_by_id(ai.target)->state != 1)
             goto no_target;
         Agent* o = g_mission->agents.get(ai.target);
@@ -5604,7 +5604,7 @@ b53e:
                 } else if (in_id_set(anim[1].cur)) {
                     ai.combat_state = 0;
                 } else {
-                    if (b5b && o->f5610 != 0 && ofacing > 0.0f) {
+                    if (b5b && o->blocking != 0 && ofacing > 0.0f) {
                         if (frand() < 0.03f)
                             ai.combat_state = 0;
                     } else if (g_items[op0.item].is_melee() && !b5b && ofacing > 0.0f) {
@@ -5784,12 +5784,12 @@ int Mission::spawn_missile(const vector4* pos, const vector4* dir, ItemRef* laun
     MS(id).pos = *pos;
     MS(id).prev = *pos;
     MS(id).vel = *dir;
-    MS(id).f64 = (float)launcher->damage(1);
+    MS(id).base_damage = (float)launcher->damage(1);
     unsigned lt = g_items[launcher->item].type_flags & 0xff;
     if (lt == 8 || lt == 9)
-        MS(id).f64 += (float)ammo->damage(1);
-    MS(id).f60 = shooter->attack_speed();
-    MS(id).speed = MS(id).f60;
+        MS(id).base_damage += (float)ammo->damage(1);
+    MS(id).launch_speed = shooter->attack_speed();
+    MS(id).speed = MS(id).launch_speed;
     MS(id).speed += mount_f;
     MS(id).shooter = shooter_id;
     MS(id).launcher = *launcher;
@@ -6258,7 +6258,7 @@ void Agent::choose_action(int unused)
                             Agent* const* pg = &g_mission->agents.pages[0];
                             do {
                                 Agent* a = &pg[it >> 4][it & 0xf];
-                                if (a->kind == 1 && a->rider == -1 && a->f5830 == 2) {
+                                if (a->kind == 1 && a->rider == -1 && a->body_state == 2) {
                                     int v = a->item.difficulty();
                                     if (v <= T->nibble(0x18)) {
                                         vector4 d = vsub(a->pos, pos);
@@ -6627,7 +6627,7 @@ void rgl::mesh::append_skinned(mesh* other, const mat4* m, int bone, unsigned co
         c = rgl::unpack_color(&v.color);
         c.x = c.x * tint.x; c.y = c.y * tint.y; c.z = c.z * tint.z; c.w = c.w * tint.w;
         v.color = rgl::pack_color(&c);
-        v.f58 = v.color;
+        v.linear_color = v.color;
         vertices.push_back(v);
     }
     std::vector<face20>& fs = other->get90_rec();
@@ -8053,7 +8053,7 @@ void Agent::hit_damage(int hand, Missile* missile, float* out_dmg, unsigned* out
             vector4 rel = A - missile->vel * missile->speed;
             spd = rel.length();        // 0x4539d7: (dz^2 + dy^2) + dx^2
         }
-        *out_dmg = ((float)pow((double)(spd / missile->f60), (double)g_module_settings.missile_damage_speed_power)) * missile->f64 * *scale;
+        *out_dmg = ((float)pow((double)(spd / missile->launch_speed), (double)g_module_settings.missile_damage_speed_power)) * missile->base_damage * *scale;
     } else {
         int st = hand ? mode2 : mode1;
         unsigned fl = (st == 0);
@@ -8354,7 +8354,7 @@ void Agent::ragdoll_update()
     }
     camera_params(static_cast<capsule*>(body->shape));     // the body's shape is its capsule (Mission::spawn 0x4832b0)
     if (horse < 0) {
-        if (f5830 == 3 || f5830 == 4) {
+        if (body_state == 3 || body_state == 4) {
             body->set_mode(0);
         } else {
             body->set_mode(2);
@@ -8738,7 +8738,7 @@ void Agent::draw_name()
             sprintf(buf, "%s", nm->c_str());
             if (state != 1) {
                 name_label->frame.o.z = 0.3f;              // the label's height over the origin
-                if (f5830 == 3)
+                if (body_state == 3)
                     buf[0] = 0;
             } else if (horse >= 0)
                 name_label->frame.o.z = 2.65f;
@@ -8812,11 +8812,11 @@ void Agent::tick_death()
         rider = -1;
         dismount_state = 2;
     }
-    if (f5830 == 3) {
+    if (body_state == 3) {
         if (dismount_state != 0) {
             if (!(TICKS_SINCE(tm) > 3.0f))
                 return;
-            f5830 = 4;
+            body_state = 4;
             restart_timer(tm);
             return;
         }
@@ -8840,7 +8840,7 @@ void Agent::tick_death()
             (!(t5918.elapsed() > 1.0f) || !g_phys.none_sleeping(phys_idx)))
             return;
         on_removed();
-    } else if (f5830 == 4) {
+    } else if (body_state == 4) {
         if (queued == 0 && state != 1)
             return;
         float k = 1.0f - TICKS_SINCE(tm) * 0.33333334f;
@@ -8853,7 +8853,7 @@ void Agent::tick_death()
         body->set_color(rgl::pack_color(&c));
         body->shadow_fade = k;
         if (TICKS_SINCE(tm) > 3.0f) {
-            f5830 = 5;
+            body_state = 5;
             release_body();
             if (state == 1)
                 state = 2;
@@ -9384,7 +9384,7 @@ void Agent::update_controls(float dt)
         if (in_now.f4 != 0) {
             vel = in_now.move;
         } else {
-            if (active != 0 || f5610 != 0 || (in_now.bits & 0xffdfffff) != 0)
+            if (active != 0 || blocking != 0 || (in_now.bits & 0xffdfffff) != 0)
                 steer(dt);
         }
     } else if (this->kind != 1 && horse == -1) {
@@ -9427,7 +9427,7 @@ void Agent::update_controls(float dt)
         set_order(0, 0x50, 0x1000040, 1.0f);
         order1(this, -1, 0x1f);
         active = 0;
-        f5610 = 0;
+        blocking = 0;
         agent_by_id(horse)->rider = -1;
         agent_by_id(horse)->ai.simple_behavior = 0;
         agent_by_id(horse)->ai.ta_interval = 10.0f;     // +0x2c0 as a float (0x457367: 0x41200000)
@@ -9443,18 +9443,18 @@ void Agent::update_controls(float dt)
         }
     } else {
         unsigned tg;
-        if (f7c == 2)
+        if (control_mode == 2)
             tg = ai.target;
         else
             tg = find_talk_target();
         if ((int)tg >= 0 && agent_by_id(tg)->rider == -1) {
-            g_mission->agents.get(tg)->f5830 = 2;
+            g_mission->agents.get(tg)->body_state = 2;
             g_mission->agents.get(tg)->rider = pool_id;
             horse = tg;
             set_order(0, 0x4f, 0x1000040, 1.0f);
             order1(this, -1, 0x1f);
             active = 0;
-            f5610 = 0;
+            blocking = 0;
             draw_name();
             if (wield[0] >= 0 && pairs[wield[0]].item >= 0 && (g_items[pairs[wield[0]].item].type_flags & 0x10000000)) {
                 wield[0] = -1;
@@ -9723,12 +9723,12 @@ void Agent::process_blow(float unused)
         if (health < 1.0f) {
             health = 0.0f;
             state = 5;
-            f5830 = 3;
+            body_state = 3;
             tm.start = g_ticks[tm.clock];
             body->fx->track_root_vel = 1;
             draw_name();
             m = g_mission;
-            if (rider == m->player_id && pool_id == m->f60 && a_bit(g_mission_templates[m->mode].flags, 1) &&
+            if (rider == m->player_id && pool_id == m->player_horse_id && a_bit(g_mission_templates[m->mode].flags, 1) &&
                 item.item >= 0 && !a_bit(g_items[item.item].type_flags, 12)) {
                 GameData* g = g_game;
                 ItemRef* horse = &g->chars[g->player].equip[8];
@@ -9928,7 +9928,7 @@ void Agent::process_blow(float unused)
             cA = true;
         else
             cB = true;
-        f5830 = 3;
+        body_state = 3;
         tm.start = g_ticks[tm.clock];
         mount_id = this->horse;
         body->fx->track_root_vel = 1;
@@ -10296,8 +10296,8 @@ int Agent::swing_trace(int hand, Missile* missile, Blow* out, float* scale)
                 break;
             if (i != (unsigned)pool_id && i != (unsigned)horse) {
                 Agent* o = agent_by_id(i);
-                bool ok = o->f5830 == 2;
-                if (!ok && is_friend(o) && agent_by_id(i)->f5830 == 3 &&
+                bool ok = o->body_state == 2;
+                if (!ok && is_friend(o) && agent_by_id(i)->body_state == 3 &&
                     g_mission->agents.get(i)->tm.elapsed() < 2.0f)
                     ok = true;
                 if (ok) {
@@ -10650,7 +10650,7 @@ void Agent::update_attack(float dt)
     if (((int)(anim[0].events & 0x1ffff) >= 0x20 && anim[0].cur >= 0 && (defs->data[anim[0].cur].flags & 0x400)) ||
         (int)(PRIO1 & 0x1ffff) >= 0x40) {
         active = 0;
-        f5610 = 0;
+        blocking = 0;
         return;
     }
     ItemRef cur = slot_pair_fi(0);
@@ -10675,7 +10675,7 @@ void Agent::update_attack(float dt)
         if (ACT == -1)
             active = 0;
         int S;
-        if (active == 0 && f5610 == 0) {
+        if (active == 0 && blocking == 0) {
             float t = dt + charge_ramp;
             charge_ramp = t;
             if (t > 1.0f)
@@ -10691,7 +10691,7 @@ void Agent::update_attack(float dt)
                         active = 1;
                         set_order(1, snd_a, 0x0240000a, damage_factor(0));
                         this->cur = 0.0f;
-                        f5610 = 0;
+                        blocking = 0;
                         classify(0);
                         charge = charge_ramp;
                     }
@@ -11059,10 +11059,10 @@ void Agent::update_attack(float dt)
     }
 tail:
     if (in_now.bits & 0x200) {
-        if (f5610 == 0) {
-            pick_sound_ids(&block_anim_a, &block_anim_b, &f561c);
+        if (blocking == 0) {
+            pick_sound_ids(&block_anim_a, &block_anim_b, &block_anim_c);
             if (block_anim_a != -1 && (int)(PRIO1 & 0x1ffff) <= 0xf) {
-                f5610 = 1;
+                blocking = 1;
                 active = 0;
                 float v = damage_factor(0);
                 if (slot_pair(1).item >= 0)
@@ -11073,7 +11073,7 @@ tail:
             }
             goto done;
         }
-        if (ACT == block_anim_a || ACT == f561c || ACT == block_anim_b) {
+        if (ACT == block_anim_a || ACT == block_anim_c || ACT == block_anim_b) {
             if (ACT == block_anim_a && PROG < 0.99f) {
                 if (PROG < 0.5f && g_options.stick_mode != 0) {
                     int a, b, c;
@@ -11081,7 +11081,7 @@ tail:
                     if (a != block_anim_a) {
                         block_anim_b = b;
                         block_anim_a = a;
-                        f561c = c;
+                        block_anim_c = c;
                         float v = damage_factor(0);
                         if (slot_pair(1).item >= 0)
                             v = damage_factor(1);
@@ -11100,9 +11100,9 @@ tail:
             order1(this, -1, 0xf);
         }
     } else {
-        f5610 = 0;
+        blocking = 0;
         if (block_anim_a != -1) {
-            if (ACT == block_anim_a || (ACT == f561c && PROG > 0.2f))
+            if (ACT == block_anim_a || (ACT == block_anim_c && PROG > 0.2f))
                 order1(this, -1, 0xf);
         }
     }
@@ -11582,7 +11582,7 @@ reset_pos:
 // @ 0x45f660
 void Agent::update(float dt)
 {
-    if (f5830 == 5)
+    if (body_state == 5)
         return;
     if (need_name) {
         draw_name();
@@ -11734,7 +11734,7 @@ void Agent::update(float dt)
     float dt0 = dt;
     smooth_turn(dt0);
     if (rider == -1) {
-        if (f7c != 2) {
+        if (control_mode != 2) {
             ai_idle_tick(&dt);
             poll_input(dt0, &in_now);
         }
@@ -11795,10 +11795,10 @@ void Agent::tick()
             flags3c = o->flags3c;
             v98 = o->v98;
         }
-        if (dismount_state && f5830 == 2 && rider == -1 &&
+        if (dismount_state && body_state == 2 && rider == -1 &&
             (pos.x - g_mission->min_x < 1.0f || pos.y - g_mission->min_y < 1.0f ||
              g_mission->max_x - pos.x < 1.0f || g_mission->max_y - pos.y < 1.0f)) {
-            f5830 = 3;
+            body_state = 3;
             restart_inl(tm);
             draw_name();
         }

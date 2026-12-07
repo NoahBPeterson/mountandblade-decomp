@@ -26,10 +26,10 @@ struct frame_set;                                   // engine/resource/resource.
 struct FaceKey {
     tstring name;                                   // +0x00 display name (underscores shown as spaces)
     tstring key;                                    // +0x10 language key (the export of game/editor/editor_selection_and_translation.cpp)
-    int f20;                                        // +0x20
-    float f24;                                      // +0x24
-    float f28;                                      // +0x28
-    unsigned f2c;                                   // +0x2c
+    int key_frame;                                        // +0x20
+    float morph_min;                                      // +0x24
+    float morph_max;                                      // +0x28
+    unsigned unused_flags;                                   // +0x2c
     rgl::vector4* delta;                            // +0x30 one offset per point of the head mesh (place 0x4c6b30)
     FaceKey() : delta(0) {}                         // inline (Skin::read 0x4e7b30's new[] loop)
     ~FaceKey() { if (delta) delete[] delta; }
@@ -39,7 +39,7 @@ struct FaceKey {
 // one beard mesh (0x18 bytes)
 struct BeardMesh {
     tstring name;                                   // +0x00
-    int f10;                                        // +0x10
+    int reserved;                                        // +0x10
     rgl::lod_mesh* mesh;                                // +0x14 (get_lod_mesh of the name)
     BeardMesh() { mesh = 0; }
 };

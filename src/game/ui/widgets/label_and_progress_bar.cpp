@@ -25,14 +25,14 @@
 // @ 0x48b6e0
 void UiB::set_value(float x)
 {
-    float v = (f170 - f16c) * ((x - f17c) / (rect_max[f178] - (f17c + f17c))) + f16c;
+    float v = (range_max - range_min) * ((x - handle_size) / (rect_max[axis] - (handle_size + handle_size))) + range_min;
     v168 = v;
-    if (v < f16c) {
-        v168 = f16c;
+    if (v < range_min) {
+        v168 = range_min;
         return;
     }
-    if (f170 < v)
-        v168 = f170;
+    if (range_max < v)
+        v168 = range_max;
 }
 
 // @ 0x48b760
@@ -40,9 +40,9 @@ UiC::UiC()
 {
     v198 = rgl::vector4(1.0f, 1.0f, 1.0f);
     src = 0;
-    f190 = 1;
+    frame_flag = 1;
     mask = 0xff000000;
-    f194 = 1.0f;
+    built_value = 1.0f;
 }
 
 // @ 0x48b7f0
@@ -51,8 +51,8 @@ void UiC::render(rgl::scene* a, float* b, float* c, float* d)
     b11c[0] = b11c[1] = b11c[2] = 1;
     update_children();
     if (tracks[2]) {
-        int i = f178;
-        float v = (rect_max[i] - (f17c + f17c)) * ((v168 - f16c) / (f170 - f16c)) + f17c;
+        int i = axis;
+        float v = (rect_max[i] - (handle_size + handle_size)) * ((v168 - range_min) / (range_max - range_min)) + handle_size;
         (&tracks[2]->local_frame.o.x)[i] = v;
     }
     MissionUi::render(a, b, c, d);
@@ -64,10 +64,10 @@ int UiC::kind() { return 3; }
 // @ 0x48b890
 UiD::UiD()
 {
-    f178 = 0;
-    f180 = 0;
-    f184 = 0;
-    f17c = 0.1f;
+    axis = 0;
+    dragging = 0;
+    grab_offset = 0;
+    handle_size = 0.1f;
     v168 = 1.0f;
 }
 
@@ -76,6 +76,6 @@ void UiD::render(rgl::scene* a, float* b, float* c, float* d)
 {
     b11c[0] = b11c[2] = 1;
     if (tracks[2])
-        (&tracks[2]->local_frame.o.x)[f178] = value();
+        (&tracks[2]->local_frame.o.x)[axis] = value();
     MissionUi::render(a, b, c, d);
 }

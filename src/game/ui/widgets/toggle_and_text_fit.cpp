@@ -80,12 +80,12 @@ void gui_manager::play_sound()
 // @ 0x48b320
 void UiA::render(rgl::scene* a, float* b, float* c, float* d)
 {
-    if (((f184 & 1) == 0 || v15c != 0) && ((f184 & 1) != 0 || f180 != 0))
-        f178 = 0;
+    if (((toggle_flags & 1) == 0 || v15c != 0) && ((toggle_flags & 1) != 0 || pressed != 0))
+        idle = 0;
     else
-        f178 = 1;
+        idle = 1;
     b11c[3] = 0;
-    if (f178 != 0) {
+    if (idle != 0) {
         b11c[2] = 1;
         b11c[1] = 0;
     } else {
@@ -122,11 +122,11 @@ int XyzButton::kind() { return 8; }
 // @ 0x48b4b0
 UiB::UiB()
 {
-    f178 = 0;
-    f17c = 0.008f;
+    axis = 0;
+    handle_size = 0.008f;
     v168 = 1.0f;
-    f180 = 0;
-    f184 = 0;
+    dragging = 0;
+    grab_offset = 0;
 }
 
 // @ 0x48b4f0
@@ -136,7 +136,7 @@ void UiB::render(rgl::scene* a, float* b, float* c, float* d)
     b11c[0] = 1;
     if (tracks[2]) {
         float v = value();
-        (&tracks[2]->local_frame.o.x)[f178] = v;
+        (&tracks[2]->local_frame.o.x)[axis] = v;
     }
     MissionUi::render(a, b, c, d);
 }

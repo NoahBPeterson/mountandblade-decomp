@@ -114,7 +114,7 @@ void renderer::reset_state()
     b547 = 0;
     dev->SetRenderState(D3DRS_ALPHABLENDENABLE, 0);
     cull_cache = -1;
-    f5b4 = -1;
+    technique_cache = -1;
     tex_factor = 0x12345678;
     tex_factor2 = 0x12345678;
     blend_mode = 0;
@@ -128,13 +128,13 @@ void renderer::reset_state()
     spec[0] = -234.23422241210938f;
     spec[1] = -234.23422241210938f;
     spec[2] = -234.23422241210938f;
-    f610 = 0;
+    spec_cache_flag = 0;
     if (g_use_shaders) {
         tex_id[0] = -457; tex_id[1] = -457; tex_id[2] = -457; tex_id[3] = -457; tex_id[4] = -457;
         light_count = 0;
         light_idx[0] = 0xffbd6370;
         g_effect->SetInt("iLightPointCount", 0);
-        f5b8 = 0xffffcfdf;
+        bone_cache_key = 0xffffcfdf;
         float inv = 1.0f / g_options.scale_x;
         D3DXVECTOR4 gamma(g_options.scale_x, g_options.scale_x, g_options.scale_x, g_options.scale_x);
         D3DXVECTOR4 ginv(inv, inv, inv, inv);

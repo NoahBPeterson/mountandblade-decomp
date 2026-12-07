@@ -203,7 +203,7 @@ void GameData::add_inventory(int item, int amount)
 
     if (free_slot >= 0) {
         agent->set_slot(item, free_slot, amount);
-        if (f13a34 == 0)
+        if (game_started == 0)
             return;
 
         {

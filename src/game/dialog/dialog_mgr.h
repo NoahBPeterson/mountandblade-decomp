@@ -23,7 +23,7 @@ struct DialogMgr {
     DialogRec* recs;                                       // +4
     int f8;                                                // +8 current state
     int fc;                                                // +0xc partner troop
-    int f10;                                               // +0x10 partner party
+    int partner_party;                                               // +0x10 partner party
     int partner_agent;                                     // +0x14 the agent the player talks to (-1: none; also read as the player's)
     int cur;                                               // +0x18 current dialog
     int cur_idx;                                           // +0x1c

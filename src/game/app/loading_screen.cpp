@@ -210,7 +210,7 @@ bool C4c3290::advance(int* step, int* total, tstring* text)
 
     text->assign("");
     if (*step == 0) {
-        f48 = 0;
+        module_entry_index = 0;
         { tstring key("ui_loading_module_info_file"); text->assign(g_strtable.lookup(key)->c_str()); }
         (*step)++;
     } else if (*step == 1) {
@@ -220,7 +220,7 @@ bool C4c3290::advance(int* step, int* total, tstring* text)
         FILE* f = fopen(path.c_str(), "r");
         if (f) {
             g_module_info.load(f);
-            f44 = g_module_info.count + 5;   // the table's count (g_module_info.count)
+            module_table_total = g_module_info.count + 5;   // the table's count (g_module_info.count)
             fclose(f);
         } else {
             mb_error("Unable to find module info file");

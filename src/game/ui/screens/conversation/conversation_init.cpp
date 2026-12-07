@@ -181,10 +181,10 @@ void Rec1208::init_screen()
     started = 1;
     talk->kids.push_back((MissionUi*)window);
     fr.m.o = rgl::vector4(0.0f, 0.0f, 10.0f);
-    f154 = rgl::vector4(0.0f, 0.0f, 0.0f);    // (w never written)
+    camera_target = rgl::vector4(0.0f, 0.0f, 0.0f);    // (w never written)
     f164 = 0;
     f168 = 0;
-    f16c = 1.0f;
+    camera_zoom = 1.0f;
 
     n_lines = 0;
 

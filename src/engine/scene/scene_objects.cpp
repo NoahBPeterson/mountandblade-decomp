@@ -425,7 +425,7 @@ namespace rgl {
 
 // @ 0x421720
 strategic_entity::strategic_entity()
-    : f2c0(0)
+    : move_counter(0)
 {
     map_kind = 0;
     matrix tmp;
@@ -438,7 +438,7 @@ strategic_entity::strategic_entity()
     nids = 0;
     shadow_skin = 0;
     shadow_scene = 0;
-    f290 = 0;
+    spare_array = 0;
     shadow_quality = 0;
     radius = 0.0f;
     shadow_drawn = 0;
@@ -446,7 +446,7 @@ strategic_entity::strategic_entity()
     shadow_pos.x = -100000000.0f;
     shadow_caster = -1;
     shadow_fade = 1.0f;
-    f2ec = 1;
+    keep_move_counter = 1;
     thresh = 2.0f;
 }
 

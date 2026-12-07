@@ -257,12 +257,12 @@ void Mission::reset()
     agents.reset();
     pool_j(this).reset();
     player_id = -1;
-    f60 = -1;
+    player_horse_id = -1;
     // The store order below is the original's (the compiler keeps it), so it is reproduced verbatim.
-    f65ac = 0;
+    water_scroll_time = 0;
     water = 0;
     precip_fx = 0;
-    f65bc = 0;
+    precip_fx_extra = 0;
     sun_fx = 0;
     sun_fx_mesh = 0;
     sun_mesh = 0;
@@ -275,7 +275,7 @@ void Mission::reset()
     flare_amt = 0;
     wind_a = 0;
     rain_snd = -1;
-    f6598 = vector4(10.0f, 10.0f, 10.0f);
+    player_spawn_pos = vector4(10.0f, 10.0f, 10.0f);
     terrain.init();
     marker_poly = 0;
     marker_spikes = 0;
@@ -300,7 +300,7 @@ void Mission::setup_ambient(int level_idx, int spec_idx, float t)
     EnvRow* sp = g_env_rows + spec_idx;
 
     {
-        vector4 col = rgl::unpack_color((const unsigned*)&sp->f44);
+        vector4 col = rgl::unpack_color((const unsigned*)&sp->fog_color);
 
         float k;
         if (t * 60.0f < 0.0f)
@@ -349,7 +349,7 @@ void Mission::setup_ambient(int level_idx, int spec_idx, float t)
         // ---- variant B: an anisotropically scaled wind gust
         float p = (float)pow((double)(1.0f - k), 1.5);
         vector4 u(p * sp->v20[0], p * sp->v20[1], p * sp->v20[2]);
-        if ((sp->f10 & 0x10000000) || sqrtf(u.x * u.x + (u.y * u.y + u.z * u.z)) < 0.1f)
+        if ((sp->sky_flags & 0x10000000) || sqrtf(u.x * u.x + (u.y * u.y + u.z * u.z)) < 0.1f)
             wind_a->flags |= 2;
         if (!g_use_shaders) {
             u.x = sqrtf(u.x);
@@ -450,7 +450,7 @@ void rgl::world::build_faces(NavData* map)
         for (int i = 0; i < map->cells[k].npts; i++)
             f->v[i] = map->verts[map->cells[k].vidx[i]].p;
         f->m4 = k;
-        f->m8 = map->cells[k].f68;
+        f->m8 = map->cells[k].face_flags;
         {
             matrix m;
             f->transform((const pos*)bf_identity_pos(&m));
@@ -554,7 +554,7 @@ void Mission::post_spawn(Agent* a)
         return;
     int idx;
     int owner = 0;
-    if ((g_game->scenes[scene_idx].flags & 1) == 0 && f6608 != 4) {
+    if ((g_game->scenes[scene_idx].flags & 1) == 0 && party_terrain_type != 4) {
         int k;
         if (precip_mode == 0) {
             k = 4;

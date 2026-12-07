@@ -98,7 +98,7 @@ struct localized {
 
 // @ 0x4d5ba0
 // The selected quest's record: the selected row indexes the quest numbers of the rows.
-#define QREC (&g_game->quests[indices[f250]])
+#define QREC (&g_game->quests[indices[selected_row]])
 
 void Rec454::fill()
 {
@@ -112,7 +112,7 @@ void Rec454::fill()
     // the date line: "ui_given_on_date" formatted with g_quest_text, which the game's text helper fills
     {
         tstring key("ui_given_on_date");
-        int days = (int)(g_game->quests[indices[f250]].f11c);
+        int days = (int)(g_game->quests[indices[selected_row]].start_time);
         GameData* g = g_game;
         g_script.result_string.assign("");
         ((GameData*)g)->emit_event(0xf, days / 24, days);
@@ -133,7 +133,7 @@ void Rec454::fill()
         tstring key("ui_days_since_given");
         tstring* e = g_strtable.lookup(key);
         const char* fmt = e->buf ? e->buf : (const char*)&e->buf;
-        int given = (int)(QREC->f11c * (1.0f / 24));
+        int given = (int)(QREC->start_time * (1.0f / 24));
         int now = (int)(g_ticks[1] * 4.1666667e-07f);
         mb_snprintf(buf, 0x200, fmt, now - given);
     }
@@ -169,7 +169,7 @@ void Rec454::fill()
 // @ 0x4d6270
 void Recd8::update_days()
 {
-    float v = g_options.f74 * 75.0f;
+    float v = g_options.battle_size * 75.0f;
     float f = (float)floor(v);
     int n = (int)f;
     int r;
@@ -212,7 +212,7 @@ void Recd8::frame_update(float)
     if (s84->clear_mask(0x10000))
         g_options.exp_arg = control_float(s84);
     if (sl78->clear_mask(0x10000)) {
-        g_options.f74 = control_float(sl78);
+        g_options.battle_size = control_float(sl78);
         update_difficulty();
         update_days();
     }

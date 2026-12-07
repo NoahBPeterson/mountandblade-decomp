@@ -18,8 +18,8 @@ struct vertex60 {                // 0x60 bytes, vector at mesh+0x50 (index read 
     vec2 uv2;                    // 0x48: the second texture coordinate (the dust's cell position, the ground's detail uv)
     int index;                   // 0x50: point index
     unsigned color;              // 0x54: packed ARGB
-    int f58;                     // 0x58: linear colour (0x419360)
-    int f5c;
+    int linear_color;                     // 0x58: linear colour (0x419360)
+    int extra_word;
 };
 
 // 0x20 bytes: one morph key frame (two vector4 arrays). Out-of-line ctor 0x411780, copy 0x411c10.

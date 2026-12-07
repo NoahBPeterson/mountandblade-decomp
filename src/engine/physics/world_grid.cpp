@@ -95,7 +95,7 @@ int NavData::add(int n, const vector4* pts)
     cells[idx].npts = n;
     cells[idx].pos4() = sum;
     cells[idx].mask() = 0;
-    cells[idx].f68 = 0;
+    cells[idx].face_flags = 0;
     for (int k = 0; k < n; k++) {
         cells[idx].targets()[k] = -1;
         cells[idx].verts()[k] = base + k;

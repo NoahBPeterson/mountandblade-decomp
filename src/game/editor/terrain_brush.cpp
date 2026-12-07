@@ -258,31 +258,31 @@ void Terrain::brush(TerrainDesc* desc, int* pidx, int* cell, float* amt, int* op
                 int yp1 = cell[1] + 1;
                 float sum = 0.0f;
                 if (x >= 0 && x < w && yp1 >= 0 && yp1 < h) {
-                    sum = flat()[x * 251 + yp1].f88
+                    sum = flat()[x * 251 + yp1].elevation_offset
                         + flat()[x * 251 + yp1].h2;
                     cnt = 1;
                 }
                 int xp1 = x + 1;
                 if (xp1 >= 0) {
                     if (xp1 < w && yp1 >= 0 && yp1 < h) {
-                        sum += flat()[xp1 * 251 + yp1].f88
+                        sum += flat()[xp1 * 251 + yp1].elevation_offset
                              + flat()[xp1 * 251 + yp1].h2;
                         cnt++;
                     }
                     if (xp1 >= 0 && xp1 < w && cell[1] >= 0 && h > cell[1]) {
                         cnt++;
-                        sum += flat()[xp1 * 251 + cell[1]].f88
+                        sum += flat()[xp1 * 251 + cell[1]].elevation_offset
                              + flat()[xp1 * 251 + cell[1]].h2;
                     }
                 }
                 int ym1 = cell[1] - 1;
                 if (xp1 >= 0 && xp1 < w && ym1 >= 0 && ym1 < h) {
-                    sum += flat()[xp1 * 251 + ym1].f88
+                    sum += flat()[xp1 * 251 + ym1].elevation_offset
                          + flat()[xp1 * 251 + ym1].h2;
                     cnt++;
                 }
                 if (x >= 0 && x < w && ym1 >= 0 && ym1 < h) {
-                    sum += flat()[x * 251 + ym1].f88
+                    sum += flat()[x * 251 + ym1].elevation_offset
                          + flat()[x * 251 + ym1].h2;
                     cnt++;
                 }
@@ -290,26 +290,26 @@ void Terrain::brush(TerrainDesc* desc, int* pidx, int* cell, float* amt, int* op
                 if (xm1 >= 0) {
                     if (xm1 < w && ym1 >= 0 && ym1 < h) {
                         cnt++;
-                        sum += flat()[xm1 * 251 + ym1].f88
+                        sum += flat()[xm1 * 251 + ym1].elevation_offset
                              + flat()[xm1 * 251 + ym1].h2;
                     }
                     if (xm1 >= 0 && xm1 < w && cell[1] >= 0 && cell[1] < h) {
                         cnt++;
-                        sum += flat()[xm1 * 251 + cell[1]].f88
+                        sum += flat()[xm1 * 251 + cell[1]].elevation_offset
                              + flat()[xm1 * 251 + cell[1]].h2;
                     }
                     if (xm1 >= 0 && xm1 < w && yp1 >= 0 && yp1 < h) {
-                        sum += flat()[xm1 * 251 + yp1].f88
+                        sum += flat()[xm1 * 251 + yp1].elevation_offset
                              + flat()[xm1 * 251 + yp1].h2;
                         cnt++;
                     }
                 }
                 if (x >= 0 && x < w && cell[1] >= 0 && cell[1] < h) {
                     cnt++;
-                    sum += flat()[x * 251 + cell[1]].f88
+                    sum += flat()[x * 251 + cell[1]].elevation_offset
                          + flat()[x * 251 + cell[1]].h2;
                 }
-                float centre = flat()[x * 251 + cell[1]].f88
+                float centre = flat()[x * 251 + cell[1]].elevation_offset
                              + flat()[x * 251 + cell[1]].h2;
                 v = ((1.0f - amount) * centre + ((centre + sum) * amount) / (float)(cnt + 1)) + v - centre;
             }

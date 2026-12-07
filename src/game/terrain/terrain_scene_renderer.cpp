@@ -670,13 +670,13 @@ void NavData::compute_bounds()
 {
     if (verts.size()) {
         e44 = verts[0].p;
-        f54 = verts[0].p;
+        bounds_max = verts[0].p;
     }
     for (unsigned i = 0; i < verts.size(); i++) {
         // pointers taken inside the loop: cl then re-reads the vertex base after every store (the loop reads the raw
         // element pointer, as &*begin(): the real operator[] here costs 28 aligned bytes; verts[0] above is the real one)
         rgl::vector4* mn = &e44;
-        rgl::vector4* mx = &f54;
+        rgl::vector4* mx = &bounds_max;
         if (mn->x > (&*verts.begin())[i].p.x) mn->x = (&*verts.begin())[i].p.x;
         if (mx->x < (&*verts.begin())[i].p.x) mx->x = (&*verts.begin())[i].p.x;
         if (mn->y > (&*verts.begin())[i].p.y) mn->y = (&*verts.begin())[i].p.y;

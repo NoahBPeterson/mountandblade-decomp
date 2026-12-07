@@ -37,7 +37,7 @@ void CharSheet::refresh_panels()
         xp_bar->set_text(t);
     }
 
-    if (name->f181 == 0) {
+    if (name->has_selection == 0) {
         tstring* n = g_strtable.find(&c->key);
         if (n == 0) n = &c->name;     // 0x4f08d6: mov eax, esi (the Troop itself, not its key at +0x20)
         tstring t(n->c_str());

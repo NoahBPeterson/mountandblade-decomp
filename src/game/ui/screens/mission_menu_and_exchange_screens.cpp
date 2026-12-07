@@ -63,7 +63,7 @@ void MissionCtx::setup_entry(MenuEntry* e)
     mission_type* t = &g_mission_types[e->id];
     if (e->id <= 6)
     {
-        setup(t->f10, 0);   // 0x513f80
+        setup(t->setup_arg, 0);   // 0x513f80
         return;
     }
     int r = rand() % 100;
@@ -105,13 +105,13 @@ void Rec34::frame_update(float)
     if (w04 == 0)
     {
         char b;
-        if (f30->clear_mask(0x10000) || (g_keyboard.down[0x1c] == 0 && g_keyboard.prev[0x1c] != 0))
+        if (done_button->clear_mask(0x10000) || (g_keyboard.down[0x1c] == 0 && g_keyboard.prev[0x1c] != 0))
             g_map_flags.commit((char*)&b);
     }
     else
     {
         char b;
-        if (f30->clear_mask(0x10000) || (g_keyboard.down[0x1c] == 0 && g_keyboard.prev[0x1c] != 0))
+        if (done_button->clear_mask(0x10000) || (g_keyboard.down[0x1c] == 0 && g_keyboard.prev[0x1c] != 0))
             g_map_flags.commit((char*)&b);
     }
 }
@@ -148,7 +148,7 @@ void PartyScreen::frame_update(float)
             goto after_scroll;
         }
     } else {
-        if (g_gui.mouse[0] < 0.5f && f8c8 == 2)
+        if (g_gui.mouse[0] < 0.5f && layout_mode == 2)
             extra = 1;
     }
 
@@ -158,11 +158,11 @@ void PartyScreen::frame_update(float)
     if (g_gui.wheel != 0) {
         Camera* w = member_list[extra][slot];
         UiD* s = w->follow[1];
-        float* pe = &s->rect_max[s->f178];
-        float ratio = (s->v168 - s->f16c) / (s->f170 - s->f16c);
-        float fv = (*pe - s->f17c) * ratio;
+        float* pe = &s->rect_max[s->axis];
+        float ratio = (s->v168 - s->range_min) / (s->range_max - s->range_min);
+        float fv = (*pe - s->handle_size) * ratio;
         float t = (float)g_gui.wheel / *pe;
-        t = t * s->f17c;
+        t = t * s->handle_size;
         t = t * 0.0005f;
         fv += t;
         s->set_value(fv);
@@ -208,7 +208,7 @@ after_scroll:
             count = party_index(pid)->stacks[slot].count;
         flag = 0;
         for (i = 0; i < count; i++) {
-            if (action_btn->f104 & 3)
+            if (action_btn->state_flags & 3)
                 break;
             w14 = party_index(pid)->stacks[slot].troop;
             v = 0;
@@ -220,7 +220,7 @@ after_scroll:
                 bool ok = g_game->emit_event(10, w14, g_game->main_party);   // 0x435790
                 v = g_script.trigger_result.store0;
                 if (!ok)
-                    v = g_game->f13a20;
+                    v = g_game->default_prisoner_price;
             }
             if (cmp_party == g_game->player)
                 v = -v;
@@ -283,7 +283,7 @@ after_scroll:
             j++;
         }
 
-        if ((sel->flags & 1) || sel->f14 < sel->count) {
+        if ((sel->flags & 1) || sel->upgradable < sel->count) {
             if (found)
                 goto overflow_path;
             goto merge;
@@ -304,7 +304,7 @@ after_scroll:
                     } while (k < n);
                 }
                 if (k == ((Party*)party_index(pid))->max_stacks()) {
-                    limit = sel->f14;
+                    limit = sel->upgradable;
                     if (limit > sel->count)
                         limit = sel->count;
                 }
@@ -318,7 +318,7 @@ merge:
             sel->troop = tsel->upgrade_troop[0];
         else
             sel->troop = second_upgrade(tsel);
-        sel->f14 = 0;
+        sel->upgradable = 0;
         sel->xp = 0;
         goto tail;
 
@@ -331,7 +331,7 @@ overflow_path:
         for (int k = 0; k < limit; k++) {
             if (locked)
                 break;
-            sel->f14--;
+            sel->upgradable--;
             PartyX* p = party_index(pid);
             old10 = p->stacks[slot].wounded;
             rnd = rand();
@@ -343,8 +343,8 @@ overflow_path:
             p->stacks[slot].count = cc;
             if (cc < p->stacks[slot].wounded)
                 p->stacks[slot].wounded = cc;
-            if (cc < p->stacks[slot].f14)
-                p->stacks[slot].f14 = cc;
+            if (cc < p->stacks[slot].upgradable)
+                p->stacks[slot].upgradable = cc;
             if (p->stacks[slot].count < 1)
                 p->remove_row(slot, g_game->stack_seeds);
             p->dirty = 1;
@@ -532,7 +532,7 @@ void PartyScreen::stack_remove(int party_id, int slot, int dst_id, int* was_pres
         Stack* row = &party_index(dst_id)->stacks[found];
         row->count = 0;
         row->flags = 0;
-        row->f14 = 0;
+        row->upgradable = 0;
         row->spawned = 0;
         row->wounded = 0;
         row->xp = 0;
@@ -577,7 +577,7 @@ void GameData::update_party_sprites()
 {
     WL_MARKER(12)
     PartyMgr* mgr = &parties;
-    PartyX* p = party_index(this, f7c);
+    PartyX* p = party_index(this, temp_party);
     if (((Party*)p)->sum_stat(0x10) != 0) {
         int qi = mgr->lookup(main_party);
         Party* page = mgr->pages[qi >> 4];
@@ -619,7 +619,7 @@ void GameData::update_party_sprites()
             row++;
         } while (i < p->nstacks);
     }
-    Party* e = mgr->get(f7c);
+    Party* e = mgr->get(temp_party);
     e->nstacks = 0;
     WL_MARKER(13)
 }
@@ -641,11 +641,11 @@ void PartyScreen::set_selection(int a, int b, int c)
 
 static __forceinline float anim_value(UiD* vs)
 {
-    float* base = &vs->rect_max[vs->f178];
-    float a = vs->v168 - vs->f16c;
-    float b = vs->f170 - vs->f16c;
-    return (a / b) * (base[0] - vs->f17c)
-         + ((float)g_gui.wheel / base[0]) * vs->f17c * 0.0005f;
+    float* base = &vs->rect_max[vs->axis];
+    float a = vs->v168 - vs->range_min;
+    float b = vs->range_max - vs->range_min;
+    return (a / b) * (base[0] - vs->handle_size)
+         + ((float)g_gui.wheel / base[0]) * vs->handle_size * 0.0005f;
 }
 
 

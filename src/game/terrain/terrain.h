@@ -48,16 +48,16 @@ struct terrain_cell {
     unsigned flags;                             // +0x1c (layer bits; 0 after init, 0x4644e0)
     rgl::vector4 nrm;                                   // +0x20 accumulated vertex normal; nrm.z is the slope term of 0x4664e0
     vec2 disp, dir;                             // +0x30 / +0x38 flow displacement and unit direction (0x468fc0, 0x469a70); 0x4644e0 sets (x * 0.7, y * 0.7), (0, 1)
-    float f40;                                  // +0x40 sun visibility (terrain_b 0x473980)
+    float sun_visibility;                                  // +0x40 sun visibility (terrain_b 0x473980)
     int order;                                  // +0x44 step number when the path walk visited it (-1 after init)
     union {
         float w[15];                            // +0x48 layer weights
         struct { float w0, v4c, v50, v54; int layer[11]; };     // +0x48; v4c / v50 / v54 are w[1..3]; layer[i] = +0x58 + 4 i
     };
     float h2;                                   // +0x84 copy of the height (0x4661e0)
-    float f88;                                  // +0x88 height offset of the elevation layer (0x467250)
-    int f8c;                                    // +0x8c leveling layer value (0x467250)
-    float f90;                                  // +0x90 (1.0 after init)
+    float elevation_offset;                                  // +0x88 height offset of the elevation layer (0x467250)
+    int leveling_value;                                    // +0x8c leveling layer value (0x467250)
+    float color_scale;                                  // +0x90 (1.0 after init)
 
     int kind();                                 // 0x4646b0 (thiscall): the heaviest layer (> 0.4) or 0
     void init(const rgl::vector4* p);           // 0x4644e0
@@ -70,7 +70,7 @@ struct terrain_quad {
     int tri[2];                                 // +4 / +8 triangle kinds (0x466930)
     rgl::vector4 nrm[2];                        // +0xc / +0x1c triangle normals (0x46ad50); nrm[0].z / nrm[1].z are read as f14 / f24 by 0x467530
     int slot[2];                                // +0x2c / +0x30 (-1 after init and in 0x46a270)
-    float f34;                                  // +0x34 (0x466aa0)
+    float particle_chance;                                  // +0x34 (0x466aa0)
     void init();                                // 0x464760
 };
 
@@ -79,7 +79,7 @@ struct terrain_quad {
 struct TerrainParticle {                               // 0xa0
     int type;                                   // +0x00 index into g_ptypes
     int cx, cy;                                 // +0x04 / +0x08 source cell
-    int f0c;                                    // +0x0c
+    int triangle;                                    // +0x0c
     char f10[0x14 - 0x10];
     rgl::matrix frame;                          // +0x14 copy of the source frame
     rgl::vector4 dir;                           // +0x54

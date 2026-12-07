@@ -126,7 +126,7 @@ rgl::mesh* __cdecl make_item_mesh(const ItemRef* ref, const float* scale);   // 
 inline NodeA* new_frame_widget()
 {
     NodeA* w = new NodeA;
-    w->f188 = 0;
+    w->closes_on_click = 0;
     return w;
 }
 #include "game/campaign/map_widget.h"                                      // MapWidget: the 3D view widget (ctor 0x4ed630, vptr 0x598698, size 0x358)

@@ -245,9 +245,9 @@ void GameData::train_troops()
         if (troops[q.troop].flags30 & 0x10) {
             add_experience(q.troop, gain[i]);
         } else {
-            int old = q.f14;
+            int old = q.upgradable;
             p->add_xp_to_stack(i, gain[i]);
-            if (q.f14 > old)
+            if (q.upgradable > old)
                 changed = true;
         }
     }

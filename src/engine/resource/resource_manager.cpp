@@ -129,7 +129,7 @@ void rgl::mesh::linearise_vertex_colors()
             c.y = (float)pow(c.y, 2.2f);
             c.z = (float)pow(c.z, 2.2f);
             v.color = pack_color(&c);
-            vertices[i].f58 = vertices[i].color;
+            vertices[i].linear_color = vertices[i].color;
         }
     }
 }
@@ -1048,11 +1048,11 @@ stream_base* read_mesh(stream_base* s, mesh* m)
     for (i = 0; i < nverts; i++) {
         in->r_int(&vat(m->vertices, i).index);
         in->r_uint(&vat(m->vertices, i).color);
-        vat(m->vertices, i).f5c = 0;
+        vat(m->vertices, i).extra_word = 0;
         vertex60* v = &vat(m->vertices, i);
         in->r_float(&v->pos.x).r_float(&v->pos.y).r_float(&v->pos.z);
         m->vertices[i].normal = m->vertices[i].pos;
-        m->vertices[i].f58 = m->vertices[i].color;
+        m->vertices[i].linear_color = m->vertices[i].color;
         for (int j = 0; j < 2; j++) {
             float* f = &vat(m->vertices, i).uv.x + j * 2;
             in->r_float(f).r_float(f + 1);

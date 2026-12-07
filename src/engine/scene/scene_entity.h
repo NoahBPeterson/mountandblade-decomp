@@ -143,14 +143,14 @@ struct strategic_entity : entity {
     vector4 shadow_pos;         // 0x278 where the ground cache was last built (x = -1e8 from the constructor)
     skin* shadow_skin;          // 0x288 the shadow-map render target (released through the manager)
     scene* shadow_scene;        // 0x28c shadow scene (deleted by the dtor 0x428120)
-    int* f290;                  // 0x290 plain array
+    int* spare_array;                  // 0x290 plain array
     float shadow_fade;          // 0x294 scales both shadow strengths (1.0 from the constructor)
     int shadow_caster;          // 0x298 id of an entity rendered into the shadow scene too (-1: none)
     gui_timer tm2a0;            // 0x2a0 clock index, 0x2a8 its stamp
     gui_timer tm2b0;            // 0x2b0 clock index, 0x2b8 its stamp
-    int f2c0;                   // 0x2c0
+    int move_counter;                   // 0x2c0
     char pad2c4[0x2ec - 0x2c4];   // +0x2c4 evidence: no instruction of the entity's own functions (ctor 0x421720, update 0x421b70, dtor 0x428120, render 0x42a090, 0x42a1f0, 0x42a480, 0x42b080 and every slot between 0x421720 and 0x42d000) has a displacement in +0x2c4..+0x2eb; the 61 functions of the image that do (capstone scan of .text) are the Agent / spawn record (Mission::spawn_full 0x483870, agent_hud 0x4f7f00, agent_logic) and the map panel / mission context records (reached through their own pointers, not through a strategic_entity)
-    int f2ec;                   // 0x2ec
+    int keep_move_counter;                   // 0x2ec
     vector4 last_pos;           // 0x2f0
     float thresh;               // 0x300
     FxDef* fx;                  // 0x304

@@ -42,8 +42,8 @@ void MissionUi::refresh()
         unsigned w = fD4;
         if (w & 1) v15c = v15c + 1;
         else if (w & 2) v15c = v15c - 1;
-        if (v15c < f160) v15c = f160;
-        else if (v15c > f164) v15c = f164;
+        if (v15c < value_min) v15c = value_min;
+        else if (v15c > value_max) v15c = value_max;
         if (w & 3) g_gui.close_pending = 1;
     }
     fCC = 0;
@@ -64,11 +64,11 @@ int MissionUi::kind() { return 0; }
 char ContainerBase::key(unsigned mask)
 {
     char r = 0;
-    if (f104 & 3) return 0;
+    if (state_flags & 3) return 0;
     if (mask & 7) {
         for (std::vector<MissionUi*>::iterator it = kids.begin(); it != kids.end(); ++it) {
             MissionUi* c = *it;
-            if ((c->f104 & 3) == 0) {
+            if ((c->state_flags & 3) == 0) {
                 bool inside = false;
                 if (c->rect_min.x + c->position.x <= g_gui.mouse[0] && g_gui.mouse[0] < c->rect_max.x + c->position.x &&
                     c->rect_min.y + c->position.y <= g_gui.mouse[1] && g_gui.mouse[1] < c->rect_max.y + c->position.y)
@@ -88,7 +88,7 @@ char ContainerBase::key(unsigned mask)
         }
     } else {
         for (int i = (int)kids.size() - 1; i >= 0 && !r; i--) {
-            if ((kids[i]->f104 & 3) == 0) {
+            if ((kids[i]->state_flags & 3) == 0) {
                 if (kids[i]->rect_min.x + kids[i]->position.x <= g_gui.mouse[0] && g_gui.mouse[0] < kids[i]->rect_max.x + kids[i]->position.x &&
                     kids[i]->rect_min.y + kids[i]->position.y <= g_gui.mouse[1] && g_gui.mouse[1] < kids[i]->rect_max.y + kids[i]->position.y)
                     r = kids[i]->key(mask);
@@ -102,15 +102,15 @@ char ContainerBase::key(unsigned mask)
 
 void ContainerBase::refresh()
 {
-    if ((fCC & fD0) && (fD4 & 4) && f158) {
+    if ((fCC & fD0) && (fD4 & 4) && dropdown_owner) {
         unsigned top = (unsigned)-1;
         for (unsigned i = 0; i < kids.size(); i++) {
             if (kids[i]->test_c8(0x10000))
                 top = i;
         }
         if ((int)top >= 0)
-            f158->set15c(top);
-        f158->key(0x10000);
+            dropdown_owner->set15c(top);
+        dropdown_owner->key(0x10000);
     }
     MissionUi::refresh();
 }
@@ -118,7 +118,7 @@ void ContainerBase::refresh()
 char NodeA::key(unsigned mask)
 {
     if (ContainerBase::key(mask)) return 1;
-    if (f188 && (mask & 0x10)) {
+    if (closes_on_click && (mask & 0x10)) {
         g_gui.close_pending = 1;
         return 1;
     }

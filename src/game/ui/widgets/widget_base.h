@@ -104,8 +104,8 @@ struct MissionUi {
     vec2 rect_max;                          // +0xf0 the far corner of the widget's rectangle, relative to position (set_xy 0x4889b0;
                                             //       the hit tests; the text layout's xmax)
     vec2 rect_min;                          // +0xf8 the near corner (move_f8 0x4889e0; the text layout's xmin)
-    int f100;                               // +0x100 (1)  0x48ae20
-    unsigned f104;                          // +0x104 flag word (bit 0 hidden, bit 1 tint)  0x488720, 0x488c90..0x488cc0
+    int animate_pending;                               // +0x100 (1)  0x48ae20
+    unsigned state_flags;                          // +0x104 flag word (bit 0 hidden, bit 1 tint)  0x488720, 0x488c90..0x488cc0
     rgl::mesh* tracks[5];                   // +0x108 child meshes (vtable 0x54a6f4); [4] is the primary one  0x488720, 0x488ad0, 0x48b4f0
     unsigned char b11c[5];                  // +0x11c..0x120 per-child "advance" flags  0x488720, 0x48ae20; [4] = 0x120 set by 0x488b50
     unsigned char b121;                     // +0x121  0x488720, 0x48b180
@@ -114,17 +114,17 @@ struct MissionUi {
     tstring name;                           // +0x128  0x488b50, 0x488c70
     vec2 text_offset;                       // +0x138 the text's offset in the widget  0x488a10, 0x488b50
     vec2 text_scale;                        // +0x140 the glyph scale  0x48b090, 0x488b50
-    unsigned f148;                          // +0x148 option flags  0x488a40, 0x488b50
+    unsigned text_layout_flags;                          // +0x148 option flags  0x488a40, 0x488b50
     unsigned color14c, color150;            // +0x14c / +0x150  0x488720, 0x488b10, 0x488b20
     MissionUi* p154;                        // +0x154 forwarding target  0x488970
-    MissionUi* f158;                               // +0x158  0x48ae20 (the window a drop-down list opened from: widget_manager.cpp, ContainerBase::refresh)
+    MissionUi* dropdown_owner;                               // +0x158  0x48ae20 (the window a drop-down list opened from: widget_manager.cpp, ContainerBase::refresh)
     int v15c;                               // +0x15c  0x488890
-    int f160;                               // +0x160
-    int f164;                               // +0x164 (1)
+    int value_min;                               // +0x160
+    int value_max;                               // +0x164 (1)
     float v168;                             // +0x168 value / current  0x4888b0
-    float f16c;                             // +0x16c range min
-    float f170;                             // +0x170 range max (1.0)  0x48ae20
-    int f174;                               // +0x174
+    float range_min;                             // +0x16c range min
+    float range_max;                             // +0x170 range max (1.0)  0x48ae20
+    int unused_after_range;                               // +0x174
 
     MissionUi();                                        // 0x48ae20
     unsigned flag1() const;                             // 0x50cc60 (game/ui/widgets/text_box.cpp: the hidden bit)

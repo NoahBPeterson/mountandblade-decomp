@@ -458,7 +458,7 @@ void C4c31c0::list_saves()
                 slot->name = hdr.title;
                 slot->date.assign(text);
                 int year = hdr.year;
-                int day = hdr.f30;
+                int day = hdr.module_version;
                 slot->year = year;
                 slot->month = day;
                 slot->bad_type = 0;
@@ -482,13 +482,13 @@ bool SlotHeader::read_slot(stream_base* r)
 {
     r->r_int(&month);                           // +0x2c
     r->r_int(&year);                            // +0x28
-    f30 = 0;                                    // +0x30
+    module_version = 0;                                    // +0x30
     if (year >= 0x2c0)
-        r->r_int(&f30);
+        r->r_int(&module_version);
     if (year > 0x3c0)
         r->r_tstr(&title);
     stream_base& inner = r->r_tstr(&body);      // the hero's name; the next word is read through the returned stream
-    inner.r_int(&f20);                          // +0x20
+    inner.r_int(&trailer_word);                          // +0x20
     if (year <= 0x3c0)
         title = body;                           // +0x00 = +0x10
     r->r_float(&time);                          // +0x24
@@ -557,7 +557,7 @@ void C4c31c0::slot_button(ContainerBase* parent, int slot, MissionUi** out)
         }
         *out = b;
     }
-    static_cast<UiA*>(*out)->f184 = 1;
+    static_cast<UiA*>(*out)->toggle_flags = 1;
 
     // two named keys in one block: both live until d27 returns, the second is built after the first lookup
     {
@@ -1102,10 +1102,10 @@ void Terrain::init_map(TerrainDesc* desc)
     for (r = 0; r <= h; r++) {
         int i;
         for (i = 0; i <= w; i++) {
-            cell[i][r].f88 = 0.0f;      // stored through cell[], read back through c: cl keeps the reload (fld f88; fadd h2)
+            cell[i][r].elevation_offset = 0.0f;      // stored through cell[], read back through c: cl keeps the reload (fld elevation_offset; fadd h2)
             terrain_cell& c = cell[i][r];
-            c.pos.z = c.f88 + c.h2;
-            c.f8c = -1;
+            c.pos.z = c.elevation_offset + c.h2;
+            c.leveling_value = -1;
             int k;
             for (k = 0; k < 11; k++)
                 c.layer[k] = 0;
@@ -1225,10 +1225,10 @@ void Skin::read(MsStream* s)
     for (i = 0; i < n_face_keys; i++) {
         FaceKey* q = &face_keys[i];
         stream_str(s, &q->key);
-        stream_i(s, &q->f20);
-        stream_u(s, &q->f2c);
-        stream_f(s, &q->f24);
-        stream_f(s, &q->f28);
+        stream_i(s, &q->key_frame);
+        stream_u(s, &q->unused_flags);
+        stream_f(s, &q->morph_min);
+        stream_f(s, &q->morph_max);
         stream_str(s, &q->name);
         q->name.underscores_to_spaces();                             // 0x42bf80
         std::vector<rgl::point20>& pts = head->lists[0][0]->get70_rec();

@@ -51,12 +51,12 @@ struct FaceGen : head_rec { MB_ZERO_TAIL(FaceGen)   // vtable 0x595c68
     MissionUi* b_reset;                                 // +0x344
     MissionUi* b_randomize;                             // +0x348
     rgl::strategic_entity* ent;                         // +0x34c
-    int f350;                                           // +0x350
-    int f354;                                           // +0x354
-    int f358;                                           // +0x358
-    int f35c;                                           // +0x35c
-    float f360;                                         // +0x360
-    float f364;                                         // +0x364
+    int beard_choice;                                           // +0x350
+    int hair_choice;                                           // +0x354
+    int face_variant;                                           // +0x358
+    int face_texture_choice;                                           // +0x35c
+    float age;                                         // +0x360
+    float hair_color;                                         // +0x364
     union {
         PackedState state;                              // +0x368 the face as the troop record packs it (Animator::pack_state 0x4eb660)
         float pose[8];                                  // +0x368 the same 32 bytes, written back to the troop record by Done

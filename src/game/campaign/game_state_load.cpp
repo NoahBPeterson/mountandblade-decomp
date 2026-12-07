@@ -57,7 +57,7 @@ void C4c2fb0::frame_update(float)
     tstring s;
     char buf[0x100];
 
-    bool ok = sub(&counter, &f40, &s);
+    bool ok = sub(&counter, &sub_unused_arg, &s);
     _snprintf(buf, 0x100, "%d", counter);
     hint->set_text(s);
 
@@ -124,7 +124,7 @@ bool C4c2fb0::sub(int* counter, int* unused, tstring* out)
         Game* g = new Game;
         g_game = g;
         g->reset();
-        static_cast<Game*>(g_game)->init(g_module_name, f8c, w04 == 2 || w04 == 3);
+        static_cast<Game*>(g_game)->init(g_module_name, save_slot, w04 == 2 || w04 == 3);
         g_game->scene_open = 1;
         *counter = *counter + 1;
         tstring t1("ui_loading_setting_data");
@@ -221,7 +221,7 @@ void Game::init(const tstring& name, int value, char flag)
     main_party = 0;
     sel_party = 0;
     map_live = 1;
-    f80 = 2;
+    camp_party = 2;
     cnt_killed = 0;
     cnt_killed_friend = 0;
     cnt_ko = 0;
@@ -244,22 +244,22 @@ void Game::reset()
     editor.col.z = 1.0f;
     flag18 = 0;
     reveal_all = 0;
-    f7c = 1;
+    temp_party = 1;
     map_live = 1;
-    f13acc = 1.0f;
-    f13aa0 = 0;
-    f13aa4 = 1;
-    f14058 = 0;
-    f13ac8 = 0;
+    label_scale = 1.0f;
+    rest_until_timer = 0;
+    map_time_mode = 1;
+    map_time_step = 0;
+    report_pending = 0;
     map_track = 0;
     map_obj = 0;
-    f139e4 = 0;
+    third_person_view = 0;
     start_map_conversation = 0;
     map_conversation_troop = -1;
     map_conversation_mode = -1;
-    f13b60 = -1;
-    f13ae8 = 0;
-    fb4 = 1;
+    last_report_day = -1;
+    tutorial_flags = 0;
+    manual_save_mode = 1;
     debugger.enabled = 0;
     debugger.shown = 0;
     editor.active = 0;
@@ -273,8 +273,8 @@ void Game::reset()
     editor.list_top = -1;
     editor.list_sel = -1;
     editor.flag_c8 = 0;
-    editor.f1a0c0 = -1;
-    editor.f1a0c4 = -1;
+    editor.prev_list_mode = -1;
+    editor.prev_list_sel = -1;
     editor.dialog_shown = 0;
     editor.sx = 1.0f;
     editor.sz = 1.0f;
@@ -286,7 +286,7 @@ void Game::reset()
     editor.axis = 0;
     editor.sel_index = -1;
     editor.sel.clear();
-    f13a34 = 1;
+    game_started = 1;
     screen_troop = -1;
     jump_scene = -1;
     presentation = -1;
@@ -297,26 +297,26 @@ void Game::reset()
     menu_tableau = -1;
     editor.list_dirty = 0;
     editor.dirty = 0;
-    editor.f1a1d4 = 0;
+    editor.modifier_held = 0;
     jump_entry = 0;
     jump_mission = 0;
     screen_party = 0;
-    f13a08 = 0;
+    encounter_troop = 0;
     attach_party = -100000;
     attach_scene = -100000;
-    f13a18 = 0;
+    battle_pending = 0;
     attach_flip = 0;
-    f13a24 = 0;
-    f13a28 = 0;
-    f13a2c = 0;
+    unused_zeroed_a = 0;
+    unused_zeroed_b = 0;
+    unused_zeroed_c = 0;
     range_lo = 0;
     range_hi = 100;
     rest_period = -10.0f;
     rest_attackable = 0;
     rest_interactive = 0;
     rest_time_speed = 0;
-    f94 = 0;
-    f13a20 = 20;
+    time_frozen = 0;
+    default_prisoner_price = 20;
     encounter_flags = 0;
     cloud_amount = 0.5f;
     haze_amount = 0.5f;
@@ -325,13 +325,13 @@ void Game::reset()
     avg_prev_time = (float)g_ticks[0] * 1e-5f;
     current_menu = -1;
     event_ctx.prop = -1;
-    f1a1d8 = 0;
-    f1a1dc = 0;
-    f1a1e4 = 0;
-    f1a1e0 = 0;
-    f1a1e8 = 0;
-    f1a1ec = 0;
-    f1a20c = 0;
+    unused_saved_a = 0;
+    unused_saved_b = 0;
+    unused_saved_d = 0;
+    unused_saved_c = 0;
+    unused_saved_e = 0;
+    unused_saved_f = 0;
+    ui_hidden = 0;
     mode = 0;
     question_answer = -1;
     talk_relation_bar = 0;
@@ -404,7 +404,7 @@ MB_NOINLINE PartyMgr::PartyMgr()
     } while (i < 0x2717);
     count = 0;
     serial = 0;
-    f28 = 0;
+    reserved = 0;
 }
 
 // the map objects reached through globals
@@ -419,7 +419,7 @@ void Game::init_map()
         return;
     g_script.nav->compute_bounds();   // 0x4704b0
     // the stores of t sit inside the allocation's null test: the last argument is evaluated first
-    g_script.level = new rgl::world(&g_script.nav->e44.x, &g_script.nav->f54.x, &t.c, &t.b,
+    g_script.level = new rgl::world(&g_script.nav->e44.x, &g_script.nav->bounds_max.x, &t.c, &t.b,
                                     (t.b = 5, t.c = 5, t.a = 0, &t.a));   // 0x478ad0
     t.c = 1;
     t.b = 0;
@@ -627,7 +627,7 @@ void Game::load_state(stream_base* s)
     ((int*)g_ticks)[2] = *(int*)&tick;
     ((int*)g_ticks)[3] = *((int*)&tick + 1);             // g_ticks[1] high word (0x5e2954)
     s->r_int(&f4);
-    s->r_int(&fb4);
+    s->r_int(&manual_save_mode);
     WL_MARKER(13)
     load_clock(s);
     g_script.vars.read(s);
@@ -690,18 +690,18 @@ void Game::load_clock(stream_base* s)
     s->r_i64(&game_clock.start);
     s->r_int(&current_hours);
     s->r_int(&string_count);
-    s->r_int(&f13b30);
-    s->r_int(&f13b34);
-    s->r_int(&f13b38);
-    s->r_int(&f13b60);
+    s->r_int(&current_weeks);
+    s->r_int(&current_months);
+    s->r_int(&current_years);
+    s->r_int(&last_report_day);
     s->r_float(&cloud_amount);
     s->r_float(&haze_amount);
     s->r_float(&avg_value);
     s->r_float(&avg_weight);
     s->r_tstr(rs(&t13a70));
-    s->r_bool(&f13aa0);
-    s->r_int(&f13ae8);
-    s->r_int(&f13a20);
+    s->r_bool(&rest_until_timer);
+    s->r_int(&tutorial_flags);
+    s->r_int(&default_prisoner_price);
     s->r_int(&attach_party);
     s->r_int(&attach_scene);
     s->r_int(&current_menu);
@@ -715,12 +715,12 @@ void Game::load_clock(stream_base* s)
     ts.underscores_to_spaces();
     if (ts.equals("-1"))
         ts.assign("");
-    s->r_int(&f1a1d8);
-    s->r_int(&f1a1dc);
-    s->r_int(&f1a1e0);
-    s->r_int(&f1a1e4);
-    s->r_int(&f1a1e8);
-    s->r_int(&f1a1ec);
+    s->r_int(&unused_saved_a);
+    s->r_int(&unused_saved_b);
+    s->r_int(&unused_saved_c);
+    s->r_int(&unused_saved_d);
+    s->r_int(&unused_saved_e);
+    s->r_int(&unused_saved_f);
     s->r_i64(&timer13a80.start);
     s->r_float(&rest_period);
     s->r_int(&rest_time_speed);
@@ -753,10 +753,10 @@ void Game::load_quests(stream_base* s)
 // @ 0x51e170
 void QuestRec::read(stream_base* s)
 {
-    s->r_int(&f64);
+    s->r_int(&status_bits);
     s->r_int(&giver_troop);
     s->r_int(&number);
-    s->r_float(&f11c);
+    s->r_float(&start_time);
     s->r_tstr(rs(&text));
     s->r_tstr(rs(&title));
     s->r_tstr(rs(&giver));
@@ -804,9 +804,9 @@ MB_NOINLINE void Faction::read(stream_base* s, int n)
     for (int i = 0; i < n; i++)
         s->r_float(&relations[i]);
     s->r_tstr(rs(&name));
-    s->r_bool(&f10);
-    s->r_uint(&f28);
-    s->r_int(&f230);
+    s->r_bool(&name_overridden);
+    s->r_uint(&color);
+    s->r_int(&reserved_int);
     read_soa(s, &notes);
 }
 
@@ -824,9 +824,9 @@ void Game::load_party_templates(stream_base* s)
 // @ 0x51e410
 MB_NOINLINE void PartyTemplate::read(stream_base* s)
 {
-    s->r_int(&f34);
-    s->r_int(&f38);
-    s->r_int(&f3c);
+    s->r_int(&num_created);
+    s->r_int(&num_destroyed);
+    s->r_int(&num_destroyed_by_player);
     slots.read(s);
 }
 
@@ -967,7 +967,7 @@ MB_NOINLINE void Event::read(stream_base* s, int arg)
     p = &pos2.x;
     rs_ = &s->r_float(p);
     rs_->r_float(++p);
-    p = &f34;
+    p = &dir_x;
     rs_ = &s->r_float(p);
     rs_->r_float(++p);
     s->r_int(&party_a);
@@ -1002,7 +1002,7 @@ void Game::load_scene_parties(stream_base* s)
         Stack* e = &rec->stacks[i];
         if ((troops[e->troop].flags30 & 0x10) == 0) {
             s->r_float(&e->xp);
-            s->r_int(&e->f14);
+            s->r_int(&e->upgradable);
             for (int k = 0; k < 0x20; k++)
                 s->r_int(&stack_seeds[i][k]);
         }

@@ -346,9 +346,9 @@ void rgl::world::light_mesh(mesh* m, const matrix* frame, unsigned flags)
             c.y = -c.y;
             unsigned lit = pack_signed_color((const float*)&c);
             if (flat)
-                v->f58 = (v->f58 & 0xff000000) | (lit & 0xffffff);
+                v->linear_color = (v->linear_color & 0xff000000) | (lit & 0xffffff);
             else
-                v->f5c = (v->f5c & 0xff000000) | (lit & 0xffffff);
+                v->extra_word = (v->extra_word & 0xff000000) | (lit & 0xffffff);
 
             if (g_use_shaders && flat) {
                 vector4 c2;
@@ -362,7 +362,7 @@ void rgl::world::light_mesh(mesh* m, const matrix* frame, unsigned flags)
                 c2.y *= k2;
                 c2.z *= k2;
                 c2.y = -c2.y;
-                v->f5c = pack_signed_color((const float*)&c2) & 0xffffff;
+                v->extra_word = pack_signed_color((const float*)&c2) & 0xffffff;
             }
         }
 
@@ -382,7 +382,7 @@ void rgl::world::light_mesh(mesh* m, const matrix* frame, unsigned flags)
         vc.z *= col.z;
         unsigned lit = pack_color(&vc);
         if (g_use_shaders && !tangent) {
-            v->f5c = lit & 0xffffff;
+            v->extra_word = lit & 0xffffff;
         } else if (flat || !tangent) {
             v->color = (v->color & 0xff000000) | (lit & 0xffffff);
         }
@@ -436,7 +436,7 @@ void Skin::build_mirror(mesh* m, int* remap, int* count, char flip)
             vertex60 t = *v;
             t.pos.x = -t.pos.x;
             t.normal = t.pos;                  // 0x47c395..0x47c3aa: the normal copies the NEGATED position
-            t.f5c = 0;
+            t.extra_word = 0;
             if (flip) {
                 t.uv.x = 1.0f - t.uv.x;
                 t.uv2.x = 1.0f - t.uv2.x;
@@ -464,7 +464,7 @@ void Skin::build_mirror(mesh* m, int* remap, int* count, char flip)
             v->normal.w = v->pos.w;
             if (0.51f < v->uv.x) {
                 vertex60 t = *v;
-                t.f5c = 0;
+                t.extra_word = 0;
                 if (flip) {
                     t.uv.x = 1.0f - t.uv.x;
                     t.uv2.x = 1.0f - t.uv2.x;
@@ -515,7 +515,7 @@ void Skin::blend(mesh* m, int unused, const float* weights)
     for (unsigned i = 0; i < m->points.size(); i++) {
         for (int j = 0; j < n_face_keys; j++) {
             if (face_keys[j].delta[i].length_squared() > 1e-10f) {
-                float w = (face_keys[j].f28 - face_keys[j].f24) * weights[j] + face_keys[j].f24;
+                float w = (face_keys[j].morph_max - face_keys[j].morph_min) * weights[j] + face_keys[j].morph_min;
                 vector4* t = face_keys[j].delta + i;
                 d.x = w * t->x;
                 d.y = w * t->y;
@@ -551,7 +551,7 @@ void Skin::blend_indexed(mesh* m, ArrSet* s, int* index, const float* weights)
             int bi = s->arr[*index][i];
             FaceKey* fk = &face_keys[(unsigned)j];
             if (fk->delta[bi].length_squared() > 1e-10f) {
-                float w = (face_keys[j].f28 - face_keys[j].f24) * weights[j] + face_keys[j].f24;
+                float w = (face_keys[j].morph_max - face_keys[j].morph_min) * weights[j] + face_keys[j].morph_min;
                 vector4* t = face_keys[j].delta + bi;
                 vector4 d;
                 d.x = w * t->x;

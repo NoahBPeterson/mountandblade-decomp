@@ -55,7 +55,7 @@ MarkRec::MarkRec()
     pos tmp;
     delay = 0;
     floor = 0;
-    f124 = 6.0f;
+    delay_limit = 6.0f;
     origin = *identity_pos(&tmp);
     m = *identity_pos(&tmp);
     m2 = *identity_pos(&tmp);
@@ -465,7 +465,7 @@ void options::load()
         st.r_int(&i68);
         st.r_int(&damage_msgs);
         st.r_int(&shot_difficulty);
-        st.r_float(&f74);
+        st.r_float(&battle_size);
         st.r_int(&ctl_mode);
         st.r_int(&stick_mode);
         st.r_int(&i38);

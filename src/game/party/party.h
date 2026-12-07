@@ -39,10 +39,10 @@ struct Stack {                              // 0x20 bytes, array at party+0xa8
     int flags;                              // +0x08 bit 0: hero / prisoner stack   0x4894b0, 0x4894e0, 0x489510, 0x463190
     int spawned;                            // +0x0c
     int wounded;                            // +0x10
-    int f14;                                // +0x14 (save word after xp: party_map.cpp counts the stack's pending upgrades in it)
+    int upgradable;                                // +0x14 (save word after xp: party_map.cpp counts the stack's pending upgrades in it)
     float xp;                               // +0x18 experience gathered towards the next upgrades (party_map.cpp add_xp; the save files hold it as a float)
-    int f1c;
-    Stack() { count = 0; troop = -1; flags = 0; f14 = 0; spawned = 0; wounded = 0; xp = 0; }   // inline (Party::Party 0x4934d0 builds the array with it)
+    int spare_word;
+    Stack() { count = 0; troop = -1; flags = 0; upgradable = 0; spawned = 0; wounded = 0; xp = 0; }   // inline (Party::Party 0x4934d0 builds the array with it)
     void clear();                           // 0x4893e0 (script: party_remove_members_of_troop / clear paths)
 };
 
@@ -72,9 +72,9 @@ struct Party : IfaceA {                     // 0x5ac8 bytes
     float morale;                           // +0x7c 0..1 (script party_set_morale 0x4a8387; 0x4b2c00, 0x4b5c30)
     union {
         float zoom;                         // +0x80 0x4b2c00 (zoom easing), 0x4b5c30
-        int f80;                            // +0x80 (script 0x4a4a76)
+        int starvation_copy;                            // +0x80 (script 0x4a4a76)
     };
-    float f84;                          // +0x84 (read 0x51ee80)
+    float reserved_saved_float;                          // +0x84 (read 0x51ee80)
     int battle;                             // +0x88 battle record index, -1 = none (script 0x4a814d; 0x4b1fa0, 0x4b3910, 0x4b4a00)
     union {
         int owner;                          // +0x8c   0x460b90
@@ -82,7 +82,7 @@ struct Party : IfaceA {                     // 0x5ac8 bytes
     };
     int menu;                               // +0x90 the encounter menu (GameData::add_sprite 0x49ebd0: the party template's menu, +0x28)
     int banner_icon;                        // +0x94 (script party_set_banner_icon 0x4a854a; 0x4b7840)
-    float f98;                              // +0x98 1.0 after the reset (init 0x48f180)
+    float reserved_scale;                              // +0x98 1.0 after the reset (init 0x48f180)
     union {
         struct {
             int flags_lo;                   // +0xa0 (64-bit flag word; low byte = id)   0x489420, 0x489460 (0x3000 = size class)
@@ -127,7 +127,7 @@ struct Party : IfaceA {                     // 0x5ac8 bytes
         int target;                         // +0x91c order target   0x4b3ce0
         int ai_object;                      // +0x91c (script entering_town 0x49fb99)
     };
-    int f920;                               // +0x920
+    int spare_ai_word;                               // +0x920
     rgl::vector4 order_pos;                 // +0x924 order position (x, y: 0x4b3bc0, 0x4b3ce0, 0x4b4a00; z, w: 0x4b7460's velocity jitter)
     union {
         int order_state;                    // +0x934 0x4b3bc0
@@ -147,17 +147,17 @@ struct Party : IfaceA {                     // 0x5ac8 bytes
         unsigned map_mask;                  // +0x5978 map record mask under the party   0x4b2880, 0x4b3910
         int current_terrain;                // +0x5978 (script party_get_current_terrain 0x4a6d53)
     };
-    float f597c;                            // +0x597c 0x4b2880
+    float move_confidence;                            // +0x597c 0x4b2880
     int moving;                             // +0x5980
     int face_id;                            // +0x5984 the id (m4) of the nav-mesh face the party is on, -1 = none (init 0x48f180)
     int needs_repath;                       // +0x5988
-    int f598c;                              // +0x598c
+    int route_failed;                              // +0x598c
     Vec2 tgt_seen_pos;                      // +0x5990 the followed party's position when the route was planned (set_order_agent 0x4b2ab0)
     int kind;                               // +0x5998 order kind   0x4b2970
     Vec2 target_pos;                    // +0x599c the ordered position (set_order_pos 0x4b2970 copies it; refresh 0x4b7460 reads it back)
     struct face* tgt;                       // +0x59a4 target face   0x4b2970
     int tgt_id;                             // +0x59a8 target party id   0x4b2ab0
-    int f59ac;                              // +0x59ac
+    int unused_after_tgt_id;                              // +0x59ac
     clock1_timer clk59b0;                   // +0x59b0 (constructor 0x4934d0: clock 1; its start is re-set to 1 s back after init)
     rgl::strategic_entity* model;           // +0x59c0 the map model (world::create_entity(9)) 0x4b32f0 (release), 0x4b80d0
     float trail_len;                        // +0x59c4 0x4b80d0
@@ -167,7 +167,7 @@ struct Party : IfaceA {                     // 0x5ac8 bytes
     rgl::mesh* e59ec;                       // +0x59ec 0x4b7840, 0x4b80d0
     rgl::mesh* e59f0;                       // +0x59f0
     std::vector<int> deferred;              // +0x59f4 emitter ids (allocator word; first at +0x59f8)   0x4b7840
-    char f5a04;                             // +0x5a04
+    char spawn_deferred_emitters;                             // +0x5a04
     SoaBlock notes;                     // +0x5a08 the notes block (add_*_note_from_dialog, read_soa 0x51e1f0)
     clock1_timer ignore_timer;              // +0x5ab0 (script: party_ignore_player 0x4a7b0c)   0x4b4a00
     int visited;                            // +0x5ac0 nodes visited by the last path search   0x4b73c0

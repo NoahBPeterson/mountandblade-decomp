@@ -18,7 +18,7 @@ struct MapWidget : MissionUi {
     rgl::world* world;                          // +0x178 (screen_init: the current scene g_a732b4; face views: their World; the mission HUD: Mission::scene, 0x4f7f00)
     rgl::scene scene3d;                         // +0x17c the embedded render scene (ctor 0x429740, dtor 0x41f4e0): its frustum scene3d.fr sits at +0x1ac,
                                                 //        scene3d.f16a at +0x2e6 (the constructor sets 1), scene3d.flags at +0x308 (0x200), scene3d.f190 +0x30c the clear colour
-    char f354;                                  // +0x354 render() clears it and returns (the mission HUD sets it when the 0x5aa034 option is set: 0x4f7f00)
+    char skip_render;                                  // +0x354 render() clears it and returns (the mission HUD sets it when the 0x5aa034 option is set: 0x4f7f00)
     MapWidget() throw();                        // 0x4ed630 (src/game/campaign/campaign_screen_camera.cpp); the deleting destructor 0x4ed6b0 is the compiler's
     ~MapWidget() {}
     virtual void animate(int unused) {}         // +0x08 0x408030 (`ret 4`; MissionUi's is the track animator 0x487c40)

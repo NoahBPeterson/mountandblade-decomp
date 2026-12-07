@@ -42,7 +42,7 @@ struct pos3 : rgl::matrix {
 inline rgl::entity* ent_of(PlacedObj* r) { return (rgl::entity*)r->ent; }
 
 // the current editor entity (0xa739b8)
-#include "game/data/mission_item_recs.h"   // MissionBlocker (slot 14): pick_entity 0x4ed8d0, f2f9
+#include "game/data/mission_item_recs.h"   // MissionBlocker (slot 14): pick_entity 0x4ed8d0, selection_dirty
 
 // ---- Mission: the editor's view (0x5305b0) ---------------------------------------------------------------------------
 #include "game/mission/placed_obj.h"      // PlacedObj (Mission::props is a std::vector<PlacedObj>)

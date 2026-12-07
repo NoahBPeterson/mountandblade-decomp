@@ -34,24 +34,24 @@ using rgl::vector4;
 
 // The stores of +0x178 and +0x121 come before DropDown's vptr store (0x4931d0), so they belong to an intermediate base's inline constructor.
 struct DropMid : MissionUi {
-    int f178;                                   // +0x178 list mode (0x4932a0)
-    DropMid() { f178 = 0; b121 = 0; }
+    int closed;                                   // +0x178 list mode (0x4932a0)
+    DropMid() { closed = 0; b121 = 0; }
 };
 struct DropDown : DropMid {                     // ctor 0x4931d0, vtable 0x592570 (compiler-emitted), size 0x1d0
-    char f180;                                  // +0x180 open (0x49aca0)
-    int f184;                                   // +0x184
-    NodeA* f188;                                // +0x188 the open list container (0x49aca0)
+    char open;                                  // +0x180 open (0x49aca0)
+    int spare_a;                                   // +0x184
+    NodeA* list_container;                                // +0x188 the open list container (0x49aca0)
     std::vector<tstring> rows;                                // +0x18c the text rows (allocator word, first at +0x190; 0x49aca0, 0x49ad20, 0x493400)
-    int f19c;                                   // +0x19c
+    int unused_after_rows;                                   // +0x19c
     rgl::mesh* m1a0;                            // +0x1a0 (0x499d90)
     rgl::mesh* m1a4;                            // +0x1a4
     rgl::mesh* m1a8;                            // +0x1a8
-    int f1ac;                                   // +0x1ac
+    int spare_b;                                   // +0x1ac
     V2 button_size;                             // +0x1b0 the row button's size (combobox_child_button_size_x / _y; 0x49ad20 scales it by the widget size)
     float button_x;                             // +0x1b8 the rows' indent (combobox_child_button_position_x)
     V2 text_size;                               // +0x1bc the row text's size (combobox_child_button_text_size_x / _y: set_size of the child)
     V2 text_pos;                                // +0x1c4 the row text's offset (combobox_child_button_text_position_x / _y: set_offset of the child)
-    int f1cc;                                   // +0x1cc
+    int unused_after_text_pos;                                   // +0x1cc
     DropDown() throw();                         // 0x4931d0 (game_data_party_quest.cpp)
     // vtable 0x592570: MissionUi's slots, these overridden (the implicit destructor: its deleting form 0x4933d0 is the rows' _Tidy, ~MissionUi, then operator delete)
     virtual bool is_active() { return true; }   // +0x04 0x48b170 (ICF-shared with every `return true`)
@@ -59,8 +59,8 @@ struct DropDown : DropMid {                     // ctor 0x4931d0, vtable 0x59257
     virtual void render(rgl::scene* sc, float* count, float* c, float* d);   // +0x28 0x4932a0 (list mode switch, then MissionUi::render)
     virtual void set15c(int v);                 // +0x2c 0x493310 (clamps the selected index, then set_text on its row)
     virtual char key(unsigned ev);              // +0x8c 0x49aca0
-    virtual void hide() { b121 = 0; f104 |= 1; }          // +0xb0 0x48b1a0
-    virtual void flag2_set() { b121 = 0; f104 |= 2; }     // +0xb8 0x48b180
+    virtual void hide() { b121 = 0; state_flags |= 1; }          // +0xb0 0x48b1a0
+    virtual void flag2_set() { b121 = 0; state_flags |= 2; }     // +0xb8 0x48b180
     virtual int kind();                         // +0xc0 0x493300 (5)
     virtual void reset_tail();                  // +0xc4 0x4933b0 (new slot 49)
     virtual void append(const tstring* name);   // +0xc8 0x493400 (ret 4): adds a row (new slot 50)

@@ -62,7 +62,7 @@ void CharSheet::load_troop()
     f_508 = g_game->chars[a].skill_points;
     f_50c = g_game->chars[a].attr_points;
     f_510 = g_game->chars[a].prof_points;
-    f_504 = g_game->chars[a].fa0;
+    f_504 = g_game->chars[a].hit_points_bits;
     int& t = w14;
     f_4d8 = g_game->chars[w14].attributes[0];
     f_4dc = g_game->chars[t].attributes[1];

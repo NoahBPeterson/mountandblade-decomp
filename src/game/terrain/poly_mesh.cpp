@@ -327,7 +327,7 @@ void Terrain::generate_heights()
                     noise_fractal(40.0f, 0.6f, 4, 0, p2, n2);
                     float v2 = (n2[2] + n2[2] + 0.4f) * k;
                     if (c2->pos.z < v2) { c2->pos.z = v2; c2->h2 = v2; }
-                    if (b == 0) { c1->f90 = 0; c2->f90 = 0; }
+                    if (b == 0) { c1->color_scale = 0; c2->color_scale = 0; }
                 }
             }
         }
@@ -393,7 +393,7 @@ void Terrain::light_particle(particle_list* l, int idx, bool trace)
             mesh*& m = p->meshes[k];
             if (m->res->flags & 0x40) {
                 float light = 1.0f;
-                if ((pt->flags & 0x80000i64) != 0 && (&world->hf->cols[p->cx][p->cy].id)[p->f0c] >= 0) {
+                if ((pt->flags & 0x80000i64) != 0 && (&world->hf->cols[p->cx][p->cy].id)[p->triangle] >= 0) {
                     vector4 n;
                     n.x = -sun_dir[0]; n.y = -sun_dir[1]; n.z = -sun_dir[2];
                     light = dot3(n, p->frame.u);
@@ -442,7 +442,7 @@ void Terrain::light_particle(particle_list* l, int idx, bool trace)
                         lf = occ * light;
                     }
                     vertex60& v = m->vertices[j];
-                    vector4 col = rgl::unpack_color((const unsigned*)&v.f58);
+                    vector4 col = rgl::unpack_color((const unsigned*)&v.linear_color);
                     vector4 t1, t2, t3, r;
                     vscale_to(t1, sun_diffuse, lf);
                     vscale_to(t2, sun_ambient, 1.5f);
@@ -468,19 +468,19 @@ void Mission::update_prop_flags()
 {
     if (g_cfg.enable_edit_mode != 0) {
         if (special)
-            special->visible = (g_game->f1a20c == 0 && g_game->editor.active != 0) ? 1 : 0;
+            special->visible = (g_game->ui_hidden == 0 && g_game->editor.active != 0) ? 1 : 0;
         for (unsigned i = 0; i < props.size(); i++) {
             // the flag statement is written once per arm: cl merges the two copies after allocation, but the two
             // zero stores are what makes the constant 0 worth a register (ebx), and the copies' scratch picks line up
             if (props[i].kind == 0) {
                 if ((g_propkinds[props[i].id].flags & 0x4000) != 0) {
-                    if (g_game->editor.active != 0 && g_game->f1a20c == 0)
+                    if (g_game->editor.active != 0 && g_game->ui_hidden == 0)
                         props[i].ent->visible = 1;
                     else
                         props[i].ent->visible = 0;
                 }
             } else if (props[i].kind == 1 || props[i].kind == 5) {
-                if (g_game->editor.active != 0 && g_game->f1a20c == 0)
+                if (g_game->editor.active != 0 && g_game->ui_hidden == 0)
                     props[i].ent->visible = 1;
                 else
                     props[i].ent->visible = 0;
@@ -706,24 +706,24 @@ void Agent::reset()
     anim[0].cur = -1;
     anim[0].sub = -1;
     anim[0].prev_mask = 0;
-    anim[0].f10 = -1;
+    anim[0].bone = -1;
     anim[0].events = 0;
     anim[0].scale = 0;
     anim[0].rate_scale = 1.0f;
     anim[0].rate = 1.0f;
     anim[0].phase = -1.0f;
-    anim[0].f28 = 100;
+    anim[0].priority = 100;
     anim[1].next = -1;
     anim[1].cur = -1;
     anim[1].sub = -1;
     anim[1].prev_mask = 0;
-    anim[1].f10 = -1;
+    anim[1].bone = -1;
     anim[1].events = 0;
     anim[1].scale = 0;
     anim[1].rate_scale = 1.0f;
     anim[1].rate = 1.0f;
     anim[1].phase = -1.0f;
-    anim[1].f28 = 100;
+    anim[1].priority = 100;
     ai.init();
     state = 0;
     flags = 0;
@@ -743,7 +743,7 @@ void Agent::reset()
     v98 = vector4(0.0f, 0.0f, 0.0f);
     prev_facing = vector4(0.0f, 0.0f, 0.0f);
     v56a4 = vector4(0.0f, 0.0f, 0.0f);
-    fb0 = 1.0f;
+    reset_only_scale = 1.0f;
     body = 0;
     floor_face = 0;
     floor_blend = 0;
@@ -759,7 +759,7 @@ void Agent::reset()
     party_stack = -1;
     seed = -1;
     need_name = 1;
-    f7c = 0;
+    control_mode = 0;
     defs = 0;
     f138 = -1;
     f134 = -1;
@@ -770,13 +770,13 @@ void Agent::reset()
     cur = 0;
     pitch = 0;
     active = 0;
-    f5610 = 0;
+    blocking = 0;
     block_anim_a = -1;
     aim_error = 0;
     has_blow = 0;
     anim[0].prev_mask = -1;
     anim[1].prev_mask = 0;
-    f56d0 = 0;
+    reset_only_flag = 0;
     flags3c = 1;
     v56b4 = vector4(0.0f, 0.0f, 0.0f);
     gait = 1;
@@ -806,7 +806,7 @@ void Agent::reset()
     fx1b0 = 0;
     fx1b4 = 0;
     fx1b8 = 0;
-    f5830 = 2;
+    body_state = 2;
     dismount_state = 0;
     spawn.z = 90000.0f;
     slot_vars.tidy();
@@ -917,7 +917,7 @@ void Terrain::refresh_cells()
     for (int y = 0; y <= h; y++) {
         for (int x = 0; x <= w; x++) {
             terrain_cell* c = &(&cell[0][0])[x * 251 + y];
-            c->f40 = sun_visibility(&c->pos.x);
+            c->sun_visibility = sun_visibility(&c->pos.x);
         }
     }
 }
@@ -964,11 +964,11 @@ void Mission::pick_spawn(int idx, int* out_party, int* out_stack, int* out_troop
         *out_flag = 0;
         *out_troop = g_game->scenes[scene_idx].visitors[idx].troop;
         if (g_game->scenes[scene_idx].visitors[idx].dna == -0xd0cd)
-            *out_seed = g_game->f4 * 0x93 + r->f1c * 0x13 + idx * 0x25 + scene_idx * 0x4f;
+            *out_seed = g_game->f4 * 0x93 + r->spawned_count * 0x13 + idx * 0x25 + scene_idx * 0x4f;
         else
             *out_seed = g_game->scenes[scene_idx].visitors[idx].dna;
     } else if (r->flags & 4) {
-        if (!(r->id == f5df8)) { if (*out_troop == -1 && f6550 == 0) {
+        if (!(r->id == player_entry_id)) { if (*out_troop == -1 && frame_counter == 0) {
             for (int i = 1; i < g_game->ntroops; i++) {
                 unsigned v = g_game->troops[i].site;
                 if ((v & 0xffff) == (unsigned)scene_idx && ((v >> 16) & 0xff) == (unsigned)r->id && g_game->troops[i].used == 0)
@@ -979,36 +979,36 @@ void Mission::pick_spawn(int idx, int* out_party, int* out_stack, int* out_troop
         }
     } else if (r->flags & 0xc0) {
         int a = r->flags & 0x40;
-        if (((a && f6214 == 0) || ((r->flags & 0x80) && f6214 == 1)) || (f6214 == 2 && ((f6218 == 1 && a) || (f6218 == 0 && (r->flags & 0x80))))) {
+        if (((a && player_side == 0) || ((r->flags & 0x80) && player_side == 1)) || (player_side == 2 && ((chosen_side == 1 && a) || (chosen_side == 0 && (r->flags & 0x80))))) {
             local_side = 0;
             if (g_game->troops[g_game->player].used == 0) {
                 *out_party = g_game->main_party;
             } else {
-                int k = rand_below(&cnt[1 - f6218]);
-                *out_party = list[1 - f6218][k];
-                list_idx = 1 - f6218;
+                int k = rand_below(&cnt[1 - chosen_side]);
+                *out_party = list[1 - chosen_side][k];
+                list_idx = 1 - chosen_side;
             }
         } else {
             local_side = 1;
-            int k = rand_below(&cnt[f6218]);
-            *out_party = list[f6218][k];
-            list_idx = f6218;
+            int k = rand_below(&cnt[chosen_side]);
+            *out_party = list[chosen_side][k];
+            list_idx = chosen_side;
         }
     } else if (r->flags & 1) {
-        int* pc = &cnt[f6218];
+        int* pc = &cnt[chosen_side];
         int k;
         if (*pc <= 1)
             k = 0;
         else
             k = rand() % *pc;
-        *out_party = list[f6218][k];
-        list_idx = f6218;
+        *out_party = list[chosen_side][k];
+        list_idx = chosen_side;
         *out_side = 1;
     } else {
         if (r->flags & 2) {
-            int k = rand_below(&cnt[1 - f6218]);
-            *out_party = list[1 - f6218][k];
-            list_idx = 1 - f6218;
+            int k = rand_below(&cnt[1 - chosen_side]);
+            *out_party = list[1 - chosen_side][k];
+            list_idx = 1 - chosen_side;
         } else {
             *out_party = g_game->main_party;
         }
@@ -1595,7 +1595,7 @@ __declspec(noinline) void std::vector<MPoly>::resize(size_t _Newsize)
     int* lim = _Val.lim;
     lim[0] = -100000;
     _Val.stamp = 0;
-    _Val.f5c = 0;
+    _Val.saved_attr = 0;
     _Val.flag = 0;
     _Val.n = 0;
     for (int i = 1; i < 8; i++)
@@ -1671,7 +1671,7 @@ template<> int Pool<Agent>::alloc()
 NavData::NavData()
 {
     e44 = vector4(0.0f, 0.0f, 0.0f);
-    f54 = vector4(0.0f, 0.0f, 0.0f);
+    bounds_max = vector4(0.0f, 0.0f, 0.0f);
     m64 = 0;
 }
 
@@ -1705,7 +1705,7 @@ void PolyMesh::load(stream_base* s)
             s->r_int(&faces[i].vid[j]);
         for (int j = 0; j < faces[i].n; j++)
             s->r_int(&faces[i].eid[j]);
-        s->r_int(&faces[i].f5c);
+        s->r_int(&faces[i].saved_attr);
     }
 }
 
@@ -1735,7 +1735,7 @@ int PolyMesh::add_face(int n, int v0, int v1, int v2, int v3, int e0, int e1, in
     f.vid[0] = v0; f.vid[1] = v1; f.vid[2] = v2; f.vid[3] = v3;
     f.stamp = 0;
     f.eid[0] = e0; f.eid[1] = e1;
-    f.f5c = 0;
+    f.saved_attr = 0;
     f.flag = 0;
     f.eid[2] = e2; f.eid[3] = e3;
     faces.push_back(f);

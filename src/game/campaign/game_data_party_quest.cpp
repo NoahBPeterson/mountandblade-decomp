@@ -201,7 +201,7 @@ void ContainerBase::on_child_moved(MissionUi* p)
     p->position = V2(tp.x + ep.x, tp.y + ep.y);    // both sums into a temporary, then one struct copy (the
                                                                 // first store then schedules after the second add)
     p->on_moved();
-    if (f104 & 0x100) {
+    if (state_flags & 0x100) {
         float v;
         v = p->rect_max.x + p->rel_position.x;
         if (v > rect_max.x)
@@ -244,7 +244,7 @@ void ContainerBase::render(rgl::scene* sc, float* p3, float* c, float* d)
 // the two bounds pairs (lo / hi corners); naming them keeps the original's register use
     float* p4 = (float*)c;
     float* p5 = (float*)d;
-    if (f104 & 1)
+    if (state_flags & 1)
         return;
     struct __declspec(align(8)) Locals {
         float z, y0, hy, ly, mx, my;
@@ -284,11 +284,11 @@ void ContainerBase::render(rgl::scene* sc, float* p3, float* c, float* d)
 // @ 0x4908c0
 void ContainerBase::animate(int p)
 {
-    if (f104 & 1)
+    if (state_flags & 1)
         return;
     std::vector<MissionUi*>::iterator i = kids.begin();
     while (i != kids.end()) {
-        (*i)->f100 = 0;
+        (*i)->animate_pending = 0;
         i++;
     }
     i = kids.begin();
@@ -1104,10 +1104,10 @@ ContainerBase::ContainerBase()
 // @ 0x4931d0
 DropDown::DropDown() throw()
 {
-    f180 = 0;
-    f188 = 0;
-    f164 = 0;
-    f160 = 0;
+    open = 0;
+    list_container = 0;
+    value_max = 0;
+    value_min = 0;
     button_size = V2(0.2265f, 0.029f);
     text_size = V2(0.018f, 0.018f);
     button_x = 0.0135f;
@@ -1117,11 +1117,11 @@ DropDown::DropDown() throw()
 // @ 0x4932a0
 void DropDown::render(rgl::scene* sc, float* count, float* c, float* d)
 {
-    if (f180 == 0)
-        f178 = 1;
+    if (open == 0)
+        closed = 1;
     else
-        f178 = 0;
-    if (f178 != 0) {
+        closed = 0;
+    if (closed != 0) {
         b11c[3] = 0;
         b11c[2] = 1;
         b11c[1] = 0;
@@ -1142,12 +1142,12 @@ int DropDown::kind()
 // @ 0x493310
 void DropDown::set15c(int v)
 {
-    int lo = f160;
+    int lo = value_min;
     v15c = v;
     if (v < lo)
         v15c = lo;
-    else if (v > f164)
-        v15c = f164;
+    else if (v > value_max)
+        v15c = value_max;
 
     int cur = v15c;
     if (cur < lo)
@@ -1162,7 +1162,7 @@ void DropDown::set15c(int v)
 void DropDown::reset_tail()
 {
     rows.clear();                                               // _Tidy (0x42d390): destroy the rows, free the buffer
-    f164 = 0;
+    value_max = 0;
     v15c = 0;
 }
 
@@ -1217,7 +1217,7 @@ void DropDown::append(const tstring* _name)
         set_size(V2(_scale, _scale));
     }
     rows.push_back(*_name);   // 0x43f2a0
-    ++f164;
+    ++value_max;
     if (rows.size() == 1)
         set15c(0);
 }
@@ -1242,7 +1242,7 @@ Party::Party() throw() : notes(-1)
 {
     init();
     clk59b0.rewind();
-    f5a04 = 0;
+    spawn_deferred_emitters = 0;
 }
 
 // @ 0x4936b0
@@ -1547,7 +1547,7 @@ void GameData::quest_done(int _idx)
             g_sound_mgr.play(g_sound_mgr.slot[3], 1, &g_sound_mgr.frame.o, 1.0f, 0);
         }
         if (qbit(_e->flags2, 1))
-            _e->f64 = 0;
+            _e->status_bits = 0;
         else
             _e->flags |= 0x200;
         WL_MARKER(13)
@@ -1683,7 +1683,7 @@ void GameData::switch_objective(int party, int mode)
         return;
     if (party == main_party)
         return;
-    if (!f13a18)
+    if (!battle_pending)
         return;
     if (((Party*)parties.get(party))->attached_to >= 0)
         detach_party(party);
@@ -1818,7 +1818,7 @@ void GameData::award_experience(int party, float amount, int mode)
         if (troops[p->stacks[i].troop].flags30 & 0x10)
             continue;
         Stack& s = p->stacks[i];
-        if (s.f14 <= 0)
+        if (s.upgradable <= 0)
             continue;
         int lead = troops[s.troop].upgrade_troop[0];
         if (mode == 1 && (unsigned)troop_f54(&troops[s.troop]) > 0)
@@ -1836,25 +1836,25 @@ void GameData::award_experience(int party, float amount, int mode)
                 k = j;
 
         if (k >= 0) {
-            p->stacks[k].count += s.f14;
-            int extra = (s.f14 - s.count) + s.wounded;
+            p->stacks[k].count += s.upgradable;
+            int extra = (s.upgradable - s.count) + s.wounded;
             extra = extra < 0 ? 0 : extra;
             p->stacks[k].wounded += extra;
-            if (s.f14 == s.count) {
+            if (s.upgradable == s.count) {
                 p->remove_row(i, 0);
                 i--;
             } else {
-                s.count -= s.f14;
+                s.count -= s.upgradable;
                 int c = s.count;
                 if (s.wounded < c)
                     c = s.wounded;
                 s.wounded = c;
-                s.f14 = 0;
+                s.upgradable = 0;
             }
         } else {
-            if (s.f14 == s.count) {
+            if (s.upgradable == s.count) {
                 s.troop = lead;
-                s.f14 = 0;
+                s.upgradable = 0;
                 s.xp = 0;
             } else {
                 int n2 = 0;
@@ -1864,15 +1864,15 @@ void GameData::award_experience(int party, float amount, int mode)
                     n2++;
                 }
                 if (n2 < p->max_stacks()) {
-                    int x = (s.f14 - s.count) + s.wounded;
+                    int x = (s.upgradable - s.count) + s.wounded;
                     x = x < 0 ? 0 : x;
-                    p->add_members(lead, s.f14, 0, x, 0);
-                    s.count -= s.f14;
+                    p->add_members(lead, s.upgradable, 0, x, 0);
+                    s.count -= s.upgradable;
                     int c = s.count;
                     if (s.wounded < c)
                         c = s.wounded;
                     s.wounded = c;
-                    s.f14 = 0;
+                    s.upgradable = 0;
                 }
             }
         }

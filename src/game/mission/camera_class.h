@@ -27,7 +27,7 @@ struct Camera : ContainerBase {
     float   shake_x;                            // +0x494
     float   shake_y;                            // +0x498
     V2      tail;                               // +0x49c
-    int     f4a4;                               // +0x4a4
+    int     unused_after_tail;                               // +0x4a4
 
     Camera();                                   // 0x49deb0
     // no destructor of its own: slot 0 is the implicit one, whose scalar deleting destructor 0x49e580 runs the scene's destructor, then ContainerBase's 0x490520
@@ -56,7 +56,7 @@ MB_CAMERA_ASSERT(follow_off, offsetof(Camera, follow) == 0x480);
 MB_CAMERA_ASSERT(follow1_off, offsetof(Camera, follow) + sizeof(UiD*) == 0x484);
 MB_CAMERA_ASSERT(slot_on_off, offsetof(Camera, slot_on) == 0x488);
 MB_CAMERA_ASSERT(target_off, offsetof(Camera, target) == 0x490);
-MB_CAMERA_ASSERT(flags_off, offsetof(Camera, f104) == 0x104);
+MB_CAMERA_ASSERT(flags_off, offsetof(Camera, state_flags) == 0x104);
 MB_CAMERA_ASSERT(camera_size, sizeof(Camera) == 0x4a8);
 
 #endif // MB_CAMERA_CLASS_H

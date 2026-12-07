@@ -17,9 +17,9 @@ struct Elem {                                              // 0x98 bytes: one op
         __int64 vals[16];                                  // +0x10 operands
         int vi[32];                                        // +0x10 the same words as ints (low / high dword of each operand)
     };
-    int f90;                                               // +0x90 (-1)
+    int skip_target;                                               // +0x90 (-1)
     int pad94;
-    Elem() : f90(-1) {}                                    // 0x4607d0
+    Elem() : skip_target(-1) {}                                    // 0x4607d0
     __int64 get_operand(__int64* locals, int* i, int* type);       // 0x49d650 (thiscall, ret 0xc; src/game/mission)
     void set_lvalue(__int64* locals, const __int64& value);        // 0x49d500 (thiscall, ret 8; src/game/mission)
 };
@@ -47,10 +47,10 @@ struct DialogRec {                                         // 0x64 bytes
     tstring text;                                          // +0x00 (spoken text, underscores -> spaces; editor_selection_and_translation.cpp called it `name`)
     tstring id;                                            // +0x10 (dlga_ id = the translation key)
     int flags;                                             // +0x20 speaker / repeat / auto flags
-    int f24;                                               // +0x24 input state
+    int input_state;                                               // +0x24 input state
     DialogBlock cond;                                            // +0x28
     DialogBlock conseq;                                          // +0x44
-    int f60;                                               // +0x60 output state
+    int output_state;                                               // +0x60 output state
     void read(stream_base* s);                             // 0x4608d0
     tstring translated();                                  // 0x4c6080
     // implicit destructor: inlined into the vector deleting destructor 0x4609d0

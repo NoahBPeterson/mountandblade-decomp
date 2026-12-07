@@ -17,7 +17,7 @@ struct CapDef {
     float r;                       // +0x20   radius (0.05)
     unsigned char f24;             // +0x24   cleared by the ctor; no reader known
     unsigned char f25;             // +0x25   cleared by the ctor; no reader known
-    int f28;                       // +0x28   cleared by the ctor; no reader known
+    int spare_word;                       // +0x28   cleared by the ctor; no reader known
     CapDef();                                       // 0x4bc170
     void load(TiXmlElement* src);                   // 0x4bc1f0 (radius / pos_* / pos2_* attributes, missing ones kept)
 };

@@ -459,7 +459,7 @@ void C4c2fb0::init_screen()
         text->set_text(full);
     }
     counter = 0;
-    f40 = 0;
+    sub_unused_arg = 0;
 }
 
 // @ 0x4dc190
@@ -697,7 +697,7 @@ void ResultWindow::init_screen()
         }
         box38->update_bounds();
         box38->set_text(s54);
-        box38->f180 = 1;
+        box38->pressed = 1;
         g_gui.ui_active = box38;
         win->add_child(box38);
     } else if (w04 == 2) {
@@ -1070,7 +1070,7 @@ void ItemRec2::init_screen()
     row4 = 0;
     row5 = 0;
 
-    if (g_game->fb4 != 0) {
+    if (g_game->manual_save_mode != 0) {
         {
             tstring k("ui_save");
             row3 = build_row(win, g_strtable_c.lookup(k), 0.1f, 0.22f, 0.4f, 0.05f);
@@ -1175,7 +1175,7 @@ void C4c3050::init_screen()
         g_gui.dirty = 1;
         g_gui.objs.push_back(wv);
     }
-    f58 = g_gui.show_cursor;
+    saved_show_cursor = g_gui.show_cursor;
 }
 
 
@@ -1219,7 +1219,7 @@ void Rec38::init_screen()
         tstring t("ui_done");
         const tstring& label = *g_strtable_c.lookup(t);
         ContainerBase* parent = win;
-        f34 = new_button(parent, label, 0.2f, 0.03f, 0.15f, 0.05f);
+        done_button = new_button(parent, label, 0.2f, 0.03f, 0.15f, 0.05f);
     }
     }
 
@@ -1342,7 +1342,7 @@ void Rec34::init_screen()
     win->set_color(~0u);
     {
         tstring t("ui_done");
-        f30 = new_medium_button(win, g_strtable_c.lookup(t), 0.2f, 0.05f, 0.04f);
+        done_button = new_medium_button(win, g_strtable_c.lookup(t), 0.2f, 0.05f, 0.04f);
     }
 
     {
@@ -1517,7 +1517,7 @@ void Recd8::init_screen()
     s84 = make_slider((MissionUi*)root, 0.23f, 0.455f, 1.0f);
     s84->set168(g_options.exp_arg);
     { tstring k("ui_enabled"); b88 = new_medium_button((MissionUi*)root, g_strtable_c.lookup(k), 0.23f, 0.405f, 0.03f); }
-    ((UiA*)b88)->f184 = 1;
+    ((UiA*)b88)->toggle_flags = 1;
     b88->set15c(g_options.invert);
     set_enabled_text(b88);
     { tstring k("Combat dif"); dd44 = make_dropdown((MissionUi*)root, &k, 0.7f, 0.605f); }
@@ -1550,7 +1550,7 @@ void Recd8::init_screen()
     { tstring k("ui_by_inverse_mouse_movement"); dd58->append(g_strtable_c.lookup(k)); }
     dd58->set15c(g_options.ctl_mode);
     sl78 = make_slider((MissionUi*)root, 0.67f, 0.405f, 1.0f);
-    sl78->set168(g_options.f74);
+    sl78->set168(g_options.battle_size);
     { tstring k(""); h34 = make_hint((ContainerBase*)root, k, 0.93f, 0.4f, 0.05f, 0.035f); }
     h34->set_color(0xffffffff);
     update_days();
@@ -1609,31 +1609,31 @@ void Recd8::init_screen()
     hd0->set148(4);
     hd0->set_color(COLOR_ENABLED); hd0->get_xy();
     { tstring k("ui_enabled"); b60 = new_medium_button((MissionUi*)root, g_strtable_c.lookup(k), 0.83f, 0.345f, 0.035f); }
-    ((UiA*)b60)->f184 = 1;
+    ((UiA*)b60)->toggle_flags = 1;
     b60->set15c(g_options.i68);
     set_enabled_text(b60);
     { tstring k("ui_enabled"); b5c = new_medium_button((MissionUi*)root, g_strtable_c.lookup(k), 0.83f, 0.305f, 0.035f); }
-    ((UiA*)b5c)->f184 = 1;
+    ((UiA*)b5c)->toggle_flags = 1;
     b5c->set15c(g_options.i64);
     set_enabled_text(b5c);
     { tstring k("ui_enabled"); b64 = new_medium_button((MissionUi*)root, g_strtable_c.lookup(k), 0.83f, 0.265f, 0.035f); }
-    ((UiA*)b64)->f184 = 1;
+    ((UiA*)b64)->toggle_flags = 1;
     b64->set15c(g_options.fx_on);
     set_enabled_text(b64);
     { tstring k("ui_enabled"); b68 = new_medium_button((MissionUi*)root, g_strtable_c.lookup(k), 0.83f, 0.225f, 0.035f); }
-    ((UiA*)b68)->f184 = 1;
+    ((UiA*)b68)->toggle_flags = 1;
     b68->set15c(g_options.damage_msgs);
     set_enabled_text(b68);
     { tstring k("ui_enabled"); b6c = new_medium_button((MissionUi*)root, g_strtable_c.lookup(k), 0.83f, 0.185f, 0.035f); }
-    ((UiA*)b6c)->f184 = 1;
+    ((UiA*)b6c)->toggle_flags = 1;
     b6c->set15c(g_options.shot_difficulty);
     set_enabled_text(b6c);
     { tstring k("ui_enabled"); b70 = new_medium_button((MissionUi*)root, g_strtable_c.lookup(k), 0.83f, 0.145f, 0.035f); }
-    ((UiA*)b70)->f184 = 1;
+    ((UiA*)b70)->toggle_flags = 1;
     b70->set15c(g_options.kill_msgs);
     set_enabled_text(b70);
     { tstring k("ui_enabled"); b74 = new_medium_button((MissionUi*)root, g_strtable_c.lookup(k), 0.83f, 0.105f, 0.035f); }
-    ((UiA*)b74)->f184 = 1;
+    ((UiA*)b74)->toggle_flags = 1;
     b74->set15c(g_options.show_messages);
     set_enabled_text(b74);
     { tstring k(""); hd4 = make_hint((ContainerBase*)root, k, 0.34f, 0.03f, 0.3f, 0.04f); }
@@ -1674,7 +1674,7 @@ static __forceinline UiA* new_medium_button_i(MissionUi* parent, const tstring& 
 // a toggle button: "ui_enabled" text, the two button textures, flag 1, the current value of an option, then the "enabled"/"disabled" caption
 #define QBTN(m, y, getval) \
     { tstring k_("ui_enabled"); m = new_medium_button_i((MissionUi*)window, *g_strtable_c.lookup(k_), 0.52f, y, 0.035f); } \
-    ((UiA*)m)->f184 = 1; \
+    ((UiA*)m)->toggle_flags = 1; \
     m->set15c(getval); \
     set_enabled_text(m);
 #define DD_ITEM(dd, key) { tstring k_(key); dd->append(g_strtable_c.lookup(k_)); }
@@ -1827,8 +1827,8 @@ void Recf0::init_screen()
         resolution->set15c(drop_count(resolution) - 1);
 
     ui_scale = make_slider((MissionUi*)window, 0.56f, 0.625f, 1.0f);
-    ui_scale->f16c = 1.5f;
-    ui_scale->f170 = 2.5f;
+    ui_scale->range_min = 1.5f;
+    ui_scale->range_max = 2.5f;
     ui_scale->set168(g_options.scale_x);
 
     {   // shadow quality
@@ -1840,13 +1840,13 @@ void Recf0::init_screen()
     }
 
     days = make_slider((MissionUi*)window, 0.56f, 0.545f, 1.0f);
-    days->f16c = 10.0f;
-    days->f170 = 100.0f;
+    days->range_min = 10.0f;
+    days->range_max = 100.0f;
     days->set168((float)g_cfg.texture_detail);
 
     ragdoll_limit = make_slider((MissionUi*)window, 0.56f, 0.505f, 1.0f);
-    ragdoll_limit->f16c = 0.0f;
-    ragdoll_limit->f170 = 100.0f;
+    ragdoll_limit->range_min = 0.0f;
+    ragdoll_limit->range_max = 100.0f;
     ragdoll_limit->set168((float)g_options.i34);
 
     y_scale = make_slider((MissionUi*)window, 0.56f, 0.465f, 1.0f);
@@ -1906,7 +1906,7 @@ void Recf0::init_screen()
         { tstring t("Show FPS:"); video_fps_label = make_hint(window, t, 0.67f, 0.22f, 0.17f, 0.035f); }
         LABEL_STYLE(video_fps_label, 4)
         { tstring k_("ui_enabled"); g_video_fps = new_medium_button_i((MissionUi*)window, *g_strtable_c.lookup(k_), 0.84f, 0.225f, 0.035f); }
-        ((UiA*)g_video_fps)->f184 = 1;                      // a toggle, like the QBTN rows
+        ((UiA*)g_video_fps)->toggle_flags = 1;                      // a toggle, like the QBTN rows
         g_video_fps->set15c(g_cfg.show_framerate ? 1 : 0);
         set_enabled_text(g_video_fps);
         { tstring t("Frame rate cap:"); video_cap_label = make_hint(window, t, 0.67f, 0.18f, 0.17f, 0.035f); }
@@ -1947,7 +1947,7 @@ void Recf0::init_screen()
 // @ 0x4e25a0
 void Rec1bc::init_screen()
 {
-    f1b8 = -1;
+    assigning_row = -1;
     g_gui.reset();
     quad = new NodeA(0);
     quad->move_a(V2(-0.001f, -0.001f));
@@ -1963,39 +1963,39 @@ void Rec1bc::init_screen()
     }
     {
         tstring t("ui_set_default_keys");
-        f38 = new_medium_button(quad, g_strtable_c.lookup(t), 0.82f, 0.15f, 0.04f);
+        default_keys_button = new_medium_button(quad, g_strtable_c.lookup(t), 0.82f, 0.15f, 0.04f);
     }
     {
         tstring t("ui_undo_changes");
-        f34 = new_medium_button(quad, g_strtable_c.lookup(t), 0.82f, 0.1f, 0.04f);
+        undo_button = new_medium_button(quad, g_strtable_c.lookup(t), 0.82f, 0.1f, 0.04f);
     }
     {
         tstring t("ui_done");
-        f30 = new_medium_button(quad, g_strtable_c.lookup(t), 0.82f, 0.05f, 0.04f);
+        done_button = new_medium_button(quad, g_strtable_c.lookup(t), 0.82f, 0.05f, 0.04f);
     }
     {
         tstring t("ui_press_a_key");
-        f164 = make_hint(quad, *g_strtable_c.lookup(t), 0.75f, 0.25f, 0.2f, 0.06f);
+        press_key_label = make_hint(quad, *g_strtable_c.lookup(t), 0.75f, 0.25f, 0.2f, 0.06f);
     }
-    f164->hide();
+    press_key_label->hide();
     {
         tstring t("ui_battle_controls");
-        f168 = make_hint(quad, *g_strtable_c.lookup(t), 0.25f, 0.705f, 0.3f, 0.04f);
+        battle_controls_caption = make_hint(quad, *g_strtable_c.lookup(t), 0.25f, 0.705f, 0.3f, 0.04f);
     }
-    f168->set148(0x10);
-    f168->set_color(~0u);
+    battle_controls_caption->set148(0x10);
+    battle_controls_caption->set_color(~0u);
     {
         tstring t("ui_map_controls");
-        f16c = make_hint(quad, *g_strtable_c.lookup(t), 0.7f, 0.705f, 0.3f, 0.04f);
+        map_controls_caption = make_hint(quad, *g_strtable_c.lookup(t), 0.7f, 0.705f, 0.3f, 0.04f);
     }
-    f16c->set148(0x10);
-    f16c->set_color(~0u);
+    map_controls_caption->set148(0x10);
+    map_controls_caption->set_color(~0u);
     {
         tstring t("ui_general_controls");
-        f1a8 = make_hint(quad, *g_strtable_c.lookup(t), 0.7f, 0.355f, 0.3f, 0.04f);
+        general_controls_caption = make_hint(quad, *g_strtable_c.lookup(t), 0.7f, 0.355f, 0.3f, 0.04f);
     }
-    f1a8->set148(0x10);
-    f1a8->set_color(~0u);
+    general_controls_caption->set148(0x10);
+    general_controls_caption->set_color(~0u);
     for (int i = 0; i < 0x25; i++) {
         float x = 0.01f;
         float c = 0.677f - (float)(int)((unsigned)i % 0x13) * 0.037f;
@@ -2008,7 +2008,7 @@ void Rec1bc::init_screen()
             tstring txt("          ");
             slot_buttons[i] = new_medium_button_i(quad, txt, x + 0.195f, c + 0.005f, 0.034f);
         }
-        ((UiA*)slot_buttons[i])->f184 |= 1;
+        ((UiA*)slot_buttons[i])->toggle_flags |= 1;
     }
     for (int j = 0; j < 7; j++) {
         float c = 0.677f - (float)j * 0.037f;
@@ -2023,23 +2023,23 @@ void Rec1bc::init_screen()
     }
     {
         tstring t("ui_take_screenshot");
-        f1ac = make_hint(quad, *g_strtable_c.lookup(t), 0.72f, 0.327f, 0.13f, 0.03f);
+        screenshot_label = make_hint(quad, *g_strtable_c.lookup(t), 0.72f, 0.327f, 0.13f, 0.03f);
     }
-    f1ac->set148(8);
-    f1ac->set_color(0xfff0f0f0);
+    screenshot_label->set148(8);
+    screenshot_label->set_color(0xfff0f0f0);
     {
         tstring s("Ctrl + Insert");
-        f1b0 = make_hint(quad, s, 0.86f, 0.327f, 0.12f, 0.03f);
+        screenshot_key_label = make_hint(quad, s, 0.86f, 0.327f, 0.12f, 0.03f);
     }
-    f1b0->set148(0x10);
-    f1b0->set_color(0xfff0f0f0);
+    screenshot_key_label->set148(0x10);
+    screenshot_key_label->set_color(0xfff0f0f0);
     {
         NodeA* q = static_cast<NodeA*>(quad);
         g_gui.dirty = 1;
         g_gui.objs.push_back(q);
     }
     g_game_keys.backup();
-    f1b4 = 0;
+    keys_modified = 0;
     refresh();
 }
 
@@ -2237,8 +2237,8 @@ void Rec48::init_screen()
     }
     export_btn = 0;
     import_btn = 0;
-    f40 = -1;
-    f44 = -1;
+    export_confirm = -1;
+    import_confirm = -1;
     {
         WL_MARKER(13)
         tstring t("ui_export_character");
@@ -2269,8 +2269,8 @@ void Rec48::init_screen()
 void C4c3290::init_screen()
 {
     g_gui.reset();
-    f44 = 10;
-    f48 = 0;
+    module_table_total = 10;
+    module_entry_index = 0;
     overlay = new NodeA(0);
     {
     overlay->move_a(V2(-0.001f, -0.001f));

@@ -116,8 +116,8 @@ int widget_mgr::create_progress_overlay(int lo, int hi)
     w->set_xy(V2(0.25f, w->rect_max.y));
 
     float fa = (float)lo;
-    w->f16c = fa;
-    w->f170 = (float)hi;
+    w->range_min = fa;
+    w->range_max = (float)hi;
     w->set168(fa);
 
     scene->add_child(w);
@@ -274,7 +274,7 @@ void widget_mgr::set_size(int idx, const vec2& size)
         SCALE_BY_OLD(0);
         SCALE_BY_OLD(2);
         ((UiC*)ITEM)->v198 = c;   // 0x49a786: stored after the two scalings
-        ((UiC*)ITEM)->f194 = -12343243.0f;
+        ((UiC*)ITEM)->built_value = -12343243.0f;
         ITEM->update_bounds();
         ITEM->set_xy(V2r(size.x * 0.25f, ITEM->rect_max.y));
         STORE_SIZE();
@@ -366,7 +366,7 @@ V2 MissionUi::get_xy()
         int arg = -1;
         rgl::mesh* m = tracks[4];
         pos.x = text_offset.x;
-        unsigned flags = f148;
+        unsigned flags = text_layout_flags;
         pos.y = text_offset.y;
         m->clear_geometry();
         font->layout_text(&r.x, &name, &pos, &text_scale.x, m, (const unsigned*)&arg, &rect_min.x, &rect_max.x, flags);
@@ -382,15 +382,15 @@ char DropDown::key(unsigned ev)
     char r = 0;
     if (ev == 0x10) {
         r = 1;
-        f180 = 1;
+        open = 1;
         if (rows.size() != 0) {
             g_gui.play_sound();
             NodeA* o = create();
-            f188 = o;
-            o->f158 = this;
+            list_container = o;
+            o->dropdown_owner = this;
         }
     } else if (ev == 0x10000) {
-        f180 = 0;
+        open = 0;
     }
     set_key_flags(ev);
     refresh();

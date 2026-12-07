@@ -31,7 +31,7 @@ struct options {
     int   i64, i68;
     int   ctl_mode;            // +0x6c
     int   stick_mode;          // +0x70
-    float f74;
+    float battle_size;
     int   show_messages;       // +0x78
     int   i7c;
     float scale_x, scale_y, scale_z;               // +0x80 +0x84 +0x88 (gamma and the two scales of the video page)

@@ -17,7 +17,7 @@
 #include "platform/wl_marker.h"   // WL_MARKER: the original's inline WinLicense region markers
 // UiD's constructor 0x48b890 as inlined at the call sites: the base constructor, the vptr, then f178, f17c,
 // v168, f180, f184.
-__forceinline UiD::UiD() { f178 = 0; f17c = 0.1f; v168 = 1.0f; f180 = 0; f184 = 0; }
+__forceinline UiD::UiD() { axis = 0; handle_size = 0.1f; v168 = 1.0f; dragging = 0; grab_offset = 0; }
 
 #include "engine/render/font.h"      // Font (g_font 0x5e2934; the constructor 0x4d99d0 is its own)
 
@@ -141,11 +141,11 @@ UiD* __cdecl make_scrollbar(ContainerBase* parent, const tstring* name)
     label_refresh(w, *name);
     rgl::vector4 col;
     col.x = w->rect_max.x * 50.0f;
-    w->f178 = 1;
+    w->axis = 1;
     float y = w->rect_max.y * 1.5576323f;
     col.y = y;
     col.z = 1.0f;
-    w->f17c = y * 0.31f;
+    w->handle_size = y * 0.31f;
     mesh* m1;
     {
         tstring n("scrollbar");
@@ -168,7 +168,7 @@ UiD* __cdecl make_scrollbar(ContainerBase* parent, const tstring* name)
 Camera* __cdecl make_editor_list(ContainerBase* parent, const tstring* name, UiD* scroll)
 {
     Camera* w = new Camera;   // 0x49deb0
-    w->f104 |= 0x20;
+    w->state_flags |= 0x20;
     if (scroll != 0)
         w->follow[1] = scroll;
     w->target = parent;
@@ -220,7 +220,7 @@ template<> void _Destroy_range(RagModel* _First, RagModel* _Last, allocator<RagM
 void GameApp::refresh_dialog()
 {
     slot_as<MissionBlocker>(14)->pick_entity();     // 0x4ed8d0 (game/mission/pick_entity.cpp), not FaceGen::refresh
-    slot_as<MissionBlocker>(14)->f2f9 = 1;
+    slot_as<MissionBlocker>(14)->selection_dirty = 1;
     SetFocus(m_hWnd);
 }
 

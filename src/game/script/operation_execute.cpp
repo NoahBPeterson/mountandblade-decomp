@@ -924,7 +924,7 @@ inline __declspec(noinline) void PlacedObj::animate_to(const rgl::matrix* to, co
     m118 = frame;
     md8 = *to;
     m168 = *state;
-    f16c = *seconds;
+    tween_duration = *seconds;
     tween_clock.restamp();
     last_t = 0;
 }
@@ -1253,8 +1253,8 @@ void DialogBlock::link()
             } else if (op == 5) {
                 if (depth > 0) {
                     for (int j = stack[depth - 1] + 1; j < i; j++)
-                        if (items[j].f90 < 0)
-                            items[j].f90 = i;
+                        if (items[j].skip_target < 0)
+                            items[j].skip_target = i;
                     stack[depth - 1] = i;
                 } else {
                     report("Warning: Unmatched else_try.");
@@ -1262,8 +1262,8 @@ void DialogBlock::link()
             } else if (op == 3) {
                 if (depth > 0) {
                     for (int j = try_end[depth - 1]; j < i; j++)
-                        if (items[j].f90 < 0)
-                            items[j].f90 = i;
+                        if (items[j].skip_target < 0)
+                            items[j].skip_target = i;
                     depth--;
                 } else {
                     if (g_cfg.enable_edit_mode) report("Warning: Unmatched try_end");
@@ -1272,8 +1272,8 @@ void DialogBlock::link()
         }
     }
     for (int i = 0; i < count; i++)
-        if (items[i].f90 < 0)
-            items[i].f90 = count;
+        if (items[i].skip_target < 0)
+            items[i].skip_target = count;
     done = 1;
 }
 
@@ -1352,8 +1352,8 @@ int Camera::kind()
 unsigned Camera::mask(int a)
 {
     if (a == 0)
-        return f104 & 0x10;
-    return f104 & 0x20;
+        return state_flags & 0x10;
+    return state_flags & 0x20;
 }
 
 // @ 0x49df60
@@ -1555,7 +1555,7 @@ int widget_mgr::create_text_overlay(const tstring* text, int flags)
     o->set_text(*text);                                  // +0xa4 (the extent it returns is not used)
     if (flags & 0x2000) {
         UiD* ps = new UiD;                               // 0x48b890
-        ps->f178 = 1;
+        ps->axis = 1;
         v.x = 0;
         v.y = 0;
         ps->move_a(v);                                   // +0x58
@@ -1563,7 +1563,7 @@ int widget_mgr::create_text_overlay(const tstring* text, int flags)
         Camera* cam = new Camera;                        // 0x49deb0
         v.x = 0;
         v.y = 0;
-        cam->f104 |= 0x20;
+        cam->state_flags |= 0x20;
         cam->follow[1] = ps;
         ContainerBase* grp = new ContainerBase;
         grp->move_a(v);                                  // +0x58
@@ -2216,13 +2216,13 @@ char Operation::execute(__int64* locals, int* context, int* error)
         }
         break;
     case op::party_can_join:
-        if (g_dialogs.f10 < 0 || !g_game->can_transfer(g_dialogs.f10, g_game->main_party, 0))
+        if (g_dialogs.partner_party < 0 || !g_game->can_transfer(g_dialogs.partner_party, g_game->main_party, 0))
             result = 0;
         else
             result = 1;
         break;
     case op::party_can_join_as_prisoner:
-        if (g_dialogs.f10 < 0 || !g_game->can_transfer(g_dialogs.f10, g_game->main_party, 1))
+        if (g_dialogs.partner_party < 0 || !g_game->can_transfer(g_dialogs.partner_party, g_game->main_party, 1))
             result = 0;
         else
             result = 1;
@@ -3147,18 +3147,18 @@ char Operation::execute(__int64* locals, int* context, int* error)
     case op::party_join:
         {   // the key first, the arguments, then the lookup (the original's order); the key dies after sprintf
             tstring key("ui_value_joined_your_party");
-            sprintf(buf, CS(g_ui_strings.lookup(key)), CS(party(g_dialogs.f10)->display_name()));
+            sprintf(buf, CS(g_ui_strings.lookup(key)), CS(party(g_dialogs.partner_party)->display_name()));
         }
         { tstring msg(buf); g_gui.push(msg, -1); }
-        g_game->transfer_stack(g_dialogs.f10, g_game->main_party, 0);
+        g_game->transfer_stack(g_dialogs.partner_party, g_game->main_party, 0);
         break;
     case op::party_join_as_prisoner:
         {   // the key first, the arguments, then the lookup (the original's order); the key dies after sprintf
             tstring key("ui_value_joined_party_as_prisoner");
-            sprintf(buf, CS(g_ui_strings.lookup(key)), CS(party(g_dialogs.f10)->display_name()));
+            sprintf(buf, CS(g_ui_strings.lookup(key)), CS(party(g_dialogs.partner_party)->display_name()));
         }
         { tstring msg(buf); g_gui.push(msg, -1); }
-        g_game->transfer_stack(g_dialogs.f10, g_game->main_party, 1);
+        g_game->transfer_stack(g_dialogs.partner_party, g_game->main_party, 1);
         break;
     case op::troop_join:
         if (check_troop((int)params[0])) {
@@ -3286,7 +3286,7 @@ char Operation::execute(__int64* locals, int* context, int* error)
             party(np)->flags |= 0x100000;                   // pf_limit_members
             party(np)->state = 6;
             party(np)->morale = party(g_game->main_party)->morale;
-            party(np)->f80 = party(g_game->main_party)->f80;
+            party(np)->starvation_copy = party(g_game->main_party)->starvation_copy;
         }
         break;
 
@@ -4316,7 +4316,7 @@ char Operation::execute(__int64* locals, int* context, int* error)
             Mission* m = mission();
             int pa = m->player_id;
             if (pa >= 0) {
-                if (m->f6214 != 0 && (m->f6214 != 2 || m->f6218 != 1)) {
+                if (m->player_side != 0 && (m->player_side != 2 || m->chosen_side != 1)) {
                     AgentTable* t = &m->agents;
                     result = t->get(pa)->is_enemy(t->get((int)params[0]));
                 } else {
@@ -4694,7 +4694,7 @@ char Operation::execute(__int64* locals, int* context, int* error)
             rgl::world* w = mission()->scene;
             if (w) {
                 Mission* m = mission();
-                unsigned c = g_env_rows[m->env_row].f44;
+                unsigned c = g_env_rows[m->env_row].fog_color;
                 if (params[1])
                     c = (unsigned)params[1];
                 su_0 = c;
@@ -6131,9 +6131,9 @@ char Operation::execute(__int64* locals, int* context, int* error)
     case op::store_attacker_count:
         {
             Mission* m = mission();
-            if (m->f6214 == 1)
+            if (m->player_side == 1)
                 SET_LV((__int64)m->count_agents(0));
-            else if (m->f6214 == 0)
+            else if (m->player_side == 0)
                 SET_LV((__int64)m->count_agents(1));
             else if (!g_mission_ctx.side)
                 SET_LV((__int64)m->count_agents(0));
@@ -6145,9 +6145,9 @@ char Operation::execute(__int64* locals, int* context, int* error)
         // mode 1: team 1; mode 0: team 0; else team 0 when the player attacks, team 1 otherwise
         {
             Mission* m = mission();
-            if (m->f6214 == 1)
+            if (m->player_side == 1)
                 SET_LV((__int64)m->count_agents(1));
-            else if (m->f6214 == 0)
+            else if (m->player_side == 0)
                 SET_LV((__int64)m->count_agents(0));
             else if (!g_mission_ctx.side)
                 SET_LV((__int64)m->count_agents(1));
@@ -6313,7 +6313,7 @@ char DialogBlock::emit(int script, int depth, int* limit, __int64* vals, unsigne
                 idx = line + 1;
             } else if (id == 5) {
                 if (advance) {
-                    idx = stmt->f90;
+                    idx = stmt->skip_target;
                 } else {
                     idx = line + 1;
                     advance = 1;
@@ -6340,7 +6340,7 @@ char DialogBlock::emit(int script, int depth, int* limit, __int64* vals, unsigne
                 value = v;
                 items[line].set_lvalue(locals, value);
                 if (!step_less(locals, buf2.pairs)) {
-                    idx = items[line].f90;
+                    idx = items[line].skip_target;
                     goto step_end;
                 }
                 idx++;
@@ -6401,7 +6401,7 @@ char DialogBlock::emit(int script, int depth, int* limit, __int64* vals, unsigne
             } else {
             fail:
                 advance = 0;
-                idx = items[line].f90;
+                idx = items[line].skip_target;
             }
         }
 

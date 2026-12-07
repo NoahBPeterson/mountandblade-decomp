@@ -72,7 +72,7 @@ PlacedObj::PlacedObj()
 // @ 0x437bb0
 PlacedObj::PlacedObj(const PlacedObj& o)
     : IfaceB(o), m10(o.m10), m14(o.m14), frame(o.frame), m58(o.m58), start_frame(o.start_frame), md8(o.md8), m118(o.m118),
-      scale(o.scale), m168(o.m168), f16c(o.f16c), tween_clock(o.tween_clock),
+      scale(o.scale), m168(o.m168), tween_duration(o.tween_duration), tween_clock(o.tween_clock),
       last_t(o.last_t), m184(o.m184), kind(o.kind), id(o.id), name(o.name), value(o.value), m1a4(o.m1a4),
       m1a8(o.m1a8), m1ac(o.m1ac), m1b0(o.m1b0), ent(o.ent), ent2(o.ent2), max_hp(o.max_hp), hp(o.hp),
       m1c4(o.m1c4)
@@ -84,7 +84,7 @@ PlacedObj& PlacedObj::operator=(const PlacedObj& o)
     IfaceB::operator=(o);
     m10 = o.m10; m14 = o.m14;
     frame = o.frame; m58 = o.m58; start_frame = o.start_frame; md8 = o.md8; m118 = o.m118;
-    scale = o.scale; m168 = o.m168; f16c = o.f16c;
+    scale = o.scale; m168 = o.m168; tween_duration = o.tween_duration;
     tween_clock = o.tween_clock;
     last_t = o.last_t; m184 = o.m184; kind = o.kind; id = o.id;
     name = o.name;
@@ -120,7 +120,7 @@ void Agent::get_dir(vec2* out)
         v.x = 0.0f;
         v.y = 1.0f;
     }
-    if (kind == 0 && horse != -1 && (active != 0 || f5610 != 0)) {
+    if (kind == 0 && horse != -1 && (active != 0 || blocking != 0)) {
         float t = cur;
         float c = (float)cos((double)t);
         float s = (float)sin((double)t);
@@ -290,7 +290,7 @@ float __cdecl signed_angle(const rgl::vector4& a, const rgl::vector4& b)
 // @ 0x4382e0
 void Agent::set_default_order()
 {
-    set_order(1, f561c, 0x500000f, 1.0f);
+    set_order(1, block_anim_c, 0x500000f, 1.0f);
 }
 
 // @ 0x438360

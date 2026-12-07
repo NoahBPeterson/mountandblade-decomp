@@ -56,11 +56,11 @@ void Rec1208::frame_update(float code_f)
         // the wheel scrolls the choices: their scroll bar's value moves by the wheel over its axis extent (the bar's
         // on_value_changed 0x4d5940, inline here)
         UiD* o = question->follow[1];
-        float* pa = &o->rect_max[o->f178];
-        float v = (o->v168 - o->f16c)
-                / (o->f170 - o->f16c)
-                * (*pa - o->f17c)
-                + (((float)g_gui.wheel / *pa) * o->f17c)
+        float* pa = &o->rect_max[o->axis];
+        float v = (o->v168 - o->range_min)
+                / (o->range_max - o->range_min)
+                * (*pa - o->handle_size)
+                + (((float)g_gui.wheel / *pa) * o->handle_size)
                   * 0.0005f;
         o->set_value(v);   // 0x48baa0: UiD::set_value, this = the object o (ecx is still o at the call)
         question->follow[1]->set_key_flags(0x10000);
@@ -102,7 +102,7 @@ hide:
     msg_window->hide();
 done:
 
-    g_mission->f6554 = 1;   // +0x6554
+    g_mission->talk_ui_shown = 1;   // +0x6554
 
     {
     int res = -1;
@@ -192,7 +192,7 @@ done:
                 slot_as<head_rec>(12)->w14 = g_dialogs.fc;
             }
             else
-                slot_as<head_rec>(12)->w10 = g_dialogs.f10;
+                slot_as<head_rec>(12)->w10 = g_dialogs.partner_party;
             int mode = 0;
             if (v == 5)
                 mode = 1;
@@ -471,7 +471,7 @@ void MissionBlocker::frame_update(float dt)
     }
 
     update_view(sdt);
-    g_mission->f6554 = 0;
+    g_mission->talk_ui_shown = 0;
     g_mission->frame(sdt, true);
     if (g_mission->player_id >= 0) {
         update_status();
@@ -490,9 +490,9 @@ void MissionBlocker::frame_update(float dt)
             } else {
                 g_game->editor.cam_pos = head;
             }
-            g_game->f139e4 = 0;
+            g_game->third_person_view = 0;
             g_game->editor.active = 1;
-            g_game->f1a20c = 0;
+            g_game->ui_hidden = 0;
             g_game->editor.sel_index = -1;
             g_game->editor.sel.resize(0, 0);
             g_game->editor.dirty = 0;
@@ -606,10 +606,10 @@ void MissionBlocker::frame_update(float dt)
             bool mod = (g_keyboard.down[29] || g_keyboard.down[157] || g_keyboard.down[42] || g_keyboard.down[54]);
             bool b3 = false;
             if (!mod)
-                g_game->editor.f1a1d4 = 0;
+                g_game->editor.modifier_held = 0;
             else {
                 b3 = true;
-                g_game->editor.f1a1d4 = 1;
+                g_game->editor.modifier_held = 1;
             }
 
             int team = (g_mission->agents.pages[(unsigned)g_mission->player_id >> 4] + (g_mission->player_id & 0xf))->team;
@@ -727,7 +727,7 @@ void MissionBlocker::frame_update(float dt)
             PlacedObj& rec = g_mission->props[sel_target];
             WL_MARKER(12)
             int v = rec.value;
-            if (v >= g_game->scenes[g_mission->scene_idx].f100 || v < 0)
+            if (v >= g_game->scenes[g_mission->scene_idx].chest_count || v < 0)
                 val14 = -1;
             else
                 val14 = g_game->scenes[g_mission->scene_idx].fc0[v];
@@ -755,7 +755,7 @@ void MissionBlocker::frame_update(float dt)
     if (g_cfg.enable_edit_mode && g_keyboard.down[56] && g_keyboard.down[38] == 0 && g_keyboard.prev[38] != 0)
         g_mission->light_entities(g_mission->interior, g_mission->num_interior);   // 0x47ce00: thiscall member, this = the mission (ecx at the call)
 
-    if (f2d8 == 0) {
+    if (leave_blocked == 0) {
         b6 = false;
     } else if (leave_answer == 0) {
         TriggerVec& tv = g_mission_templates[g_mission->mode].triggers;
@@ -963,7 +963,7 @@ void MissionBlocker::frame_update(float dt)
             slot_as<head_rec>(16)->w18 = 0xe;
             g_dialogs.start(dialog_id, (int)id, -1, 0, 0);
             g_mission->talk_troop = mission_agent(g_mission, id)->troop;
-            g_game->f13a08 = mission_agent(g_mission, id)->troop;
+            g_game->encounter_troop = mission_agent(g_mission, id)->troop;
             g_windows.set_state(0x10);
             goto after;
         }

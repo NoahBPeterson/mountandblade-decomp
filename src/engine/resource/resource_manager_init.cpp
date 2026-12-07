@@ -290,7 +290,7 @@ void options::save()
     s.w_int(&i68);
     s.w_int(&damage_msgs);
     s.w_int(&shot_difficulty);
-    s.w_float(&f74);
+    s.w_float(&battle_size);
     s.w_int(&ctl_mode);
     s.w_int(&stick_mode);
     s.w_int(&i38);

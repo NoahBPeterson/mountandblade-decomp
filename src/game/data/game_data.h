@@ -65,8 +65,8 @@ struct SceneEditor {
         int list_mode;                          // +0x1a0b8 the list's view / edit mode (editor_selection_and_translation.cpp 0x4c7bf0)
     };
     int list_sel;                               // +0x1a0bc selected list item (0x4bb260, 0x4c7bf0; the editor's combo box)
-    int f1a0c0;                                 // +0x1a0c0 (game/campaign/game_state_load.cpp 0x51cc80: -1)
-    int f1a0c4;                                 // +0x1a0c4 (0x51cc80: -1)
+    int prev_list_mode;                                 // +0x1a0c0 (game/campaign/game_state_load.cpp 0x51cc80: -1)
+    int prev_list_sel;                                 // +0x1a0c4 (0x51cc80: -1)
     char flag_c8;                               // +0x1a0c8 (terrain_brush_dialog.cpp)
     int opt_cc;                                 // +0x1a0cc check box 0x453 (0x4bf640)
     int opt_d0;                                 // +0x1a0d0 check box 0x454
@@ -88,7 +88,7 @@ struct SceneEditor {
         unsigned sub_mode;                      // +0x1a1d0 (terrain_brush_dialog.cpp)
         int sub_option;                         // +0x1a1d0 selected sub-option of the host page (0x4b9e70)
     };
-    int f1a1d4;                                 // +0x1a1d4 (0x51cc80)
+    int modifier_held;                                 // +0x1a1d4 (0x51cc80)
 };
 
 
@@ -119,8 +119,8 @@ struct GameData {
         int side_party;                         // +0x78 (game/campaign/campaign_screen_init.cpp)
         int cur_party;                          // +0x78   game/ui/widgets/widget_base.cpp 0x48a290, 0x48a320 (the party the sl_* queries are asked for)
     };
-    int f7c;                                    // +0x7c a party id (game/ui/screens/party_screen.cpp; game/campaign/game_state_load.cpp 0x51cc80)
-    int f80;                                    // +0x80 (0x51cc10)
+    int temp_party;                                    // +0x7c a party id (game/ui/screens/party_screen.cpp; game/campaign/game_state_load.cpp 0x51cc80)
+    int camp_party;                                    // +0x80 (0x51cc10)
     union {
         int sel_party;                          // +0x84 the party selected on the map (game/campaign/map_panel.cpp 0x5191e0, 0x51abd0; game/campaign/campaign_screen_camera.cpp 0x4ece20 follows it)
         int selected;
@@ -134,7 +134,7 @@ struct GameData {
         int cur_troop;                          // +0x8c   game/ui/widgets/widget_base.cpp 0x48a080, 0x489c50
     };
     int hero_troop;                             // +0x90 the troop the inventory screens compare with (party_window 0x502320; 0x51cc10 sets 1)
-    char f94;                                   // +0x94 (0x51cc80)
+    char time_frozen;                                   // +0x94 (0x51cc80)
     char reveal_all;                            // +0x95 every party shows on the map (the cheat key ctrl+T toggles it, GameData::tick 0x516ac0;
                                                 //   map_panel.cpp 0x5191e0, GameData::update_cursor 0x5179f0)
     int cnt_killed;                             // +0x98 0x457b40 (kills of the player; get_player_agent_kill_count 0x4a89e6)
@@ -144,10 +144,10 @@ struct GameData {
     unsigned encounter_flags;                   // +0xa8 bit 0 = leave (leave_encounter 0x4a5589)
     int background_presentation;                // +0xac (start_background_presentation 0x4a2121)
     union {
-        int fb0;                                // +0xb0   0x4610b0
+        int pending_encounter_flags;                                // +0xb0   0x4610b0
         unsigned encounter_flags2;              // +0xb0 bit 6 = attack (encounter_attack 0x4a559a)
     };
-    int fb4;                                    // +0xb4 (game/ui/screens/character_sheet/character_sheet_update.cpp: set from the profile's +0x50; nonzero scales the party value by 0.75, game/ui/widgets/widget_base.cpp 0x489f40)
+    int manual_save_mode;                                    // +0xb4 (game/ui/screens/character_sheet/character_sheet_update.cpp: set from the profile's +0x50; nonzero scales the party value by 0.75, game/ui/widgets/widget_base.cpp 0x489f40)
     tstring nameb8;                             // +0xb8 (game/campaign/game_state_load.cpp 0x51cfa0)
     union {
         int mode;                               // +0xc8 screen mode (0x12 = party screen)   game/ui/widgets/widget_base.cpp 0x48add0, 0x460620, 0x460d80
@@ -157,8 +157,8 @@ struct GameData {
                                                 // 0x48ef20 (Pool<Event>::get), map_panel.cpp 0x5191e0 / 0x51abd0, 0x49bbb0, 0x49e9c0
     PartyMgr parties;                           // +0xf8 .. +0x139dc (editor_selection_and_translation.cpp called it `pm`)
     Light* wind;                                // +0x139dc the map's sun light (game/campaign/map_builder_and_data_load.cpp build_scene 0x520d60)
-    int f139e0;                                 // +0x139e0
-    int f139e4;                                 // +0x139e4 (0x443aa0)
+    int unused_after_wind;                                 // +0x139e0
+    int third_person_view;                                 // +0x139e4 (0x443aa0)
     TriggerVec triggers;                        // +0x139e8 the module triggers (count, array, 1)
     SimpleTriggerVec simple;                           // +0x139f4 the simple triggers
     union {
@@ -173,7 +173,7 @@ struct GameData {
         int nrecords;                           // game/save/save_state.cpp
         int num_troops;                         // (check_troop 0x49cee0)
     };
-    int f13a08;                                 // +0x13a08 (mission_context.cpp; 0x51cc80)
+    int encounter_troop;                                 // +0x13a08 (mission_context.cpp; 0x51cc80)
     union {
         int excluded;                           // +0x13a0c record index skipped by sl_roll_other (game/ui/widgets/widget_base.cpp 0x489ee0)
         int attach_party;                       // +0x13a0c the party the join point belongs to (deploy_party 0x49f060)
@@ -187,14 +187,14 @@ struct GameData {
         int attach_flip;                        // +0x13a14 1 when the player is the second party of the join (deploy_party)
         int encountered_party_is_attacker;      // +0x13a14 (0x49fc5f)
     };
-    char f13a18;                                // +0x13a18 (mission_context.cpp; 0x51cc80)
+    char battle_pending;                                // +0x13a18 (mission_context.cpp; 0x51cc80)
     int repeat_object;                          // +0x13a1c current repeat index (store_repeat_object 0x49fcc5)   0x460d80, 0x460de0
-    int f13a20;                                 // +0x13a20 (game/save/save_state.cpp; 0x51cc80: 20)
-    int f13a24;                                 // +0x13a24 (0x51cc80)
-    int f13a28;                                 // +0x13a28 (0x51cc80)
-    int f13a2c;                                 // +0x13a2c (0x51cc80)
+    int default_prisoner_price;                                 // +0x13a20 (game/save/save_state.cpp; 0x51cc80: 20)
+    int unused_zeroed_a;                                 // +0x13a24 (0x51cc80)
+    int unused_zeroed_b;                                 // +0x13a28 (0x51cc80)
+    int unused_zeroed_c;                                 // +0x13a2c (0x51cc80)
     int mercenary_source_party;                 // +0x13a30 (set_mercenary_source_party 0x4a5629)
-    int f13a34;                                 // +0x13a34   0x4428c0
+    int game_started;                                 // +0x13a34   0x4428c0
     float merchandise_modifier_quality;         // +0x13a38 item quality for generated loot (0x48cc40: passed to ItemRef::randomize_modifier; 0x4a566c)
     char start_map_conversation;                // +0x13a3c (start_map_conversation 0x4a2b33)
     int map_conversation_mode;                  // +0x13a40
@@ -227,22 +227,19 @@ struct GameData {
     tstring t13a70;                             // +0x13a70 (game/save/save_state.cpp write_clock: w_struct)
     clock1_timer timer13a80;                    // +0x13a80 (game/campaign/game_state_load.cpp 0x51cfa0: clock 1; game/save/save_state.cpp write_clock: its stamp)
     clock1_timer timer13a90;                    // +0x13a90 (game/party/party_map.cpp Party::tick 0x4b80d0: the main party's re-plan interval)
-    char f13aa0;                                // +0x13aa0 resuming: a byte (GameData::tick 0x516ac0 tests and clears it; game/campaign/game_state_load.cpp r_bool)
-    int f13aa4;                                 // +0x13aa4 (game/mission/mission_context.cpp: 0, 1, 2)
+    char rest_until_timer;                                // +0x13aa0 resuming: a byte (GameData::tick 0x516ac0 tests and clears it; game/campaign/game_state_load.cpp r_bool)
+    int map_time_mode;                                 // +0x13aa4 (game/mission/mission_context.cpp: 0, 1, 2)
     tstring t13aa8;                             // +0x13aa8 (0x51cfa0)
     tstring t13ab8;                             // +0x13ab8 (0x51cfa0)
-    char f13ac8;                                // +0x13ac8 (mission_context.cpp)
-    float f13acc;                               // +0x13acc scaled zoom (game/campaign/campaign_screen_init.cpp 0x4ecce0)
-    union {
-        int f13ad0;                             // +0x13ad0 (game/save/save_state.cpp write_clock 0x4e9190)
-        float rest_period;                      // +0x13ad0 hours (rest_for_hours 0x4a2b49; deploy_party 0x49f060: > 0 with rest_attackable set refuses a join)
-    };
+    char report_pending;                                // +0x13ac8 (mission_context.cpp)
+    float label_scale;                               // +0x13acc scaled zoom (game/campaign/campaign_screen_init.cpp 0x4ecce0)
+    float rest_period;                      // +0x13ad0 hours (rest_for_hours 0x4a2b49; deploy_party 0x49f060: > 0 with rest_attackable set refuses a join)
     int rest_attackable;                        // +0x13ad4 0 = remain attackable (write_clock 0x4e9190)
     int rest_interactive;                       // +0x13ad8
     int rest_time_speed;                        // +0x13adc
     int range_lo;                               // +0x13ae0 random integer range of the party-template roll   game/ui/widgets/widget_base.cpp 0x48a150 (set_party_creation_random_limits 0x4a2d7f)
     int range_hi;                               // +0x13ae4
-    int f13ae8;                                 // +0x13ae8 (game/save/save_state.cpp write_clock 0x4e9190)
+    int tutorial_flags;                                 // +0x13ae8 (game/save/save_state.cpp write_clock 0x4e9190)
     int current_menu;                           // +0x13aec (jump_to_menu 0x4ac38b)
     int screen_troop;                           // +0x13af0 troop of the loot / trade / equip screens (0x4ac0a1)
     int jump_scene;                             // +0x13af4 (jump_to_scene 0x4aa696)
@@ -257,9 +254,9 @@ struct GameData {
     clock1_timer game_clock;                    // +0x13b18 the game clock (display_log_message 0x4a2edc; Timer::elapsed 0x432c10; game/save/save_game.cpp)
     int current_hours;                          // +0x13b28 (store_current_hours 0x4ad57e)
     int string_count;                           // +0x13b2c the string counter the report pages compare ids against (game/ui/screens/notes_window.cpp 0x50a1c0); the current day (0x4a3330)
-    int f13b30;                                 // +0x13b30 (game/save/save_state.cpp write_clock)
-    int f13b34;                                 // +0x13b34 (game/save/save_state.cpp write_clock)
-    int f13b38;                                 // +0x13b38 (game/save/save_state.cpp write_clock)
+    int current_weeks;                                 // +0x13b30 (game/save/save_state.cpp write_clock)
+    int current_months;                                 // +0x13b34 (game/save/save_state.cpp write_clock)
+    int current_years;                                 // +0x13b38 (game/save/save_state.cpp write_clock)
     union {
         float cloud_amount;                     // +0x13b3c 0..1 (get_global_cloud_amount 0x49fecb; game/campaign/campaign_screen_camera.cpp)
         int i13b3c;                             // (game/save/save_state.cpp)
@@ -268,17 +265,11 @@ struct GameData {
         float haze_amount;                      // +0x13b40 (get_global_haze_amount 0x49ff46)
         int i13b40;                             // (game/save/save_state.cpp)
     };
-    union {
-        int f13b44;                             // +0x13b44 (game/save/save_state.cpp)
-        float avg_value;                        // +0x13b44 running party value   game/ui/widgets/widget_base.cpp 0x48a000 (get_average_game_difficulty 0x4a2a51)
-    };
-    union {
-        int f13b48;                             // +0x13b48 (game/save/save_state.cpp)
-        float avg_weight;                       // +0x13b48
-    };
+    float avg_value;                        // +0x13b44 running party value   game/ui/widgets/widget_base.cpp 0x48a000 (get_average_game_difficulty 0x4a2a51)
+    float avg_weight;                       // +0x13b48
     float avg_prev_time;                        // +0x13b4c
     tstring message_log;                        // +0x13b50 "|time|colour|text" records (display_log_message 0x4a2ec9; game/save/save_state.cpp)
-    int f13b60;                                 // +0x13b60 (game/save/save_state.cpp)
+    int last_report_day;                                 // +0x13b60 (game/save/save_state.cpp)
     Block16 val[4];                             // +0x13b64 four wind anchors: four weights / values each (0x471040; their constructor 0x4638b0 runs from the game constructor)
     Vec2 pos[4];                                 // +0x13ba4 their xy positions
     int n_labels;                               // +0x13bc4 the context-menu / map label count (map_panel.cpp 0x5191e0, 0x51abd0; context_menu_add_item 0x4a29ed)
@@ -290,21 +281,21 @@ struct GameData {
     char pad13fd4[0x14014 - 0x13fd4];            // +0x13fd4 no instruction of the image reaches +0x13fd4..+0x14013 through a register displacement (capstone scan of .text)
     rgl::matrix trigger_frame;                  // +0x14014 the trigger frame: the spawn / placement frame of the script's trigger block (set_spawn_position 0x4aac92; party2/camera.cpp 0x49b4b0, 0x49f980; set_matrix 0x435650)
     char menu_option_disabled;                  // +0x14054 (disable_menu_option 0x4ac3b9)
-    float f14058;                               // +0x14058 (game/mission/mission_context.cpp; 0x51cc80)
+    float map_time_step;                               // +0x14058 (game/mission/mission_context.cpp; 0x51cc80)
     SeedRow stack_seeds[64];                         // +0x1405c per stack, the face seed of each member: rows move with the stacks (0x473a60, 0x4a4490; game/campaign/game_state_load.cpp 0x51eaa0)
     int stack_seeds_side[2][64][32];              // +0x1605c, +0x1805c the same for the two sides of a battle (game/mission/mission_context.cpp)
     char scene_open;                            // +0x1a05c the scene arrays are allocated (free_arrays 0x492a20 clears it, world_free 0x492f40 tests it)
     ScriptDebugger debugger;                    // +0x1a060
     SceneEditor editor;                         // +0x1a090
-    int f1a1d8;                                 // +0x1a1d8 (game/save/save_state.cpp write_clock)
-    int f1a1dc;                                 // +0x1a1dc (game/save/save_state.cpp write_clock)
-    int f1a1e0;                                 // +0x1a1e0 (game/save/save_state.cpp write_clock)
-    int f1a1e4;                                 // +0x1a1e4 (game/save/save_state.cpp write_clock)
-    int f1a1e8;                                 // +0x1a1e8 (game/save/save_state.cpp write_clock)
-    int f1a1ec;                                 // +0x1a1ec (game/save/save_state.cpp write_clock)
+    int unused_saved_a;                                 // +0x1a1d8 (game/save/save_state.cpp write_clock)
+    int unused_saved_b;                                 // +0x1a1dc (game/save/save_state.cpp write_clock)
+    int unused_saved_c;                                 // +0x1a1e0 (game/save/save_state.cpp write_clock)
+    int unused_saved_d;                                 // +0x1a1e4 (game/save/save_state.cpp write_clock)
+    int unused_saved_e;                                 // +0x1a1e8 (game/save/save_state.cpp write_clock)
+    int unused_saved_f;                                 // +0x1a1ec (game/save/save_state.cpp write_clock)
     EventContext event_ctx;                     // +0x1a1f0
     int question_answer;                        // +0x1a208 (question_box 0x4a3ca4)
-    int f1a20c;                                 // +0x1a20c
+    int ui_hidden;                                 // +0x1a20c
     tstring background_mesh;                    // +0x1a210 the game menu's mesh override (set_background_mesh 0x4abfc8; MenuRec::mesh, menus.txt
                                                 //         +0x28, copied here by GameScreen::build; constructed by the save
                                                 //         block reader Block::read 0x51d100, reset at 0x492f6f)
@@ -461,7 +452,7 @@ MB_LAYOUT32_ASSERT(gd_fog1, offsetof(GameData, fog1) == 0x48);
 MB_LAYOUT32_ASSERT(gd_fog_color, offsetof(GameData, fog2) == 0x58);
 MB_LAYOUT32_ASSERT(gd_fog3, offsetof(GameData, fog3) == 0x68);
 MB_LAYOUT32_ASSERT(gd_main_party, offsetof(GameData, main_party) == 0x78);
-MB_LAYOUT32_ASSERT(gd_f7c, offsetof(GameData, f7c) == 0x7c);
+MB_LAYOUT32_ASSERT(gd_f7c, offsetof(GameData, temp_party) == 0x7c);
 MB_LAYOUT32_ASSERT(gd_sel_party, offsetof(GameData, sel_party) == 0x84);
 MB_LAYOUT32_ASSERT(gd_map_live, offsetof(GameData, map_live) == 0x88);
 MB_LAYOUT32_ASSERT(gd_player, offsetof(GameData, player) == 0x8c);
@@ -469,18 +460,18 @@ MB_LAYOUT32_ASSERT(gd_hero_troop, offsetof(GameData, hero_troop) == 0x90);
 MB_LAYOUT32_ASSERT(gd_reveal_all, offsetof(GameData, reveal_all) == 0x95);
 MB_LAYOUT32_ASSERT(gd_cnt_killed, offsetof(GameData, cnt_killed) == 0x98);
 MB_LAYOUT32_ASSERT(gd_encounter_flags, offsetof(GameData, encounter_flags) == 0xa8);
-MB_LAYOUT32_ASSERT(gd_fb0, offsetof(GameData, fb0) == 0xb0);
+MB_LAYOUT32_ASSERT(gd_fb0, offsetof(GameData, pending_encounter_flags) == 0xb0);
 MB_LAYOUT32_ASSERT(gd_nameb8, offsetof(GameData, nameb8) == 0xb8);
 MB_LAYOUT32_ASSERT(gd_mode, offsetof(GameData, mode) == 0xc8);
 MB_LAYOUT32_ASSERT(gd_events, offsetof(GameData, events) == 0xcc);
 MB_LAYOUT32_ASSERT(gd_parties, offsetof(GameData, parties) == 0xf8);
-MB_LAYOUT32_ASSERT(gd_f139e4, offsetof(GameData, f139e4) == 0x139e4);
+MB_LAYOUT32_ASSERT(gd_f139e4, offsetof(GameData, third_person_view) == 0x139e4);
 MB_LAYOUT32_ASSERT(gd_triggers, offsetof(GameData, triggers) == 0x139e8);
 MB_LAYOUT32_ASSERT(gd_simple, offsetof(GameData, simple) == 0x139f4);
 MB_LAYOUT32_ASSERT(gd_troops, offsetof(GameData, troops) == 0x13a00);
-MB_LAYOUT32_ASSERT(gd_f13a08, offsetof(GameData, f13a08) == 0x13a08);
+MB_LAYOUT32_ASSERT(gd_f13a08, offsetof(GameData, encounter_troop) == 0x13a08);
 MB_LAYOUT32_ASSERT(gd_attach_party, offsetof(GameData, attach_party) == 0x13a0c);
-MB_LAYOUT32_ASSERT(gd_f13a18, offsetof(GameData, f13a18) == 0x13a18);
+MB_LAYOUT32_ASSERT(gd_f13a18, offsetof(GameData, battle_pending) == 0x13a18);
 MB_LAYOUT32_ASSERT(gd_repeat_object, offsetof(GameData, repeat_object) == 0x13a1c);
 MB_LAYOUT32_ASSERT(gd_mercenary_source_party, offsetof(GameData, mercenary_source_party) == 0x13a30);
 MB_LAYOUT32_ASSERT(gd_merchandise_modifier_quality, offsetof(GameData, merchandise_modifier_quality) == 0x13a38);
@@ -492,10 +483,10 @@ MB_LAYOUT32_ASSERT(gd_quests, offsetof(GameData, quests) == 0x13a58);
 MB_LAYOUT32_ASSERT(gd_tracks, offsetof(GameData, tracks) == 0x13a60);
 MB_LAYOUT32_ASSERT(gd_t13a70, offsetof(GameData, t13a70) == 0x13a70);
 MB_LAYOUT32_ASSERT(gd_timer13a90, offsetof(GameData, timer13a90) == 0x13a90);
-MB_LAYOUT32_ASSERT(gd_f13aa0, offsetof(GameData, f13aa0) == 0x13aa0);
+MB_LAYOUT32_ASSERT(gd_f13aa0, offsetof(GameData, rest_until_timer) == 0x13aa0);
 MB_LAYOUT32_ASSERT(gd_t13aa8, offsetof(GameData, t13aa8) == 0x13aa8);
-MB_LAYOUT32_ASSERT(gd_f13ac8, offsetof(GameData, f13ac8) == 0x13ac8);
-MB_LAYOUT32_ASSERT(gd_f13acc, offsetof(GameData, f13acc) == 0x13acc);
+MB_LAYOUT32_ASSERT(gd_f13ac8, offsetof(GameData, report_pending) == 0x13ac8);
+MB_LAYOUT32_ASSERT(gd_f13acc, offsetof(GameData, label_scale) == 0x13acc);
 MB_LAYOUT32_ASSERT(gd_rest_period, offsetof(GameData, rest_period) == 0x13ad0);
 MB_LAYOUT32_ASSERT(gd_range_lo, offsetof(GameData, range_lo) == 0x13ae0);
 MB_LAYOUT32_ASSERT(gd_current_menu, offsetof(GameData, current_menu) == 0x13aec);
@@ -514,7 +505,7 @@ MB_LAYOUT32_ASSERT(gd_current_color, offsetof(GameData, current_color) == 0x13fb
 MB_LAYOUT32_ASSERT(gd_position_delta, offsetof(GameData, position_delta) == 0x13fc4);
 MB_LAYOUT32_ASSERT(gd_trigger_frame, offsetof(GameData, trigger_frame) == 0x14014);
 MB_LAYOUT32_ASSERT(gd_menu_option_disabled, offsetof(GameData, menu_option_disabled) == 0x14054);
-MB_LAYOUT32_ASSERT(gd_f14058, offsetof(GameData, f14058) == 0x14058);
+MB_LAYOUT32_ASSERT(gd_f14058, offsetof(GameData, map_time_step) == 0x14058);
 MB_LAYOUT32_ASSERT(gd_stack_seeds, offsetof(GameData, stack_seeds) == 0x1405c);
 MB_LAYOUT32_ASSERT(gd_stack_seeds_side, offsetof(GameData, stack_seeds_side) == 0x1605c);
 MB_LAYOUT32_ASSERT(gd_scene_open, offsetof(GameData, scene_open) == 0x1a05c);
@@ -534,7 +525,7 @@ MB_LAYOUT32_ASSERT(gd_editor_sel_index, offsetof(GameData, editor.sel_index) == 
 MB_LAYOUT32_ASSERT(gd_editor_sel, offsetof(GameData, editor.sel) == 0x1a1b8);
 MB_LAYOUT32_ASSERT(gd_editor_dirty, offsetof(GameData, editor.dirty) == 0x1a1cc);
 MB_LAYOUT32_ASSERT(gd_editor_sub_mode, offsetof(GameData, editor.sub_mode) == 0x1a1d0);
-MB_LAYOUT32_ASSERT(gd_f1a1d8, offsetof(GameData, f1a1d8) == 0x1a1d8);
+MB_LAYOUT32_ASSERT(gd_f1a1d8, offsetof(GameData, unused_saved_a) == 0x1a1d8);
 MB_LAYOUT32_ASSERT(gd_event_ctx, offsetof(GameData, event_ctx) == 0x1a1f0);
 MB_LAYOUT32_ASSERT(gd_event_ctx_mesh, offsetof(GameData, event_ctx.mesh) == 0x1a200);
 MB_LAYOUT32_ASSERT(gd_question_answer, offsetof(GameData, question_answer) == 0x1a208);

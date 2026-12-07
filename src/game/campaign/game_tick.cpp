@@ -65,23 +65,23 @@ static TrackRec* rec_at(TrackRec* base, int idx)
 void GameData::tick(float dt)
 {
     int flags = 1;
-    if (f94) {
-        f14058 = 0.0f;
+    if (time_frozen) {
+        map_time_step = 0.0f;
         return;
     }
 
-    if (f13aa0 || rest_period > 0.0f) {
+    if (rest_until_timer || rest_period > 0.0f) {
         float v = (rest_time_speed == 0 ? 10.0f : (float)rest_time_speed) * g_module_settings.time_multiplier * dt;
         flags = 0x10001;
-        f14058 = v;
+        map_time_step = v;
         rest_period -= v;
-    } else if (f13aa4 == 0) {
-        f14058 = 0.0f;
-    } else if (f13aa4 == 2) {
+    } else if (map_time_mode == 0) {
+        map_time_step = 0.0f;
+    } else if (map_time_mode == 2) {
         float v = g_module_settings.time_multiplier * dt;
-        f14058 = v;
+        map_time_step = v;
         if (g_keyboard.down[0x1d] || g_keyboard.down[0x9d])
-            f14058 = v * 10.0f;
+            map_time_step = v * 10.0f;
     } else {
         int mp = main_party;
         Party* a = parties.get(mp);
@@ -92,13 +92,13 @@ void GameData::tick(float dt)
         float dy = pa.y - dst.y;
         float d = sqrtf(dx * dx + dy * dy);
         if (d == 0.0f)
-            f14058 = 0.0f;
+            map_time_step = 0.0f;
         else
-            f14058 = g_module_settings.time_multiplier * dt;
+            map_time_step = g_module_settings.time_multiplier * dt;
     }
 
     static const int map_clock = 1;                 // 0x5937b4 (the map clock's index in g_ticks)
-    set_clock_step(const_cast<int*>(&map_clock), f14058);
+    set_clock_step(const_cast<int*>(&map_clock), map_time_step);
     jump_entry = 0;
     simple.update(flags);   // 0x48add0 (the simple triggers)
     ((snd_bank&)triggers).update_all(flags);   // 0x462760 (the module triggers)
@@ -131,31 +131,31 @@ void GameData::tick(float dt)
     }
     {
         int v = (int)((g_ticks[game_clock.clock] - game_clock.start) * 1e-5f * (1.0f / 168));
-        if (v > f13b30)
-            f13b30 = v;
+        if (v > current_weeks)
+            current_weeks = v;
     }
     {
         int v = (int)((g_ticks[game_clock.clock] - game_clock.start) * 1e-5f * (1.0f / 720));
-        if (v > f13b34)
-            f13b34 = v;
+        if (v > current_months)
+            current_months = v;
     }
     {
         int v = (int)((g_ticks[game_clock.clock] - game_clock.start) * 1e-5f * (1.0f / 8640));
-        if (v > f13b38)
-            f13b38 = v;
+        if (v > current_years)
+            current_years = v;
     }
 
-    if (f14058 > 1e-8f) {
-        track_parties(f14058);
+    if (map_time_step > 1e-8f) {
+        track_parties(map_time_step);
         update_tracks();
     }
-    update_cursor(f14058);
+    update_cursor(map_time_step);
 
     int target = -1;
     int id = parties.first_party_id();
     while ((unsigned)id < parties.serial) {
         Party* p = party_at(&parties, parties.lookup(id));
-        p->tick(f14058);
+        p->tick(map_time_step);
         if (p->action == 8 && (p->flags & 0x20000))
             target = id;
         parties.next_party_id(&id);
@@ -167,7 +167,7 @@ void GameData::tick(float dt)
         EventPool* gp = &event_pool(events);
         int idx = gp->first();
         while ((unsigned)idx < (unsigned)gp->count) {
-            gp->get(idx)->update_nav_anim(f14058);   // 0x4b71e0 (game/party/party_map.cpp; the argument is unused by the callee)
+            gp->get(idx)->update_nav_anim(map_time_step);   // 0x4b71e0 (game/party/party_map.cpp; the argument is unused by the callee)
             gp->next(&idx);
         }
     }
@@ -180,10 +180,10 @@ void GameData::tick(float dt)
     update_colors();
     update_markers();
 
-    if (f13aa0) {
+    if (rest_until_timer) {
         float d = (g_ticks[timer13a80.clock] - timer13a80.start) * 1e-5f;
         if (d >= 0.0f) {
-            f13aa0 = 0;
+            rest_until_timer = 0;
             Party* p = party_at(&parties, parties.lookup(main_party));
             p->flags &= ~(unsigned __int64)0x100;
             tstring s("");
@@ -197,15 +197,15 @@ void GameData::resume_strings(tstring* a, tstring* b)
 {
     t13ab8 = *a;
     t13aa8 = *b;
-    f13ac8 = 1;
+    report_pending = 1;
 }
 
 // The map scene's material lists are std::vector<rgl::mesh*>; the drift goes into each mesh's matrix tex_matrix (u.x / u.y at
 // +0x1f4, o.x / o.y at +0x204). size() and operator[] through the real vector: the counter in ecx, the list base in
 // edx/eax and the element pointer copied before the o.y store, as the original.
 
-// the frame step through an inline getter at every use: spelled as a plain g_step_tbl[0] operand, cl loads the f14058
-// first and fmuls the step (either operand order); the original loads 0x5a9c20 first and fmuls the f14058 in all six
+// the frame step through an inline getter at every use: spelled as a plain g_step_tbl[0] operand, cl loads the map_time_step
+// first and fmuls the step (either operand order); the original loads 0x5a9c20 first and fmuls the map_time_step in all six
 static inline float frame_dt() { return g_step_tbl[0]; }
 
 // @ 0x517140
@@ -460,22 +460,22 @@ void GameData::update_cursor(float dt)
     while ((unsigned)i < (unsigned)events.count) {
         Event* r = (&*events.pages.begin())[(unsigned)i >> 4] + (i & 0xf);
         if (reveal_all != 0) {
-            r->f44 = 1.0f;
+            r->icon_opacity = 1.0f;
         } else {
             const rgl::vector4& mp = raw_party(mgr, mgr->lookup(main_party))->pos;
             float dx = r->pos.x - mp.x;
             float dy = r->pos.y - mp.y;
             float dist = (float)sqrt(dx * dx + dy * dy);
             if (dist <= radius) {
-                float f = dt * 30.0f + r->f44;
-                r->f44 = f;
+                float f = dt * 30.0f + r->icon_opacity;
+                r->icon_opacity = f;
                 if (!(f > 1.0f)) { if (f < -100.0f)
-                    r->f44 = 1.0f; } else { r->f44 = 1.0f; }
+                    r->icon_opacity = 1.0f; } else { r->icon_opacity = 1.0f; }
             } else {
-                float f = r->f44 - dt * 5.0f;
-                r->f44 = f;
+                float f = r->icon_opacity - dt * 5.0f;
+                r->icon_opacity = f;
                 if (f < 0.0f || f < -100.0f)
-                    r->f44 = 0.0f;
+                    r->icon_opacity = 0.0f;
             }
         }
         event_pool(events).next(&i);
@@ -542,13 +542,13 @@ void GameData::update_weather()
         cloud_amount = 1.0f;
 
     if (hour >= 18) {
-        if ((float)(rand() % 0x3dc9) * 6.3223117e-5f < 0.25f && string_count > f13b60)
+        if ((float)(rand() % 0x3dc9) * 6.3223117e-5f < 0.25f && string_count > last_report_day)
             goto fire;
     }
-    if (hour >= 22 && string_count > f13b60) {
+    if (hour >= 22 && string_count > last_report_day) {
 fire:
         weekly_report((string_count & 7) == 0);
-        f13b60 = string_count;
+        last_report_day = string_count;
     }
 }
 
@@ -664,7 +664,7 @@ void GameData::weekly_report(bool)
             tstring key("ui_weekly_report");
             t13ab8 = *g_strtable.lookup(key);
             t13aa8 = body;
-            f13ac8 = 1;
+            report_pending = 1;
         }
     }
     // body's destructor

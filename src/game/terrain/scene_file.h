@@ -50,16 +50,16 @@ struct SceneFile : IfaceB {
     tstring terrain_code;                                       // +0x68 (Terrain::parse)
     char loaded;                                                // +0x78 the .sco was read (0x479000)
     int f7c[0x10];                                              // +0x7c
-    int fbc;                                                    // +0xbc
+    int passage_count;                                                    // +0xbc
     int fc0[0x10];                                              // +0xc0
-    int f100;                                                   // +0x100
+    int chest_count;                                                   // +0x100
     RecVector props;                                            // +0x104 (first at +0x108): the .sco prop records
     Visitor visitors[0x40];                                     // +0x114 the visitor slots (troop -1 = none; reset_visitors 0x4a4b58)
     int visitor_counts[0x40];                                   // +0x314 (set_visitors 0x4a4d75)
     file_stream_s s414;                                         // +0x414 ground-paint block (0x479000)
     file_stream_s s444;                                         // +0x444 terrain block
     SlotArray slots;                                            // +0x474 the scene slots (scene_set_slot 0x4a0906; game/save/save_state.cpp writes them with List8::write8 0x4e94b0)
-    tstring f484;                                               // +0x484
+    tstring outer_terrain;                                               // +0x484
     SceneFile();                                                // 0x5248e0
     virtual ~SceneFile();                                       // 0x431e10
     void read_file(stream_base& s);                             // 0x524d60

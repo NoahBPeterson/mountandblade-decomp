@@ -118,7 +118,7 @@ void MissionCtx::init()
     meet_troop = -1;
     player_side = 0;
     advantage = 0;
-    f0c = -1;
+    spare_word = -1;
     mission_template = -1;
     f158 = -1;
     f15c = -1;
@@ -1357,9 +1357,9 @@ void MissionTemplate::read(stream_base& s)
 {
     char buf[0x200];
     s.r_tstr((rgl::string*)this);
-    s.r_tstr(&f10);
-    s.r_int(&f20);
-    s.r_int(&f3c);
+    s.r_tstr(&source_name);
+    s.r_int((int*)&flags);
+    s.r_int(&type);
     tstring* disp = &display;
     s.r_tstr(disp);
     s.r_int(&n_spawns);

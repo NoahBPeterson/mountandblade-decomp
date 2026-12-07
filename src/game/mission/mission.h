@@ -80,7 +80,7 @@ struct Mission {
     AgentTable agents;                          // +0x0004 (0x43b160, 0x43b1b0, 0x43b1f0; terrain_b reads it as Pool<MAgent>: agent_pool() in game/mission/scene_container_grid.h)
     Pool<Missile> poolJ;                           // +0x0030 the 0xb0-byte records (missiles; reset 0x477f90, alloc 0x440c90)
     int player_id;                              // +0x005c the player's agent id (0x435f10 compares it with Agent::id; 0x43fd10, 0x440070, 0x443730, 0x443870)
-    int f60;                                    // +0x0060
+    int player_horse_id;                                    // +0x0060
     char pad64[0x1ac - 0x64];                   // +0x0064 (0x148 bytes; evidence: a capstone scan of the original .text, following every register loaded from g_mission 0x5e292c and the `this` (ecx) of the 82 Mission member rows through mov copies, finds no access with a displacement in +0x64..+0x1ab; its one hit, Party::update_hud_text 0x4b7e50 at +0x6c..+0xa4, works on a Party)
     rgl::psys* fog;                             // +0x01ac emitters spawned by the last post_spawn (0x47a0c0)
     rgl::psys* layer0;                               // +0x01b0
@@ -89,18 +89,18 @@ struct Mission {
     char pad1bc[0x670 - 0x1bc];                 // +0x01bc (0x4b4 bytes; evidence: the same capstone scan finds no access in +0x1bc..+0x66f; its one hit, MissionBlocker::update_ui_continue 0x52ba1d at +0x2b8..+0x2cc, works on a MissionBlocker)
     MarkRec recs[64];                           // +0x0670 the entry points (0x472160, 0x484590)
     int scene_counter;                          // +0x5270 (MissionV::init 0x5143f0; start_setup: % 3 salts the weather seeds)
-    int f5274;                                  // +0x5274 (start_setup clears it)
+    int setup_state;                                  // +0x5274 (start_setup clears it)
     int num_marks;                              // +0x5278 entry points in use: 0x40, or 5 with a custom camera (start_setup)
     TeamRec teams[8];                           // +0x527c (0x474e60, 0x435b90, 0x43b300, 0x48a9e0); leaders from +0x5280
     clock2_timer tm;                            // +0x5de0
     int mode;                                   // +0x5df0 index into g_mission_templates (0x473a60, 0x435840)
     int scene_idx;                              // +0x5df4 the scene the mission runs in: index into GameData::levels (0x4435c0, MissionV::init 0x5143f0)
-    int f5df8;                                  // +0x5df8
+    int player_entry_id;                                  // +0x5df8
     std::vector<rgl::entity*> v5dfc;            // +0x5dfc (retire list, 0x479160): the entities retired from the world (an int list was 4-byte elements at 64 bits)
     int list[2][128];                           // +0x5e0c candidate party ids per side (0x473a60)
     int cnt[2];                                 // +0x620c
-    int f6214;                                  // +0x6214
-    int f6218;                                  // +0x6218
+    int player_side;                                  // +0x6214
+    int chosen_side;                                  // +0x6218
     int counts[8][6];                           // +0x621c per-team counters (0x4759c0, 0x48a8b0, 0x48a910; 0x435b90 reads [t][4], [t][5])
     float changed_at;                           // +0x62dc
     int dismount_count;                         // +0x62e0 riders thrown off the player's horse (at most 4 per mission; 0x457b40)
@@ -110,7 +110,7 @@ struct Mission {
     clock2_timer timer6318;                     // +0x6318
     clock2_timer clock;                         // +0x6328 the mission clock (start_clock 0x48a860; the screen tick 0x5261e0 reads its elapsed time)
     char clock_set;                             // +0x6338
-    char f6339;                                 // +0x6339 (init_scene clears it)
+    char scene_ready;                                 // +0x6339 (init_scene clears it)
     int num_interior;                           // +0x633c (build_interior 0x47a800's count; light_entities 0x47ce00)
     rgl::mesh* interior[32];                    // +0x6340 the interior meshes build_interior returns
     std::vector<rgl::strategic_entity*> prop_ents;   // +0x63c0 the scene props' entities (spawn_prop 0x44c210 appends the world::create_entity(9) ones; MissionV::init_scene clears)
@@ -122,18 +122,18 @@ struct Mission {
     RectF scene_box;                            // +0x652c the props' bounding box (start_setup)
     float min_x, min_y, max_x, max_y;           // +0x653c play-area rectangle (0x479e20, 0x48a990, 0x43cb30)
     float base_z;                               // +0x654c ground height (0x47a0c0, 0x4435c0)
-    int f6550;                                  // +0x6550 (0x473a60)
-    char f6554;                                 // +0x6554 (0x4465e0, 0x448eb0; init_scene clears it)
+    int frame_counter;                                  // +0x6550 (0x473a60)
+    char talk_ui_shown;                                 // +0x6554 (0x4465e0, 0x448eb0; init_scene clears it)
     bool muted;                                 // +0x6555 (0x4435c0; init_scene sets it)
     int talk_troop;                             // +0x6558 troop of the conversation partner (the screen tick 0x5261e0: MissionCtx::start_battle's a1)
     char pad655c[0x6598 - 0x655c];                // +0x655c evidence: no instruction of the original .text has a displacement in +0x655c..0x6597 (any base register)
-    rgl::vector4 f6598;                         // +0x6598
+    rgl::vector4 player_spawn_pos;                         // +0x6598
     rgl::mesh* water;                           // +0x65a8 the water mesh (Terrain::regenerate_water 0x482170 clears it; Mission::frame scrolls its texture)
-    float f65ac;                                // +0x65ac
+    float water_scroll_time;                                // +0x65ac
     Light* wind_a;                              // +0x65b0 ambient wind A (setup_ambient 0x4792d0)
     Light* wind_b;                              // +0x65b4 ambient wind B
     rgl::entity* precip_fx;                     // +0x65b8 the rain / snow emitter entity (start_setup; camera_to 0x4fa790 keeps it at the eye)
-    int f65bc;
+    int precip_fx_extra;
     rgl::entity* sun_fx;                        // +0x65c0 the sun billboard entity (camera_to: 500 units towards the sun)
     rgl::mesh* sun_fx_mesh;                     // +0x65c4 its first (empty) mesh
     rgl::mesh* sun_mesh;                        // +0x65c8 its "sun" mesh
@@ -145,14 +145,14 @@ struct Mission {
     rgl::mesh* sel_mesh;                        // +0x65e0 vertex_color_add_mat (pick_entity: select_entity's mesh)
     rgl::entity* edit_obj;                      // +0x65e4 the edit-mode object marker (start_setup creates it, scale 33.5; the editor dialog's edit_obj, gui_edit refresh 0x4c77c0 copies its frame)
     float day_time;                             // +0x65e8 hours, 0..24 (start_setup)
-    int f65ec;                                  // +0x65ec (start_setup: the party's nav face +4)
+    int party_nav_cell;                                  // +0x65ec (start_setup: the party's nav face +4)
     float temper;                               // +0x65f0 (start_setup's log: "temper = %3.2f, humidity = %3.2f, height = %3.2f fog_far = %d")
     float humidity;                             // +0x65f4
     float height;                               // +0x65f8
     int cloudiness;                             // +0x65fc 0..3 (rain raises it; ranks the env rows)
     float rain_amount;                          // +0x6600
     int precip_mode;                            // +0x6604 0 none, 1 rain, 2 snow (g_emit_defs used[0] / used[1]; 0x47a0c0)
-    int f6608;                                  // +0x6608
+    int party_terrain_type;                                  // +0x6608
     int env_row;                                // +0x660c index into g_env_rows, the sky / ambient row (0x47a0c0, 0x442ca0)
     float fog_far;                              // +0x6610 (start_setup; agent4/agent_think.cpp 0x44e2b0 scales the aim error by it)
     float fog_density;                          // +0x6614

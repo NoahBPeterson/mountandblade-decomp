@@ -88,16 +88,16 @@ void TerrainPage::init_screen()
 
     { tstring s("Shade occluded:"); panel->layout_text_to(s, V2(0.24f, 0.62f)); }
     water_box = medium_button(panel, "disabled", 0.36f, 0.62f, 0.03f);
-    water_box->f184 = 1;
+    water_box->toggle_flags = 1;
     { tstring s("Place river:"); panel->layout_text_to(s, V2(0.01f, 0.62f)); }
     terrain_box = medium_button(panel, "place river", 0.1f, 0.62f, 0.03f);
-    terrain_box->f184 = 1;
+    terrain_box->toggle_flags = 1;
     { tstring s("Disable grass:"); panel->layout_text_to(s, V2(0.24f, 0.58f)); }
     river_box = medium_button(panel, "3dgrass", 0.36f, 0.58f, 0.03f);
-    river_box->f184 = 1;
+    river_box->toggle_flags = 1;
     { tstring s("Deep water:"); panel->layout_text_to(s, V2(0.01f, 0.58f)); }
     terraingen_box = medium_button(panel, "deep water", 0.1f, 0.58f, 0.03f);
-    terraingen_box->f184 = 1;
+    terraingen_box->toggle_flags = 1;
 
     // the three seeds: a caption, a "randomize" button and an edit box (UiE, inlined constructor)
     for (i = 0; i < 3; i++) {

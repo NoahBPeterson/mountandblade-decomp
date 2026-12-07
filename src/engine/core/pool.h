@@ -22,10 +22,10 @@ template<class T> struct Pool {
     std::vector<T*> pages;                      // +0x14 the pages of 16 records (first at +0x18). A std::vector: the readers index it
                                                 // through operator[] (lea + load: 0x4739f0, 0x49e9c0); the raw readers use (&*pages.begin())[...]
     unsigned serial;                            // +0x24 stamped into each new record (0x478020, 0x493700: +0x0c; PartyMgr 0x493960: the id)
-    int f28;                                    // +0x28 zeroed with count and serial (0x51d220, 0x51d250); no reader known
+    int reserved;                                    // +0x28 zeroed with count and serial (0x51d220, 0x51d250); no reader known
 
-    struct unzeroed {};                         // selects the constructor that leaves count, serial and f28 to the owner
-    Pool() { count = 0; serial = 0; f28 = 0; }  // inline (0x4d3880, 0x51d220)
+    struct unzeroed {};                         // selects the constructor that leaves count, serial and reserved to the owner
+    Pool() { count = 0; serial = 0; reserved = 0; }  // inline (0x4d3880, 0x51d220)
     explicit Pool(unzeroed) {}                  // PartyMgr 0x51d250
 
     bool valid(int i) { return i < count; }

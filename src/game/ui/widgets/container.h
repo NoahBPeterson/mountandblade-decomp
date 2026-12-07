@@ -43,10 +43,10 @@ struct ContainerBase : MissionUi {
 // The list container a drop-down opens (vtable 0x592848): the container, with its own key handler (0x42d170:
 // a click inside is handled by the children, a click on the container itself closes it).
 struct NodeA : ContainerBase {
-    char f188;                                  // +0x188 (1: a click on the container itself closes it)
+    char closes_on_click;                                  // +0x188 (1: a click on the container itself closes it)
     char pad189[0x190 - 0x189];
-    NodeA() { f188 = 1; }
-    explicit NodeA(char closes) { f188 = closes; }   // the sites that clear the byte
+    NodeA() { closes_on_click = 1; }
+    explicit NodeA(char closes) { closes_on_click = closes; }   // the sites that clear the byte
     ~NodeA() {}
     virtual char key(unsigned mask);            // +0x8c 0x42d170
 };

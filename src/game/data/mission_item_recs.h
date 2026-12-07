@@ -30,7 +30,7 @@ struct MissionBlocker : item_base {
     NodeA* frame;                                               // +0x2c the screen's root widget
     widget_mgr pres;                                            // +0x30 the screen's presentation (g_presentation while it runs; built before the frustum member, 0x4ce9b8)
     MapWidget* name_widget;                                     // +0x60 (0x4f7f00; 0x4f8c80 copies the frustum into it)
-    int f64;                                                    // +0x64
+    int unused_after_name_widget;                                                    // +0x64
     MissionUi* w[7];                                            // +0x68 the three crosshair arms, then the four arrows (0x4f7f00; 0x529130 shows / hides them)
     float color[7];                                             // +0x84 the arms' fade (cleared by 0x4f7f00, driven by 0x529130)
     rgl::mesh* marks[7];                                        // +0xa0 their meshes (0x4f7f00; the colour word at mesh +0x3c is 0x529130's)
@@ -63,14 +63,14 @@ struct MissionBlocker : item_base {
     vector4 lag;                                                // +0x28c (0x4f8c80: the smoothed head bone position; x = -1e6f)
     int order_state;                                            // +0x29c = 0 (1 = the order menu is up; order_tick 0x52b300)
     int order;                                                  // +0x2a0 = -1 the selected order (tick 0x5261e0 sets it from the order keys)
-    int f2a4;                                                   // +0x2a4
+    int unused_after_order;                                                   // +0x2a4
     gui_timer timer_a;                                          // +0x2a8 the order menu's timeout (order_tick 0x52b300 starts it 7.5 s back; tick 0x5261e0 reads it)
     gui_timer timer_b;                                          // +0x2b8
     int sel_mode;                                               // +0x2c8 the interaction mode under the cursor (-1 none; 1 conversation, 4..8 the use keys' kinds; 0x4f7f00)
     int sel_target;                                             // +0x2cc the selection id (the scene prop / agent; probe_interaction 0x529ec0)
-    int f2d0;                                                   // +0x2d0
+    int unused_after_sel_target;                                                   // +0x2d0
     int sel_valid;                                              // +0x2d4 (0x4f7f00 0; probe_interaction)
-    int f2d8;                                                   // +0x2d8 (0x4f7f00 -1; tick ends its pass when 0)
+    int leave_blocked;                                                   // +0x2d8 (0x4f7f00 -1; tick ends its pass when 0)
     int leave_answer;                                           // +0x2dc the "ui_question_leave_area" box's answer (-1 pending, 0 = leave; tick 0x5261e0)
     unsigned char cheat_freeze;                                 // +0x2e0 = 0 (ctrl+F11 toggles: the frame's dt is 0)
     unsigned char cheat_slowmo;                                 // +0x2e1 = 0 (ctrl+F9 toggles: the frame's dt * 0.2)
@@ -80,10 +80,10 @@ struct MissionBlocker : item_base {
     bool scene_dirty;                                           // +0x2f0 = 0 (the terrain brush changed the ground; Mission_s2b5c0)
     bool refresh_slots;                                         // +0x2f1 = 0 (0x4f7f00: the selected agent's slots need re-initialising)
     bool grow_health;                                           // +0x2f2 = 0 (0x4f7f00: the status block height must grow)
-    char f2f3;
+    char pad_after_grow_health;
     int status_height;                                          // +0x2f4
     char placement_adjusted;                                    // +0x2f8 = 0 (MapEditor_s2f250, poly_mesh_pick.h)
-    char f2f9;                                                  // +0x2f9 = 0
+    char selection_dirty;                                                  // +0x2f9 = 0
     char f2fa, f2fb;
     int snap;                                                   // +0x2fc frames left to snap the view (0x4f7f00 0; update_view)
     float free_cam_speed;                                       // +0x300 = 0 (0x4f8c80: the free camera's speed)

@@ -107,7 +107,7 @@ struct gui_manager {
     int last_key;                   // +0x1718  g_5d8798: the last keyboard character (-1 when consumed; GameApp's last_key)
     float total_h;                  // +0x171c  summed height of the visible log lines (add 0x452c00)
     int cur;                        // +0x1720  index of the newest log line
-    int f1724;                      // +0x1724 (evidence: no function of src/ names it: between the newest log index and the line meshes)
+    int unused_after_cur;                      // +0x1724 (evidence: no function of src/ names it: between the newest log index and the line meshes)
     rgl::mesh meshA[32];            // +0x1728  the log's line texts (ctor loop, 0x260 stride)
     rgl::mesh meshB[32];            // +0x6328  their backgrounds
     float age[32];                  // +0xaf28  seconds since each log line was added (ages past 10 are not drawn)

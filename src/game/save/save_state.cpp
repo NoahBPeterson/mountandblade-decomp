@@ -20,7 +20,7 @@ int GameData::save_state(stream_base* out)
     unsigned __int64 counter = g_ticks[1];
     out->w_u64(&counter);
     out->w_int(&f4);
-    out->w_int(&fb4);
+    out->w_int(&manual_save_mode);
     WL_MARKER(13)
     write_clock(out);
     g_script.vars.write(out);
@@ -80,18 +80,18 @@ int GameData::write_clock(stream_base* out)
     out->w_i64(&game_clock.start);
     out->w_int(&current_hours);
     out->w_int(&string_count);
-    out->w_int(&f13b30);
-    out->w_int(&f13b34);
-    out->w_int(&f13b38);
-    out->w_int(&f13b60);
+    out->w_int(&current_weeks);
+    out->w_int(&current_months);
+    out->w_int(&current_years);
+    out->w_int(&last_report_day);
     out->w_float(&cloud_amount);
     out->w_float(&haze_amount);
     out->w_float(&avg_value);
     out->w_float(&avg_weight);
     out->w_tstr(&t13a70);
-    out->w_bool(&f13aa0);                     // the flag byte and its three pad bytes as one word
-    out->w_int(&f13ae8);
-    out->w_int(&f13a20);
+    out->w_bool(&rest_until_timer);                     // the flag byte and its three pad bytes as one word
+    out->w_int(&tutorial_flags);
+    out->w_int(&default_prisoner_price);
     out->w_int(&encountered_party);
     out->w_int(&encountered_party2);
     out->w_int(&current_menu);
@@ -107,12 +107,12 @@ int GameData::write_clock(stream_base* out)
     } else {
         out->w_tstr(&tmp);
     }
-    out->w_int(&f1a1d8);
-    out->w_int(&f1a1dc);
-    out->w_int(&f1a1e0);
-    out->w_int(&f1a1e4);
-    out->w_int(&f1a1e8);
-    out->w_int(&f1a1ec);
+    out->w_int(&unused_saved_a);
+    out->w_int(&unused_saved_b);
+    out->w_int(&unused_saved_c);
+    out->w_int(&unused_saved_d);
+    out->w_int(&unused_saved_e);
+    out->w_int(&unused_saved_f);
     WL_MARKER(13)
     out->w_i64(&timer13a80.start);
     out->w_float(&rest_period);
@@ -168,10 +168,10 @@ void GameData::write_list138(stream_base* out)
 // @ 0x4e95a0    void QuestRec::write(stream_base* out)   (thiscall, ret 4)
 void QuestRec::write(stream_base* out)
 {
-    out->w_int(&f64);
+    out->w_int(&status_bits);
     out->w_int(&giver_troop);
     out->w_int(&number);
-    out->w_float(&f11c);
+    out->w_float(&start_time);
     out->w_tstr(&text);
     out->w_tstr(&title);
     out->w_tstr(&giver);
@@ -215,9 +215,9 @@ void FactionRec::write300(stream_base* out, int n)
     for (int i = 0; i < n; i++)
         out->w_float(&relations[i]);
     out->w_tstr(&name);
-    out->w_bool(&f10);                         // the flag byte and its three pad bytes as one word
-    out->w_uint(&f28);
-    out->w_int(&f230);
+    out->w_bool(&name_overridden);                         // the flag byte and its three pad bytes as one word
+    out->w_uint(&color);
+    out->w_int(&reserved_int);
     write_soa(out, &notes);
 }
 

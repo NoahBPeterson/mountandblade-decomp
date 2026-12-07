@@ -205,7 +205,7 @@ extern float g_spawn_radius;            // 0x5a9c18 (set_spawn_radius 0x4a2e0c)
 
 // ---- the game object (g_game, 0x5e2930; GameData in dialog_manager.h) --------------------------------------------
 // the game object is GameData (game/data/game_data.h): g_game
-SI_ASSERT(game_parties, sizeof(PartyMgr) == 0x139dc - 0xf8);   // then GameData::wind / f139e0
+SI_ASSERT(game_parties, sizeof(PartyMgr) == 0x139dc - 0xf8);   // then GameData::wind / unused_after_wind
 __forceinline Party* party(int id) { return g_game->parties.get(id); }
 inline rgl::vector4& party_pos(Party* p) { return *(rgl::vector4*)&p->pos; }       // Party::pos (+0x30) is a plain 4-float record; the interpreter uses it as a vector4
 __forceinline Troop* troop(int id) { return &g_game->chars[id]; }

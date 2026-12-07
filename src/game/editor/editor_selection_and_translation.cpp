@@ -121,7 +121,7 @@ CampaignScreen::CampaignScreen()
     target = vector4(0, 0, 0);
     velocity = vector4(0, 0, 0);
     f2b0 = 0;
-    f64 = 0;
+    trial_limit_hit = 0;
     f2b4 = 1.0f;
     f2b8 = 5.0f;
     WL_MARKER(13)
@@ -777,7 +777,7 @@ void Skin::place(int e)
     int lo, hi;
     float frac;
     {
-        float t = (float)face_keys[e].f20;
+        float t = (float)face_keys[e].key_frame;
         m->kf.find(&lo, &hi, &frac, &t);
     }
     int k = frac < 0.5f ? lo : hi;
@@ -1249,7 +1249,7 @@ void ItemKind::read(stream_base* stream, int version)
         _snprintf(buf, 0x200, "Item %s", k.key);
         k.sound.resize(*stream, buf, 0);              // 0x4c1e10: the trigger list at +0x228
     }
-    k.f40 = 1.0f;
+    k.mesh_scale = 1.0f;
     k.price_rate = 1.0f;
 }
 

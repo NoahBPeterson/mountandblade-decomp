@@ -377,13 +377,13 @@ void Party::add_xp_to_stack(int idx, int amount)
     if (acc >= (float)(int)(s_level_xp[chr->level + 3] * 0.006f + 30.0f)) {
         int count = stacks[idx].count;
         do {
-            if (stacks[idx].f14 >= count)
+            if (stacks[idx].upgradable >= count)
                 break;
-            stacks[idx].f14++;
+            stacks[idx].upgradable++;
             acc -= (float)(int)(s_level_xp[chr->level + 3] * 0.006f + 30.0f);
         } while ((float)(int)(s_level_xp[chr->level + 3] * 0.006f + 30.0f) <= stacks[idx].xp);
     }
-    if ((float)stacks[idx].f14 >= (float)stacks[idx].count) {
+    if ((float)stacks[idx].upgradable >= (float)stacks[idx].count) {
         acc = 0;
     }
 }
@@ -512,7 +512,7 @@ int Party::max_members()
         return (int)g_script.trigger_result.value;
     }
     int item = stacks[0].troop;
-    int bonus = g_game->troops[item].f64;
+    int bonus = g_game->troops[item].charisma;
     return g_game->skill_level(item, 1) * g_module_settings.skill_leadership_bonus + g_module_settings.base_companion_limit + bonus;
 }
 
@@ -725,8 +725,8 @@ void Event::bind_host()
     z = face1->w[0].z - ((xx - face1->w[0].x) * face1->normal.x + (pos.y - face1->w[0].y) * face1->normal.y) / face1->normal.z;
     born.restamp();
     next_simulation_time = 1.0f;
-    f44 = -10000.0f;
-    f74 = 0.0f;
+    icon_opacity = -10000.0f;
+    unused_float = 0.0f;
     sound = -1;
     if (type == 2) {
         NavCell& r = nav_cell(face1->m4);
@@ -759,7 +759,7 @@ void Party::place_on_map()
     dest = at;
     goal = at;
     face_id = -1;
-    f597c = 5.0f;
+    move_confidence = 5.0f;
     trail = pos;
 }
 
@@ -1600,9 +1600,9 @@ make:
         stacks[nstacks].count = count;
         s->spawned = 0;
         s->wounded = 0;
-        s->f14 = 0;
+        s->upgradable = 0;
         stacks[nstacks].wounded = f10;
-        stacks[nstacks].f14 = 0;
+        stacks[nstacks].upgradable = 0;
         s->xp = 0;
         stacks[nstacks].xp = 0;
         stacks[nstacks].flags = flags;
@@ -1646,8 +1646,8 @@ void GameData::refresh_party(unsigned id)
     Party* p = m->at(j);
     for (int i = 0; i < p->nstacks; i++) {
         Stack* st = &p->stacks[i];
-        if (st->f14 > st->count)
-            st->f14 = st->count;
+        if (st->upgradable > st->count)
+            st->upgradable = st->count;
     }
     for (int i = p->nstacks - 1; i >= 0; i--) {
         if (p->stacks[i].count <= 0) {
@@ -2438,14 +2438,14 @@ void Event::update_nav_anim(float)
     }
 
     if (type == 1) {
-        if (f44 > 0.5f && g_game->reveal_all == 0) {
+        if (icon_opacity > 0.5f && g_game->reveal_all == 0) {
             Timer* at = &anim;
             if (at->elapsed() > 10.5f) {
                 sound = g_sound_mgr.play(g_sound_mgr.slot[99], 0, &entity->local.o, 1.0f, 0);
                 at->start = g_ticks[at->clock];
             }
         }
-        if (f44 < 0.05f) {
+        if (icon_opacity < 0.05f) {
             int snd = sound;
             if (snd != -1 && anim.elapsed() < 10.0f)
                 FSOUND_StopSound(snd);
@@ -2467,9 +2467,9 @@ void Event::update_nav_anim(float)
         rgba.x = 1.0f;
         rgba.y = 1.0f;
         rgba.z = 1.0f;
-        rgba.w = f44;
+        rgba.w = icon_opacity;
         unsigned color = rgl::pack_color(&rgba);
-        o->visible = (f44 > 0.01f) ? 1 : 0;
+        o->visible = (icon_opacity > 0.01f) ? 1 : 0;
         for (unsigned i = 0; i < entity->meshes.size(); i++)
             entity->meshes[i]->color = color;
     }
@@ -2588,7 +2588,7 @@ have_face:
 
     if (needs_repath && tf && mesh->m4 != tf->m4) {
         if (!(!start_path(tf->m4, dest.x, dest.y))) {
-            f598c = 0;
+            route_failed = 0;
             face_id = tf->m4;
             int lim = 10;                                    // 0x4b7758: the step budget ...
             int max = 10;                                    // ... and the last can_move argument are separate locals
@@ -2614,7 +2614,7 @@ have_face:
             moving = 1;
             step_route();
         } else {
-            f598c = 1;
+            route_failed = 1;
             needs_repath = 0;
         }
     }
@@ -2642,8 +2642,8 @@ static __forceinline void rows_scale(rgl::mat3& r, const vector4& v)
 // into the model's mesh list and set the model's fade and colour state.
 void Party::update_flags()
 {
-    if (f5a04) {
-        f5a04 = 0;
+    if (spawn_deferred_emitters) {
+        spawn_deferred_emitters = 0;
         for (unsigned i = 0; i < deferred.size(); i++) {
             vector4 p(0.0f, 0.0f, 0.0f);
             int idx = 0;
@@ -2857,7 +2857,7 @@ void Party::tick(float dt)
             if (me0 != cur) {
                 Timer& t = clk8d0;
                 if (t.elapsed() >= interval) {
-                    f598c = 0;
+                    route_failed = 0;
                     think();
                     t.restamp();
                     interval = frand() * 0.15f + 0.25f;
@@ -2871,8 +2871,8 @@ void Party::tick(float dt)
                 clk948.set_delay(0.1f);
                 clk938.restamp();
                 t934 = (frand() + 1.0f) * 0.1f;
-                if (f597c < 5.0f)
-                    f597c = f597c + 0.5f;
+                if (move_confidence < 5.0f)
+                    move_confidence = move_confidence + 0.5f;
             }
             if ((float)(g_ticks[clk948.clock] - clk948.start) * 1e-05f > 0.05f || id == g_game->main_party) {
                 update_nav();
@@ -2978,8 +2978,8 @@ void Party::tick(float dt)
                     map_mask = nav_cell(node->m4).mask();
                     pos.z = node->plane_z(&pos.x);
                 } else {
-                    f597c = 0;
-                    if (f598c == 0)
+                    move_confidence = 0;
+                    if (route_failed == 0)
                         needs_repath = 1;
                 }
             }
@@ -3022,7 +3022,7 @@ void Party::tick(float dt)
                 // both lookups read the member again (not t): that is what keeps cl from sharing the page index arithmetic
                 vec2 o = *(const vec2*)&battle_page(target)->pos2;
                 float d = plane_dist(o, p);
-                if (d < battle_page(target)->f40 + radius) {
+                if (d < battle_page(target)->reach_radius + radius) {
                     Event* n = battles()->get(t);
                     p.x = n->pos.x;
                     p.y = n->pos.y;

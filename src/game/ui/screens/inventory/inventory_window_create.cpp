@@ -176,7 +176,7 @@ void PartyWindow::init_screen()
             UiD* sc = make_scrollbar(container, &tstring("inv_s_inventory1"));
             tstring outer("inv_sc_inventory1_outer");      // the original builds the name before the Camera and copies it into the by-value argument
             v = new Camera;
-            v->f104 |= 0x20;
+            v->state_flags |= 0x20;
             if (sc != 0)
                 v->follow[1] = sc;
             v->target = page_widget[i];
@@ -186,7 +186,7 @@ void PartyWindow::init_screen()
             UiD* sc = make_scrollbar(container, &tstring("inv_s_inventory2"));
             tstring outer("inv_sc_inventory2_outer");      // the original builds the name before the Camera and copies it into the by-value argument
             v = new Camera;
-            v->f104 |= 0x20;
+            v->state_flags |= 0x20;
             if (sc != 0)
                 v->follow[1] = sc;
             v->target = page_widget[i];
@@ -304,13 +304,13 @@ void PartyWindow::init_screen()
     }
     init_window();
 
-    if ((g_game->f13ae8 & 1) == 0 && w04 == 2 && g_cfg.skip_tutorial == 0) {
+    if ((g_game->tutorial_flags & 1) == 0 && w04 == 2 && g_cfg.skip_tutorial == 0) {
         tstring t1("ui_tutorial_inventory");
         tstring t2("ui_tutorial");
         tstring* text = g_strtable.lookup(t1);
         tstring* title = g_strtable.lookup(t2);
         g_windows.box()->set_inline(title, text);
-        g_game->f13ae8 |= 1;
+        g_game->tutorial_flags |= 1;
         g_windows.open(0);
     }
 }

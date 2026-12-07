@@ -89,7 +89,7 @@ void Mission::refresh_agent(Agent* a)
 #endif
 static __forceinline NodeA* hud_frame() { return new NodeA(0); }
 // ContainerBase::ContainerBase stays out of line: new NodeA calls 0x4931a0, but new ContainerBase expands it (0x4f7f00, 0x4fbfa0). One definition cannot give both.
-inline UiD::UiD() { f178 = 0; f17c = 0.1f; v168 = 1.0f; f180 = 0; f184 = 0; }
+inline UiD::UiD() { axis = 0; handle_size = 0.1f; v168 = 1.0f; dragging = 0; grab_offset = 0; }
 static __forceinline void t_back(Timer& t) { t.start = g_ticks[t.clock] - 10000000; }
 
 static __forceinline rgl::mesh* res_clone(const tstring& n)
@@ -141,7 +141,7 @@ void MissionBlocker::init_screen()
     f2e4 = 0;
     f2e8 = 0;
     scene_dirty = 0;
-    f2d8 = -1;
+    leave_blocked = -1;
     leave_answer = -1;
     g_pending_action = -1;
     g_game->editor.dirty = 0;
@@ -287,7 +287,7 @@ void MissionBlocker::init_screen()
         name_widget->set_xy(V2(1.0f, 0.75f));
     }
     if (g_options.i2c)
-        name_widget->f354 = 1;
+        name_widget->skip_render = 1;
     {
         rgl::frustum* f = &fr;
         float t = (float)tan(0.8726646304130554);
@@ -340,7 +340,7 @@ void MissionBlocker::update_equipment()
     if (g_mission->player_id < 0)
         return;
     agent_by_id(g_mission->player_id)->update_equipment_display();
-    if (g_game->f139e4 != 0)
+    if (g_game->third_person_view != 0)
         agent_by_id(g_mission->player_id)->show();
     else
         agent_by_id(g_mission->player_id)->hide();
@@ -615,7 +615,7 @@ k.o = hv_add(hv_mulv(g_mission->frame_b.o, t), hv_mulv(g_mission->frame_a.o, 1.0
         k.orthonormalize();
     } else {
       {
-        if (g_mission->player_id >= 0 && g_game->f139e4 != 0 && AG(g_mission->player_id)->kind == 0) {
+        if (g_mission->player_id >= 0 && g_game->third_person_view != 0 && AG(g_mission->player_id)->kind == 0) {
             // spectating: look through the agent this one is bound to
             Agent* ag = AG(g_mission->player_id);
             rgl::strategic_entity* body = AG(g_mission->player_id)->body;
@@ -963,7 +963,7 @@ void MissionBlocker::update_status()
     if (id < 0)
         return;
     Agent* ag = agent_by_id(id);
-    if (g_game->f1a20c)
+    if (g_game->ui_hidden)
         status_group->hide();
     else
         status_group->show();
@@ -1297,12 +1297,12 @@ void ItemA::init_screen()
     }
 
     UiD* flag = new UiD;
-    flag->f178 = 1;
+    flag->axis = 1;
     flag->move_a(V2(0.0f, 0.0f));
     frame()->add_child(flag);
 
     tree = new Camera;
-    tree->f104 |= 0x20;
+    tree->state_flags |= 0x20;
     tree->follow[1] = (UiD*)flag;           // +0x484
 
     ContainerBase* bar = NEW_CONTAINER;
@@ -1385,8 +1385,8 @@ enum { LOG_HIST = 3 };
 static __forceinline int hist_n() { if (g_gui.history.begin() == 0) return 0; return (int)g_gui.history.size(); }
 static __forceinline void slider_sync(UiD* flag)
 {
-    float* pf = &flag->rect_max[flag->f178];
-    float value = (*pf - flag->f17c) * ((flag->v168 - flag->f16c) / (flag->f170 - flag->f16c)) - (flag->f17c / *pf) * 5000.0f;
+    float* pf = &flag->rect_max[flag->axis];
+    float value = (*pf - flag->handle_size) * ((flag->v168 - flag->range_min) / (flag->range_max - flag->range_min)) - (flag->handle_size / *pf) * 5000.0f;
     flag->set_value(value);
 }
 // @ 0x4fc820
@@ -1464,22 +1464,22 @@ void Rec58::build(bool show)
     float h = param_value("note_button_h");
     float dx = param_value("note_button_x_a");
     MAKE_TAB(tab_log, "ui_game_log");
-    ((UiA*)tab_log)->f184 = 1;
+    ((UiA*)tab_log)->toggle_flags = 1;
     x += dx;
     MAKE_TAB(tab_recent, "ui_recent_messages");
-    ((UiA*)tab_recent)->f184 = 1;
+    ((UiA*)tab_recent)->toggle_flags = 1;
     x += dx;
     MAKE_TAB(tab_quests, "ui_quests");
-    ((UiA*)tab_quests)->f184 = 1;
+    ((UiA*)tab_quests)->toggle_flags = 1;
     x += dx;
     MAKE_TAB(tab_troops, "ui_troops2");
-    ((UiA*)tab_troops)->f184 = 1;
+    ((UiA*)tab_troops)->toggle_flags = 1;
     x += dx;
     MAKE_TAB(tab_locations, "ui_locations");
-    ((UiA*)tab_locations)->f184 = 1;
+    ((UiA*)tab_locations)->toggle_flags = 1;
     x += dx;
     MAKE_TAB(tab_factions, "ui_factions");
-    ((UiA*)tab_factions)->f184 = 1;
+    ((UiA*)tab_factions)->toggle_flags = 1;
     { tstring n("ui_return"); tab_return = (MissionUi*)make_short_button(frame, g_strtable.lookup(n), x + dx, yy, h); }
 
     if (show) {
@@ -1571,10 +1571,10 @@ V2 MWidget::get_xy()
     vec2 r;
     if (u->font) {
         u->tracks[4]->clear_geometry();
-        r = u->font->layout_map(&u->name, &(const vector4&)vector4(u->text_offset.x, u->text_offset.y, 0.0f), &u->text_scale.x, u->tracks[4], &(const unsigned&)0xff000000u, &(const unsigned&)0xff0000ffu, &(const unsigned&)0xffff0000u, &u->rect_min.x, &u->rect_max.x, u->f148, cur, &rects_a, &rects_b, &rect_links, &pages, &page_args);
+        r = u->font->layout_map(&u->name, &(const vector4&)vector4(u->text_offset.x, u->text_offset.y, 0.0f), &u->text_scale.x, u->tracks[4], &(const unsigned&)0xff000000u, &(const unsigned&)0xff0000ffu, &(const unsigned&)0xffff0000u, &u->rect_min.x, &u->rect_max.x, u->text_layout_flags, cur, &rects_a, &rects_b, &rect_links, &pages, &page_args);
     } else {
         u->tracks[4]->clear_geometry();
-        r = g_font->layout_map(&u->name, &(const vector4&)vector4(u->text_offset.x, u->text_offset.y, 0.0f), &u->text_scale.x, u->tracks[4], &(const unsigned&)0xff000000u, &(const unsigned&)0xff0000ffu, &(const unsigned&)0xffff0000u, &u->rect_min.x, &u->rect_max.x, u->f148, cur, &rects_a, &rects_b, &rect_links, &pages, &page_args);
+        r = g_font->layout_map(&u->name, &(const vector4&)vector4(u->text_offset.x, u->text_offset.y, 0.0f), &u->text_scale.x, u->tracks[4], &(const unsigned&)0xff000000u, &(const unsigned&)0xff0000ffu, &(const unsigned&)0xffff0000u, &u->rect_min.x, &u->rect_max.x, u->text_layout_flags, cur, &rects_a, &rects_b, &rect_links, &pages, &page_args);
     }
     u->set_color(0xffffffffu);   // +0x98 (0x4fd6df)
     return r;

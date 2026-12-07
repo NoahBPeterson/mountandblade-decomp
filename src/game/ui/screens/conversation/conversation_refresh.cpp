@@ -140,13 +140,13 @@ void Rec1208::refresh(int sel, int* out)
     float min_y = setting_float("conv_choices_min_y");
     float m = (min_y > acc) ? min_y : acc;
     choice->move_f8(V2(0.0f, -m));                                    // +0x68 of the choices box (+0x18c)
-    UiD* src = question->follow[1];                 // the scroll bar: range [f16c, f170], value v168, its axis f178 and step f17c
-    float v = (src->f170 - src->f16c) * (1000000.0f / (src->rect_max[src->f178] - src->f17c)) + src->f16c;
+    UiD* src = question->follow[1];                 // the scroll bar: range [f16c, range_max], value v168, its axis f178 and step f17c
+    float v = (src->range_max - src->range_min) * (1000000.0f / (src->rect_max[src->axis] - src->handle_size)) + src->range_min;
     src->v168 = v;
-    if (v < src->f16c)
-        src->v168 = src->f16c;
-    else if (src->f170 < v)
-        src->v168 = src->f170;
+    if (v < src->range_min)
+        src->v168 = src->range_min;
+    else if (src->range_max < v)
+        src->v168 = src->range_max;
     question->follow[1]->set_key_flags(0x10000);
     question->draw();                               // 0x488d50
 }

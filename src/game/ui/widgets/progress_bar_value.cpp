@@ -24,5 +24,5 @@
 // @ 0x48b930
 float UiD::value()
 {
-    return (rect_max[f178] - f17c) * ((v168 - f16c) / (f170 - f16c));
+    return (rect_max[axis] - handle_size) * ((v168 - range_min) / (range_max - range_min));
 }

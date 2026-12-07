@@ -156,10 +156,10 @@ void EnvRec::reset()
     // every bone
     active_mask = ~0ull;
     target = 0;
-    fa4 = 10;
+    default_ten = 10;
     type = 13;
     mode = 20;
-    fb8 = 0;
+    unused_state = 0;
     release = 1.3f;
     attack = 4.3f;
     key_begin = 0;
@@ -167,14 +167,14 @@ void EnvRec::reset()
     keys_b = 0;
     f54 = 0;
     f58 = 0;
-    fbc = 1.0f;
+    unused_scale = 1.0f;
 
     period = 1.0f;
     { int& one = shape_mode; one = 1; }
     { int& one = key_end; one = 1; }
     tm.restamp();
     flag = 0;
-    fb0 = 0;
+    unused_flag = 0;
     wt.zero();
     table = 0;
     wt.w[0] = 1.0f;
@@ -768,14 +768,14 @@ void Terrain::spawn_particles(particle_list* list, int unused)
                         if (RND() < rate) {
                             do {
                                 if (n >= maxn) break;
-                                if (!(RND() < q.f34) && (g_ptypes[kind].flags & (__int64)0x80000) != 0) break;
+                                if (!(RND() < q.particle_chance) && (g_ptypes[kind].flags & (__int64)0x80000) != 0) break;
                                 rate = rate - 1.0f;
                                 TerrainParticle* e = &list->items[list->count];
                                 e->type = kind;
                                 e->cx = x;
                                 e->cy = y;
                                 e->nmesh = 0;
-                                e->f0c = t;
+                                e->triangle = t;
                                 n++;
                                 e->anim = rand_n(g_ptypes[kind].nframes);
                                 mat3 id;
@@ -1166,9 +1166,9 @@ void rgl::mesh::fill_vertices(void* dst, const unsigned* fmt)
         if (*fmt & 1)
             emit3(out, v.normal);
         if (*fmt & 2)
-            emit(out, b18 ? v.f58 : (int)v.color);
+            emit(out, b18 ? v.linear_color : (int)v.color);
         if (*fmt & 0x40)
-            emit(out, v.f5c);
+            emit(out, v.extra_word);
         if (*fmt & 0x10) {
             emit(out, v.uv.x);
             emit(out, 1.0f - v.uv.y);

@@ -113,7 +113,7 @@ void Party::init()
     ai_state = 0;
     state = 0;
     action = 0;
-    f920 = 0;
+    spare_ai_word = 0;
     radius = 0.15f;
     base_speed = 0;
     speed_multiplier = 1.0f;
@@ -125,13 +125,13 @@ void Party::init()
     nstacks = 0;
     morale = 0.5f;
     zoom = 0;
-    f84 = 0;
+    reserved_saved_float = 0;
     angle = 0;
     kind = 0;
     moving = 0;
     face_id = -1;
     needs_repath = 0;
-    f598c = 0;
+    route_failed = 0;
     ai_patrol_radius = 10.0f;
     alpha = -1000.0f;
     in_sight = 0;
@@ -143,9 +143,9 @@ void Party::init()
     engaged = 0;
     attached_to = -1;
     attached.clear();
-    f5a04 = 0;
+    spawn_deferred_emitters = 0;
     banner_icon = 0;
-    f98 = 1.0f;
+    reserved_scale = 1.0f;
     ai_initiative = 1.0f;
     float a = (rand() % 0x3dc9) * 6.322312e-05f;
     float b = (rand() % 0x3dc9) * 6.322312e-05f;
@@ -231,8 +231,8 @@ void widget_mgr::set_position(int idx, const vec2& pos)
         static_cast<Camera*>(o)->update();
         return;
     }
-    float wx = (OW(idx)->f148 & 0x10) ? OW(idx)->rect_max.x * 0.5f : 0.0f;
-    float wy = (OW(idx)->f148 & 0x1000) ? OW(idx)->rect_max.y * 0.5f : 0.0f;
+    float wx = (OW(idx)->text_layout_flags & 0x10) ? OW(idx)->rect_max.x * 0.5f : 0.0f;
+    float wy = (OW(idx)->text_layout_flags & 0x1000) ? OW(idx)->rect_max.y * 0.5f : 0.0f;
     OW(idx)->move_a(V2(pos.x - wx, pos.y - wy));
     OW(idx)->get_xy();
 }

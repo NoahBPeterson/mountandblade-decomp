@@ -45,7 +45,7 @@ struct GameApp : CD3DApplication {
     HWND dlg_options;                                   // +0x37c the options dialog window (set by options_dlg_proc 0x4bf5f0)
     HWND options_hwnd;                                  // +0x380 the options dialog 0x4bf170, 0x4bee10
     int  options_ctrl;                                  // +0x384
-    int  f388;                                          // +0x388 (evidence: no function of src/ names it: between the options controls and the module count)
+    int  unused_after_options_ctrl;                                          // +0x388 (evidence: no function of src/ names it: between the options controls and the module count)
     int  module_count;                                  // +0x38c the module folders found (0x4d3ec0)
     tstring module_names[0x20];                         // +0x390 the module folder names
     D3DDISPLAYMODE mode;                                // +0x590 adapter display mode filled by init_d3d 0x4bad70; mode.Format at +0x59c (0x4bf170)

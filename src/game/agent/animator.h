@@ -17,11 +17,11 @@ struct stream_base;
 #include "game/save/packed_state.h"   // PackedState
 
 struct Animator {
-    int set;                     // 0x00 (facegen: f350 - 1)
+    int set;                     // 0x00 (facegen: beard_choice - 1)
     int item;                    // 0x04 (facegen: f354 - 1)
     int cur;                     // 0x08 (g_cur, 0x8ed4f68: the skin set index; 0x4eb660 / 0x4eb320 scale it by 0x1f8)
     int variant;                 // 0x0c
-    int f10;                     // 0x10 (facegen: the same value as variant)
+    int hair_tex_index;                     // 0x10 (facegen: the same value as variant)
     int material;                // 0x14
     SkinVec skin_vec;            // 0x18 the skin vector (0x8ed4f78; first at 0x8ed4f7c, last 0x8ed4f80): the compiler registers its destructor 0x4eb810 with atexit (0x548510)
     int char_count;              // 0x28 the number of skin sets (0x8ed4f88)

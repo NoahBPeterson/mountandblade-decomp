@@ -47,7 +47,7 @@ NOINL void Mission::spawn(Agent* a)
 {
     if (a->kind == 0) {
         a->defs = &g_anim_set;
-        a->anim[1].f10 = 7;
+        a->anim[1].bone = 7;
         Troop* t = &g_game->troops[a->troop];
         if (g_game->troops[a->troop].flags & 0x10) {
             int n = 1;
@@ -178,7 +178,7 @@ NOINL int Mission::spawn_full(const matrix* m, int troop, int a1, int a2, int a3
     int own = agents.alloc();
     if (troop == g_game->player) {
         this->player_id = own;
-        this->f6598 = m->o;
+        this->player_spawn_pos = m->o;
     }
     Agent* a = &agents.pages[(unsigned)own >> 4][own & 0xf];
     a->reset();
@@ -234,7 +234,7 @@ NOINL int Mission::spawn_full(const matrix* m, int troop, int a1, int a2, int a3
     a->override_flags = a5;
     if (a->pool_id == this->player_id) {
         a->flags |= 4;
-        a->f7c = 2;
+        a->control_mode = 2;
     }
     a->state = 1;
     for (int i = 0; i < 10; i++) {
@@ -253,7 +253,7 @@ NOINL int Mission::spawn_full(const matrix* m, int troop, int a1, int a2, int a3
             agents.pages[(unsigned)nid >> 4][nid & 0xf].party = a1;
             agents.pages[(unsigned)nid >> 4][nid & 0xf].party_stack = a2;
             if (troop == g_game->player)
-                this->f60 = nid;
+                this->player_horse_id = nid;
         }
     }
     if (a->pool_id == this->player_id) {
@@ -302,7 +302,7 @@ NOINL bool Mission::spawn_one(int id)
         return false;
     SpawnRec* r = &g_mission_templates[this->mode].spawns[orig];
     int nid = spawn_full(&recs[r->id].m, id, o2, o3, o5, o7,
-                         r->override_flags, r->f20, r->num_override_items, r->override_items);
+                         r->override_flags, r->ai_flags, r->num_override_items, r->override_items);
     if (nid >= 0)
         agents.pages[(unsigned)nid >> 4][nid & 0xf].entry_no = orig;
     return true;
@@ -322,7 +322,7 @@ void Mission::run_spawns()
             SpawnRec* r = &p->spawns[i];
             if (r->f18 > 0 && this->done[i] == 0 && this->spawn_one(i)) {     // f18: troops still to spawn, f1c: spawned
                 r->f18--;
-                r->f1c++;
+                r->spawned_count++;
                 replace_mark(r->id);
                 done = 0;
             }
@@ -364,7 +364,7 @@ void Mission::frame(float dt, bool spawn)
     g_step_tbl[2] = dt;
 
     // every sixteenth frame the carried-item records restart from their first matrix
-    if ((f6550 & 0xf) == 1) {
+    if ((frame_counter & 0xf) == 1) {
         MarkRec* c = recs;
         for (int k = 0; k < 0x40; k++) {
             c[k].cnt = 0;
@@ -378,7 +378,7 @@ void Mission::frame(float dt, bool spawn)
     if (spawn)
         run_spawns();
 
-    if (f6550 != 0) {
+    if (frame_counter != 0) {
         TriggerVec* p = &g_mission_templates[this->mode].triggers;
         for (int i = 0; i < p->count; i++)
             p->data[i].update(0x10);
@@ -427,18 +427,18 @@ void Mission::frame(float dt, bool spawn)
 
     // the sky clock and the mission timers
     if (water != 0) {
-        float t = f65ac = f65ac + dt * 0.04f;
+        float t = water_scroll_time = water_scroll_time + dt * 0.04f;
         if (t > 100.0f)
-            f65ac = (float)fmod((double)t, 1.0);     // 0x4844df: the divisor is the double at 0x54a5d8 (1.0), the 100.0 is only the wrap test (0x54ab28)
-        water->tex_matrix.u.y = f65ac;              // the uv offset (the u row) and the translation scroll with the water time
-        water->tex_matrix.o.y = f65ac;
+            water_scroll_time = (float)fmod((double)t, 1.0);     // 0x4844df: the divisor is the double at 0x54a5d8 (1.0), the 100.0 is only the wrap test (0x54ab28)
+        water->tex_matrix.u.y = water_scroll_time;              // the uv offset (the u row) and the translation scroll with the water time
+        water->tex_matrix.o.y = water_scroll_time;
         water->anim_phase = (float)(g_ticks[2] % 1000000000) * 7.5e-6f;
     }
 
     update_team_stats();
     ((rgl::world*)scene)->step(dt);                  // 0x427f40
     update_team_counts();
-    f6550++;
+    frame_counter++;
     if (g_mt_inited)
         g_paused_time += dt;
 }

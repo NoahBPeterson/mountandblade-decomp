@@ -16,7 +16,7 @@ static inline vector4 vcross(const vector4& a, const vector4& b)
 struct EFace : MPoly {
     EFace() : MPoly(raw_t())
     {
-        stamp = 0; f5c = 0; flag = 0; n = 0;
+        stamp = 0; saved_attr = 0; flag = 0; n = 0;
         vid[0] = -100000; vid[1] = -100000; vid[2] = -100000; vid[3] = -100000;
         eid[0] = -100000; eid[1] = -100000; eid[2] = -100000; eid[3] = -100000;
     }

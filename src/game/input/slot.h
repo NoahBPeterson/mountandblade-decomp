@@ -20,8 +20,8 @@ struct Slot {
     int down[0x100];                                        // +0xc  held state per scan code (down[0xe0..0xe7] = mouse buttons, filled by read_state)
     int prev[0x100];                                        // +0x40c the previous frame's snapshot of down (taken at the top of update; a press is down && !prev)
     float axis[3];                                          // +0x80c mouse look axes (x, y, wheel)
-    float f818;                                             // +0x818
-    float f81c;                                             // +0x81c
+    float mouse_smooth_x;                                             // +0x818
+    float mouse_smooth_y;                                             // +0x81c
     int clock820;                                           // +0x820
     __int64 t828;                                           // +0x828
     int clock830;                                           // +0x830

@@ -8,9 +8,9 @@
 #include "game/data/rec_table.h"        // rec_table
 
 struct rec34 {                                      // 0x34 bytes
-    int     f00;                                    // +0x00
+    int     unused_head;                                    // +0x00
     tstring name;                                   // +0x04 (ctor at 0x4c4970)
-    float   f14;                                    // +0x14
+    float   interval;                                    // +0x14
     DialogBlock body;                               // +0x18 (items +0x18, count +0x1c, done +0x20, text +0x24: 0x4c4980..0x4c498d)
     int read(stream_base* s);                       // 0x4be470
 };

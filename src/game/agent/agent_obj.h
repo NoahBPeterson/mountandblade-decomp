@@ -63,7 +63,7 @@ struct Agent : IfaceB {                                 // 0x5928 bytes
     vector4 pos;                                        // +0x50 (0x43f970, 0x440070, 0x4406a0, 0x440e30, 0x4a8d37)
     vector4 vel;                                        // +0x60 move direction (0x4378f0, 0x438860, 0x43cc30, 0x435f10, 0x43f970)
     float rot[3];                    // +0x70 0x4543a0 (the body's roll angle; rotate_su reads it)
-    int f7c;                    // +0x7c 0x4556d0, 0x45f660 (2 = the player's own agent: mesh_game spawn sets 2, mission_5 toggles 1/2)
+    int control_mode;                    // +0x7c 0x4556d0, 0x45f660 (2 = the player's own agent: mesh_game spawn sets 2, mission_5 toggles 1/2)
     float scale;                                        // +0x80 (0x43f6d0, 0x435c10)
     float floor_blend;                                  // +0x84 0x4543a0 (blend towards the floor normal)
     int troop;                                          // +0x88 troop index, -1 = none (0x4406a0, 0x443870, 0x4a8ef8)
@@ -71,7 +71,7 @@ struct Agent : IfaceB {                                 // 0x5928 bytes
     int seed;                                           // +0x94 the equipment roll seed (refresh_agent 0x4f7e00 hands it to build_appearance)
     vector4 v98;                                        // +0x98 (0x435c10)
     vec2 vel_xy;                                        // +0xa8 (0x43b7b0, 0x43bdb0; .y 0x43f970)
-    float fb0;                                          // +0xb0 (reset 0x472f90: 1)
+    float reset_only_scale;                                          // +0xb0 (reset 0x472f90: 1)
     float gait_ratio;                                   // +0xb4 0x4556d0 (speed / the gait's reference speed)
     unsigned gait;                                      // +0xb8 low 3 bits: the gait band of g_gait_walk (0x4556d0, 0x4435c0)
     face* floor_face;                                   // +0xbc the ground face under the agent (move_step 0x45d820 sets it; update_pitch 0x436130 reads its normal)
@@ -131,10 +131,10 @@ struct Agent : IfaceB {                                 // 0x5928 bytes
     int snd2_a, snd2_b, snd2_c;                         // +0x55fc / +0x5600 / +0x5604
     int mode2;                                          // +0x5608
     int active;                                         // +0x560c (0x440070; 0x444370 clears it)
-    int f5610;                                          // +0x5610 (0x444370: 1 = a block is in progress, cleared by an attack)
+    int blocking;                                          // +0x5610 (0x444370: 1 = a block is in progress, cleared by an attack)
     int block_anim_a;                    // +0x5614 0x45c220 (the block animation, chosen by pick_sound_ids 0x440070)
     int block_anim_b;                    // +0x5618 0x45c220 (the second block animation, chosen by pick_sound_ids 0x440070)
-    int f561c;                                          // +0x561c (the third block animation / the default order id)
+    int block_anim_c;                                          // +0x561c (the third block animation / the default order id)
     int reload_anim;                                    // +0x5620 0x45c220 (the reload animation of the ranged branch)
     vector4 prev_facing;                                // +0x5624 (0x43bdb0)
     float aim_error;                                    // +0x5634
@@ -146,7 +146,7 @@ struct Agent : IfaceB {                                 // 0x5928 bytes
     int variant;                                        // +0x56c4 (range table index, 0x438860, 0x43fd10, 0x435520)
     float cur;                                          // +0x56c8 eased value (0x438860); the angle of 0x43d040
     float pitch;                                        // +0x56cc eased pitch angle (update_pitch 0x436130, 0x43d040)
-    int f56d0;                                          // +0x56d0 (reset 0x472f90 clears it)
+    int reset_only_flag;                                          // +0x56d0 (reset 0x472f90 clears it)
     int weapon_mode;                    // +0x56d4 0x4461e0, 0x4465e0, 0x44d000
     int f56d8, f56dc;                                   // +0x56d8 / +0x56dc (reset 0x472f90 clears them)
     float prev_scale0;                                  // +0x56e0 0x45f660 (previous scale of animation slot 0)
@@ -176,7 +176,7 @@ struct Agent : IfaceB {                                 // 0x5928 bytes
     clock2_timer t5800;                    // +0x5800 0x4556d0
     clock2_timer t5810;                    // +0x5810 0x4556d0
     clock2_timer weave_timer;                           // +0x5820 0x448eb0 (start: the tick the weave gives up and re-plans)
-    int f5830;                                          // +0x5830 (0x435c10, 0x442dc0: the body state, 2 = active, 3 = dying, 4 = fading, 5 = removed)
+    int body_state;                                          // +0x5830 (0x435c10, 0x442dc0: the body state, 2 = active, 3 = dying, 4 = fading, 5 = removed)
     char queued;                    // +0x5834 0x4529e0.. (the agent is queued as dead)
     int mount_id;                    // +0x5838 0x44fc60 (the agent whose horse capsule body is added)
     NewtonBody* mount_body;                    // +0x583c 0x44fc60

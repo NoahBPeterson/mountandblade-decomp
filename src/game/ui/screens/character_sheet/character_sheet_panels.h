@@ -50,7 +50,7 @@ static __forceinline float config_float(const tstring& key)
 // show_selected.  
 struct PostSlot { int a, b, c, d; };
 #include "game/ui/widgets/ui_widget.h"                 // MissionUi (the UI widget interface)
-#include "game/ui/widgets/ui_widgets.h"             // UiA: the label flag is its byte at +0x181 (f181)
+#include "game/ui/widgets/ui_widgets.h"             // UiA: the label flag is its byte at +0x181 (has_selection)
 
 // ---- the character-sheet panel (only the slots this function touches) -----------------------------------
 #include "game/ui/screens/character_sheet/char_sheet_panel.h"             // CharSheet (the character sheet panel)

@@ -72,7 +72,7 @@ static inline void anim_set_face(Animator& a, int set, int item, int material, i
     a.material = material;
     int r = beard % a.skin_vec[a.cur].n_hair_tex;
     a.variant = r;
-    a.f10 = r;
+    a.hair_tex_index = r;
 }
 
 // @ 0x4eb3c0
@@ -81,13 +81,13 @@ void FaceGen::refresh()
     int n = g_anim.skin_vec[skin].n_face_keys - 1;
     for (int i = 0; i < n; i++)
         g_anim.weights[i] = deform_rows[i]->get168();
-    f360 = sl_age->get168();
-    f364 = sl_hair_color->get168();
+    age = sl_age->get168();
+    hair_color = sl_hair_color->get168();
     ent->clear();
     int flags = g_game->troops[w14].flags32 & 0xf;
     int zero = 0;
     g_anim.cur = clamp_index(&flags, &zero, &g_anim.char_count);
-    anim_set_face(g_anim, f350 - 1, f354 - 1, f35c, f358, f360, f364);
+    anim_set_face(g_anim, beard_choice - 1, hair_choice - 1, face_texture_choice, face_variant, age, hair_color);
     rgl::lod_mesh *a, *b, *c;
     g_anim.collect(g_module_settings.limit_hair_colors != 0, &a, &b, &c);
     ((std::vector<named_object*>*)&ent->lods)->push_back((named_object*)a);

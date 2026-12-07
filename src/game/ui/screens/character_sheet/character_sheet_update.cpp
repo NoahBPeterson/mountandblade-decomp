@@ -36,9 +36,9 @@ void CharSheet::frame_update(float dt)
     if (f_4c8 != 0) {
         if (g_gui.wheel != 0) {
             UiD* bar = skills_outer->follow[1];
-            bar->set_value(((float)g_gui.wheel / bar->rect_max[bar->f178]) * bar->f17c * 0.0005f +
-                           (bar->rect_max[bar->f178] - bar->f17c) *
-                               ((bar->v168 - bar->f16c) / (bar->f170 - bar->f16c)));
+            bar->set_value(((float)g_gui.wheel / bar->rect_max[bar->axis]) * bar->handle_size * 0.0005f +
+                           (bar->rect_max[bar->axis] - bar->handle_size) *
+                               ((bar->v168 - bar->range_min) / (bar->range_max - bar->range_min)));
             skills_outer->follow[1]->set_key_flags(0x10000);
         }
         // the skill rows: select on press, then learn a point on click
@@ -141,7 +141,7 @@ void CharSheet::frame_update(float dt)
 
     if (f_2dc == 0) {
         if (slot_as<Profile>(1)->troop != -1) {
-            g_game->fb4 = slot_as<Profile>(1)->troop;
+            g_game->manual_save_mode = slot_as<Profile>(1)->troop;
             f_2dc++;
             menu_choose(0xf);
             return;
@@ -151,7 +151,7 @@ void CharSheet::frame_update(float dt)
         // "Done" stays disabled while the new hero has points to spend or no name yet (0x4ef136 calls slot 0xb8,
         // disable; 0x4ef126 slot 0xbc, enable)
         if (hero->attr_points > 0 || hero->skill_points > 0 || hero->prof_points > 5 ||
-            name->f181 != 0)
+            name->has_selection != 0)
             f_42c->flag2_set();
         else
             f_42c->flag2_clear();

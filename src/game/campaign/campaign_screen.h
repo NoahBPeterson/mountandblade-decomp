@@ -16,20 +16,20 @@
 
 struct CampaignScreen : head_rec {
     NodeA* overlay;                           // +0x2c   map bar
-    MapWidget* f30;                             // +0x30   the map widget (the 3D panel)
-    MissionUi* f34;                                // +0x34   menu buttons
-    MissionUi* f38;                                // +0x38
-    MissionUi* f3c;                                // +0x3c   ui_party
-    MissionUi* f40;                                // +0x40   ui_inventory
-    MissionUi* f44;                                // +0x44   ui_character
-    MissionUi* f48;                             // +0x48   the ui_terrain button (edit mode)
-    MissionUi* f4c;                                // +0x4c   ui_camp
-    MissionUi* f50;                                // +0x50   ui_quests
-    MissionUi* f54;                                // +0x54   paused banner
-    MissionUi* f58;                                // +0x58   wait hint
-    MissionUi* f5c;                             // +0x5c   first hint
-    MissionUi* f60;                             // +0x60   second hint
-    char f64;                                   // +0x64
+    MapWidget* map_widget;                             // +0x30   the map widget (the 3D panel)
+    MissionUi* button_bar;                                // +0x34   menu buttons
+    MissionUi* reports_button;                                // +0x38
+    MissionUi* party_button;                                // +0x3c   ui_party
+    MissionUi* inventory_button;                                // +0x40   ui_inventory
+    MissionUi* character_button;                                // +0x44   ui_character
+    MissionUi* terrain_button;                             // +0x48   the ui_terrain button (edit mode)
+    MissionUi* camp_button;                                // +0x4c   ui_camp
+    MissionUi* quests_button;                                // +0x50   ui_quests
+    MissionUi* paused_banner;                                // +0x54   paused banner
+    MissionUi* wait_hint;                                // +0x58   wait hint
+    MissionUi* time_of_day_hint;                             // +0x5c   first hint
+    MissionUi* date_hint;                             // +0x60   second hint
+    char trial_limit_hit;                                   // +0x64
     char pad65[0x170 - 0x65];
     rgl::frustum cam;                           // +0x170  the camera frustum (0x120 bytes; copied into the map widget at +0x1ac)
     rgl::vector4 target;                        // +0x290  camera target (x, y, z, w)
@@ -41,11 +41,11 @@ struct CampaignScreen : head_rec {
     union { float f2c0; float z; };             // +0x2c0  pan rate y
     union { float f2c4; float vy; };            // +0x2c4  yaw rate
     union { float f2c8; float y; };             // +0x2c8  zoom rate
-    float f2cc;                                 // +0x2cc
-    float f2d0;                                 // +0x2d0
-    char f2d4;                                  // +0x2d4
-    char f2d5;                                  // +0x2d5
-    int f2d8;                                   // +0x2d8  (0x5191e0 stores it into the picked party)
+    float select_cooldown;                                 // +0x2cc
+    float label_age;                                 // +0x2d0
+    char camera_axis_active;                                  // +0x2d4
+    char label_pending;                                  // +0x2d5
+    int picked_party;                                   // +0x2d8  (0x5191e0 stores it into the picked party)
     CampaignScreen();                           // 0x4c49f0 (the record is 0x2dc bytes: 0x4d0620 allocates it)
     virtual void reset_screen();                // slot 1: 0x4c6e00, the GUI reset (game/data/record_slots_head_rec.cpp)
     virtual void init_screen();                 // slot 2: 0x4ec4d0
@@ -56,8 +56,8 @@ struct CampaignScreen : head_rec {
     void camera_mark_entities();                // 0x4ecce0
     void camera_update(float dt);               // 0x4ece20 (ret 4)
     void camera_move(float dt);                 // 0x515d80 (ret 4)
-    // the map screen's target picker, info panel and label helpers (game/campaign/map_panel.cpp, map_tooltip.cpp): the redraw cooldown f2cc
-    // (0x51abd0 resets it), the label fade timer f2d0 (0x51a420 resets it), the hover flags f2d4 / f2d5 and the picked party f2d8
+    // the map screen's target picker, info panel and label helpers (game/campaign/map_panel.cpp, map_tooltip.cpp): the redraw cooldown select_cooldown
+    // (0x51abd0 resets it), the label fade timer f2d0 (0x51a420 resets it), the hover flags camera_axis_active / label_pending and the picked party f2d8
     void update_target();                       // 0x5191e0
     void update(int type, int id);              // 0x51abd0
     void set_label(int id);                     // 0x51a420 ret 4

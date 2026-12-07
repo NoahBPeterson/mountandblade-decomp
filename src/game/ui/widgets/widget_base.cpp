@@ -141,11 +141,11 @@ void MissionUi::animate_pos(float a, const vec2& p)
 void MissionUi::render(rgl::scene* a, float* t, float*, float*)
 {
     rgl::matrix xf;
-    if (f104 & 1)
+    if (state_flags & 1)
         return;
     if (tracks[4])
     {
-        if (f104 & 2)
+        if (state_flags & 2)
             tracks[4]->color = color14c & 0x77ffffffu;
         else
             tracks[4]->color = (b121 && is_active()) ? color150 : color14c;
@@ -297,8 +297,8 @@ void MissionUi::move_f8(const vec2& p)
 // @ 0x488a10
 void MissionUi::set_offset(const vec2& p)
 {
-    if (f148 & 1)
-        f148 &= ~1u;
+    if (text_layout_flags & 1)
+        text_layout_flags &= ~1u;
     text_offset.x = p.x;
     text_offset.y = p.y;
 }
@@ -306,14 +306,14 @@ void MissionUi::set_offset(const vec2& p)
 // @ 0x488a40
 void MissionUi::set148(const unsigned& flags)
 {
-    f148 = flags;
+    text_layout_flags = flags;
     get_xy();
 }
 
 // @ 0x488a70
 void MissionUi::or148(const unsigned& flags)
 {
-    f148 |= flags;
+    text_layout_flags |= flags;
     get_xy();
 }
 
@@ -356,13 +356,13 @@ void MissionUi::set_font(Font* f)
 // @ 0x488b50
 V2 MissionUi::set_text(const tstring& s)
 {
-    if (f148 & 2) {
+    if (text_layout_flags & 2) {
         float v = rect_max.y * 0.95f;
         text_scale.y = v;
         text_scale.x = v;
     }
     name = s;
-    unsigned fl = f148;
+    unsigned fl = text_layout_flags;
     if (fl & 1) {
         text_offset.x = 0.005f;
         text_offset.y = rect_max.y * 0.9f - text_scale.y * 0.6f;
@@ -370,7 +370,7 @@ V2 MissionUi::set_text(const tstring& s)
     if ((fl & 0x200) && !(fl & 0x100))
         set_xy(V2(1.0f, 0.75f));
     V2 var = get_xy();
-    fl = f148;
+    fl = text_layout_flags;
     if (fl & 0x200) {
         const float* src = (fl & 0x100) ? &rect_max.x : &var.x;
         set_xy(V2(*src, var.y));
@@ -390,25 +390,25 @@ void MissionUi::get_text(tstring& out)
 // @ 0x488c90
 void MissionUi::hide()
 {
-    f104 |= 1;
+    state_flags |= 1;
 }
 
 // @ 0x488ca0
 void MissionUi::show()
 {
-    f104 &= ~1u;
+    state_flags &= ~1u;
 }
 
 // @ 0x488cb0
 void MissionUi::flag2_set()
 {
-    f104 |= 2;
+    state_flags |= 2;
 }
 
 // @ 0x488cc0
 void MissionUi::flag2_clear()
 {
-    f104 &= ~2u;
+    state_flags &= ~2u;
 }
 
 // The fog block of the scene world (view.fog_start .. fog_density at +0xdc..+0xec): the target, the rate, the colour and the smoothing derived from the rate.
@@ -600,7 +600,7 @@ void Troop::set_alpha(int a)
 {
     int v = a;
     alpha = 0;
-    f64 |= v & 0xff;
+    charisma |= v & 0xff;
 }
 
 // @ 0x489390
@@ -628,7 +628,7 @@ void Stack::clear()
     count = 0;
     troop = -1;
     flags = 0;
-    f14 = 0;
+    upgradable = 0;
     spawned = 0;
     wounded = 0;
     xp = 0;
@@ -849,7 +849,7 @@ void PlacedObj::animate_to(const rgl::matrix* to, const float* seconds, const in
     m118 = frame;
     md8 = *to;
     m168 = *state;
-    f16c = *seconds;
+    tween_duration = *seconds;
     tween_clock.restamp();
 
     last_t = 0;
@@ -1112,9 +1112,9 @@ int GameData::sl_roll_other(int lo, int hi)
 int GameData::sl_value_factor()
 {
     float f = 1.0f;
-    if (fb4)
+    if (manual_save_mode)
         f = 0.75f;
-    f = (1.0f - (float)g_options.difficulty * 0.09f) * (((g_options.f74 - 0.5f) * 0.15f + 1.0f) * f);
+    f = (1.0f - (float)g_options.difficulty * 0.09f) * (((g_options.battle_size - 0.5f) * 0.15f + 1.0f) * f);
     f = f * ((float)(g_options.dmg_to_player - 2) * 0.15f + 1.0f);
     f = f * ((float)(g_options.dmg_to_friends - 2) * 0.2f + 1.0f);
     if (g_options.stick_mode == 1)
@@ -1538,11 +1538,11 @@ struct UiPt : V2 { UiPt(const float& a, const float& b) { x = a; y = b; } };
 // @ 0x48ae20
 MissionUi::MissionUi()
 {
-    f100 = 1;
+    animate_pending = 1;
     position = UiPt(0.0f, 0.0f);
     rel_position = UiPt(0.0f, 0.0f);
     p154 = 0;
-    f104 = 0;
+    state_flags = 0;
     for (int i = 0; i < 5; i++) {
         tracks[i] = 0;
         b11c[i] = 0;
@@ -1553,10 +1553,10 @@ MissionUi::MissionUi()
     color150 = 0xff000000;
     b11c[0] = 1;
     b11c[2] = 1;
-    f164 = 1;
+    value_max = 1;
     rect_min = UiPt(0.0f, 0.0f);
-    f148 = 0x11;
-    f170 = 1.0f;
+    text_layout_flags = 0x11;
+    range_max = 1.0f;
     rect_max = UiPt(0.0f, 0.0f);
     periodA = -1.0f;
     periodB = -1.0f;
@@ -1570,11 +1570,11 @@ MissionUi::MissionUi()
     fCC = 0;
     fD0 = 0;
     fD4 = 0;
-    f158 = 0;
+    dropdown_owner = 0;
     v15c = 0;
-    f160 = 0;
+    value_min = 0;
     v168 = 0.0f;
-    f16c = 0.0f;
+    range_min = 0.0f;
     b121 = 0;
     b122 = 0;
     c0 = 0;
@@ -1588,13 +1588,13 @@ MissionUi::MissionUi()
 // @ 0x48b090
 void MissionUi::set_size(const vec2& p)
 {
-    if (f148 & 2)
-        f148 &= ~2u;
+    if (text_layout_flags & 2)
+        text_layout_flags &= ~2u;
     text_scale.x = p.x;
     text_scale.y = p.y;
-    if ((f148 & 0x200) && !(f148 & 0x100))
+    if ((text_layout_flags & 0x200) && !(text_layout_flags & 0x100))
         set_xy(V2(1.0f, 0.75f));
-    if (f148 & 0x200) {
+    if (text_layout_flags & 0x200) {
         V2 v = get_xy();
         float m = rect_max.x;
         if (v.x < m)
@@ -1606,7 +1606,7 @@ void MissionUi::set_size(const vec2& p)
 }
 
 // The constructor 0x48b1c0, out of line: the TUs that see the body in ui_widgets.h (all but this one and inventory_window.cpp) inline it.
-UiA::UiA() { f180 = 0; f184 = 0; }
+UiA::UiA() { pressed = 0; toggle_flags = 0; }
 
 // The constructor on raw memory, for the callers that build a toggle button by hand (char_sheet/view_open.cpp elem2).
 void* UiA::construct()
@@ -1622,14 +1622,14 @@ bool UiA::is_active() { return true; }
 void UiA::flag2_set()
 {
     b121 = 0;
-    f104 |= 2;
+    state_flags |= 2;
 }
 
 // @ 0x48b1a0
 void UiA::hide()
 {
     b121 = 0;
-    f104 |= 1;
+    state_flags |= 1;
 }
 
 // @ 0x48b1f0
@@ -1639,13 +1639,13 @@ int UiA::kind() { return 1; }
 char UiA::key(unsigned p)
 {
     char b = 0;
-    if (f184 & 1) {
+    if (toggle_flags & 1) {
         if (!(p & 0x10))
             goto tail;
         b = 1;
-        if (!(f184 & 2) || v15c == 0) {
+        if (!(toggle_flags & 2) || v15c == 0) {
             g_gui.play_sound();
-            f180 = (f180 == 0);
+            pressed = (pressed == 0);
             set_key_flags(0x10000);
             v15c = (v15c == 0);
         }
@@ -1655,15 +1655,15 @@ char UiA::key(unsigned p)
         if (p & 0x10) {
             b = 1;
             g_gui.play_sound();
-            f180 = 1;
+            pressed = 1;
             goto tail;
         }
-        if (!(p & 8) || f180 != 1)
+        if (!(p & 8) || pressed != 1)
             goto tail;
         b = 1;
         set_key_flags(0x10000);
 clear:
-        f180 = 0;
+        pressed = 0;
     }
 tail:
     set_key_flags(p);

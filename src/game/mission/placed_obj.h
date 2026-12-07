@@ -26,7 +26,7 @@ struct PlacedObj : IfaceB {
     rgl::matrix m118;                   // +0x118 the tween's start frame
     rgl::vector4 scale;                 // +0x158 x / y / z scale (0x4352f0; script prop_instance_get_scale 0x4aa4df)
     int m168;                           // +0x168 the tween state (-1 idle; 0x4352f0)
-    float f16c;                         // +0x16c the tween's duration in seconds (0x4352f0)
+    float tween_duration;                         // +0x16c the tween's duration in seconds (0x4352f0)
     clock2_timer tween_clock;           // +0x170 the tween's clock and start tick (constructed on clock 2)
     float last_t;                       // +0x180 the tween phase of the last update
     int m184;                           // +0x184

@@ -51,7 +51,7 @@ static __forceinline const char* c_str(const tstring* s)
 
 
 // the current editor entity (a pointer at 0xa739b8)
-#include "game/data/mission_item_recs.h"   // MissionBlocker (slot 14): pick_entity 0x4ed8d0, f2f9
+#include "game/data/mission_item_recs.h"   // MissionBlocker (slot 14): pick_entity 0x4ed8d0, selection_dirty
 
 // gui manager object (0x5d7080) and a few of its member functions
 #include "game/ui/gui_manager.h"
@@ -178,7 +178,7 @@ HRESULT GameApp::FrameMove()
                         }
                     }
                     slot_as<MissionBlocker>(14)->pick_entity();   // 0x4ed8d0
-                    slot_as<MissionBlocker>(14)->f2f9 = 1;
+                    slot_as<MissionBlocker>(14)->selection_dirty = 1;
                     SetFocus(m_hWnd);
                     g_game->editor.list_dirty = 0;
                 }

@@ -227,7 +227,7 @@ void PolyMesh::make_copy(const rgl::matrix& m)
             t.eid[2] = -100000;
             t.eid[3] = -100000;
             t.stamp = 0;
-            t.f5c = 0;
+            t.saved_attr = 0;
             t.flag = 0;
             t.n = faces[i].n;
             for (int j = 0; j < faces[i].n; j++) {
@@ -351,7 +351,7 @@ void PolyMesh::apply_copy(const rgl::matrix& m)
     for (i = 0; i < copy_faces.size(); i++) {      // copy_faces[i] through operator[] at every use, as make_copy
         MPoly t((raw_t()));
         t.stamp = 0;
-        t.f5c = 0;
+        t.saved_attr = 0;
         t.vid[0] = -100000;
         t.vid[1] = -100000;
         t.vid[2] = -100000;
@@ -413,8 +413,8 @@ void MissionBlocker::update_placement()
         this->down_repeat = 0;
 
     // rebuild the preview when the kind / record / variant changed
-    if (g_game->editor.list_mode != g_game->editor.f1a0c0 ||
-        g_game->editor.list_sel != g_game->editor.f1a0c4 ||
+    if (g_game->editor.list_mode != g_game->editor.prev_list_mode ||
+        g_game->editor.list_sel != g_game->editor.prev_list_sel ||
         (g_game->editor.list_mode == 4 && this->variant != this->prev_variant))
     {
         g_mission->edit_obj->clear();
@@ -437,8 +437,8 @@ void MissionBlocker::update_placement()
             eo->recalc();
         }
 
-        g_game->editor.f1a0c0 = g_game->editor.list_mode;
-        g_game->editor.f1a0c4 = g_game->editor.list_sel;
+        g_game->editor.prev_list_mode = g_game->editor.list_mode;
+        g_game->editor.prev_list_sel = g_game->editor.list_sel;
         this->prev_variant = this->variant;
 
         // preview colour / scale
@@ -535,7 +535,7 @@ place:
                 g_game->editor.dirty = 1;
                 g_app_obj.refresh_editor_objects();
                 slot_as<MissionBlocker>(14)->pick_entity();
-                slot_as<MissionBlocker>(14)->f2f9 = 1;
+                slot_as<MissionBlocker>(14)->selection_dirty = 1;
                 SetFocus(g_app_obj.m_hWnd);
 
                 if (g_game->editor.opt_d0 != 0) {

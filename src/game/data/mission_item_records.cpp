@@ -76,13 +76,13 @@ void MissionBlocker::slot_empty_4()
     yaw = 0.0f;
     pitch = -0.1f;
     roll = 0.0f;
-    g_game->f1a20c = 0;
+    g_game->ui_hidden = 0;
     placement_adjusted = 0;
     yaw_rate = 0;
     pitch_rate = 0;
     lag.x = -1e6f;
     scene_dirty = 0;
-    f2f9 = 0;
+    selection_dirty = 0;
     free_cam_speed = 0.0f;
     down_repeat = 0;
     up_repeat = 0;

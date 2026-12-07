@@ -78,11 +78,11 @@ void FaceGen::frame_update(float dt)
 
     if (g_gui.wheel != 0) {
         UiD* u = slider->follow[1];
-        float a = u->v168 - u->f16c;
-        float b = u->f170 - u->f16c;
-        float* arr = &u->rect_max[u->f178];
-        float v = (a / b) * (arr[0] - u->f17c)
-                + ((float)g_gui.wheel / arr[0]) * u->f17c * 0.0005f;
+        float a = u->v168 - u->range_min;
+        float b = u->range_max - u->range_min;
+        float* arr = &u->rect_max[u->axis];
+        float v = (a / b) * (arr[0] - u->handle_size)
+                + ((float)g_gui.wheel / arr[0]) * u->handle_size * 0.0005f;
         u->set_value(v);
         ((MissionUi*)slider->follow[1])->set_key_flags(0x10000);
     }
@@ -121,29 +121,29 @@ void FaceGen::frame_update(float dt)
     }
 
     if (b_next_beard && b_next_beard->clear_mask(0x10000)) {
-        f350 = f350 + 1;
+        beard_choice = beard_choice + 1;
         flag = 1;
     }
     if (b_next_hair->clear_mask(0x10000)) {
         flag = 1;
-        f354 = f354 + 1;
+        hair_choice = hair_choice + 1;
     }
     if (b_next_face->clear_mask(0x10000)) {
         flag = 1;
-        f35c = f35c + 1;
+        face_texture_choice = face_texture_choice + 1;
     }
     if (b_prev_beard && b_prev_beard->clear_mask(0x10000)) {
         int m = SKIN_INT(n_beard);
-        f350 = (f350 + m) % (m + 1);
+        beard_choice = (beard_choice + m) % (m + 1);
         flag = 1;
     }
     if (b_prev_hair->clear_mask(0x10000)) {
         int m = SKIN_INT(n_hair);
-        f354 = (f354 + m) % (m + 1);
+        hair_choice = (hair_choice + m) % (m + 1);
         flag = 1;
     }
     if (b_prev_face->clear_mask(0x10000)) {
-        f35c = wrap_prev(f35c, SKIN_INT(n_face_tex));
+        face_texture_choice = wrap_prev(face_texture_choice, SKIN_INT(n_face_tex));
         flag = 1;
     }
     if (sl_age->clear_mask(0x10000))
@@ -156,11 +156,11 @@ void FaceGen::frame_update(float dt)
         for (int i = 0; i < n; i++)
             deform_rows[i]->set168(g_dummy_mat_arr[i]);
         int m = SKIN_INT(n_hair);
-        f354 = m <= 1 ? 0 : rand() % m;
-        f354 = f354 + 1;
-        f350 = rand();
-        f35c = rand();
-        f358 = rand();
+        hair_choice = m <= 1 ? 0 : rand() % m;
+        hair_choice = hair_choice + 1;
+        beard_choice = rand();
+        face_texture_choice = rand();
+        face_variant = rand();
         sl_hair_color->set168(g_anim.time);
     }
     if (b_reset->clear_mask(0x10000)) {
@@ -173,9 +173,9 @@ void FaceGen::frame_update(float dt)
             deform_rows[i]->set168(g_dummy_mat_arr[i]);
     }
 
-    f350 = f350 % (SKIN_INT(n_beard) + 1);
-    f354 = f354 % (SKIN_INT(n_hair) + 1);
-    f35c = f35c % SKIN_INT(n_face_tex);
+    beard_choice = beard_choice % (SKIN_INT(n_beard) + 1);
+    hair_choice = hair_choice % (SKIN_INT(n_hair) + 1);
+    face_texture_choice = face_texture_choice % SKIN_INT(n_face_tex);
 
     if (flag)
         refresh();

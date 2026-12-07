@@ -236,9 +236,9 @@ void Event::slot1()
     name.assign("An Event");
     entity = 0;
     *(EvVec2*)&pos = EvVec2(0.0f, 0.0f);   // both vectors are built as a temporary and stored whole: the fields go out in
-    *(EvVec2*)&f34 = EvVec2(0.0f, 1.0f);   // the temporary's order (f24 before f28, f34 / f38 after the entity store), and the
-    ((EvVec2*)&f34)->rotate((float)(rand() % 15817) * 0.00039724255f);   // rotate works on the member pair in place
-    f40 = 0.3f;
-    f44 = -10000.0f;
+    *(EvVec2*)&dir_x = EvVec2(0.0f, 1.0f);   // the temporary's order (f24 before f28, f34 / f38 after the entity store), and the
+    ((EvVec2*)&dir_x)->rotate((float)(rand() % 15817) * 0.00039724255f);   // rotate works on the member pair in place
+    reach_radius = 0.3f;
+    icon_opacity = -10000.0f;
     sound = -1;
 }

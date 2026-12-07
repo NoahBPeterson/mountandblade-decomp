@@ -20,8 +20,8 @@
 struct Pair690 { int a; int b; };
 
 
-// ---- 0x48db20..0x48e590: the overlay setters take the manager's MissionUi* (tracks[], color14c/150, v168, f16c/f170 range)
-// and, by kind(), the derived widget: 3 UiC (f194, mask), 8 XyzButton (f180, f184), 5 DropDown (append, slot 50).
+// ---- 0x48db20..0x48e590: the overlay setters take the manager's MissionUi* (tracks[], color14c/150, v168, f16c/range_max range)
+// and, by kind(), the derived widget: 3 UiC (built_value, mask), 8 XyzButton (f180, f184), 5 DropDown (append, slot 50).
 
 
 #endif // GAME_MISSION_UI2_MISSION_3_H

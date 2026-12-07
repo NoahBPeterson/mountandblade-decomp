@@ -44,7 +44,7 @@ UiD* make_scroll_track(ContainerBase* parent, float x, float y, float h, float w
 {
     UiD* self = new UiD;
     {
-        self->f178 = 1;
+        self->axis = 1;
         self->move_a(V2(x, y));
     }
     // the size is the unscaled (h, w); the scaled pair is the meshes' colour (0x4ee965..0x4ee998: [esp+0x10] = h,
@@ -57,7 +57,7 @@ UiD* make_scroll_track(ContainerBase* parent, float x, float y, float h, float w
     {
         self->set_xy(V2(h, w));             // vtable +0x64 (0x4ee99c), not set_size +0x6c
     }
-    self->f17c = sy * 0.31f;
+    self->handle_size = sy * 0.31f;
     // the original pushes 0x592748 = "scrollbar" (core_ui_meshes.brf has no "ui_" prefix) into a tstring
     // (0x42bbe0) that lives in a scope and is destroyed right after the clone
     mesh* m1;
@@ -86,7 +86,7 @@ UiD* make_scroll_track(ContainerBase* parent, float x, float y, float h, float w
 Camera* make_quest_list(ContainerBase* parent, const vec2& pos, const vec2& size, UiD* track)
 {
     Camera* cam = new Camera;    // 0x49deb0
-    cam->f104 |= 0x20;
+    cam->state_flags |= 0x20;
     if (track)
         cam->follow[1] = track;
     cam->target = parent;      // the owner, also handed to add_child (vtable +0xc8)
@@ -151,7 +151,7 @@ void Rec454::init_screen()
         active_tab->set15c(1);     // 0x4ee532: push 1; call [vtbl+0x2c]
     else
         finished_tab->set15c(1);
-    f250 = -1;
+    selected_row = -1;
     refresh();
 
     // the quest list frame: 0x188 bytes, vtable 0x5924a0
@@ -166,7 +166,7 @@ void Rec454::init_screen()
         tstring text(g_game->quests[indices[i]].text);
         char buf[512];
         if (g_game->quests[indices[i]].flags2 & 1) {
-            mb_snprintf(buf, 0x200, "%s (%d%%)", text.c_str(), g_game->quests[indices[i]].f64 & 0xff);
+            mb_snprintf(buf, 0x200, "%s (%d%%)", text.c_str(), g_game->quests[indices[i]].status_bits & 0xff);
         } else {
             mb_snprintf(buf, 0x200, "%s", text.c_str());
         }

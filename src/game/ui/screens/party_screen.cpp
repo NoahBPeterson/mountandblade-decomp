@@ -182,8 +182,8 @@ void PartyScreen::init_screen()
     }
     label_refresh(move_down, tstring("party_b_move_down"));
 
-    f8d4 = 0;
-    f8d0 = 0;
+    unused_zeroed_b = 0;
+    unused_zeroed_a = 0;
 
     // upgrade panel
     upgrade_panel = new MissionUi;
@@ -206,23 +206,23 @@ void PartyScreen::init_screen()
     sel_row = -1;
     sel_type = -1;
     sel_slot = -1;
-    f8cc = 0;
+    price_offset = 0;
 
     if (w04 == 0 || w04 == 5) {
         show_healthy[0] = 1; show_wounded[0] = 1; show_healthy[1] = 0; show_wounded[1] = 0;
-        w10 = g_game->f7c;
+        w10 = g_game->temp_party;
     }
     else if (w04 == 1 || w04 == 6 || w04 == 7) {
         show_healthy[0] = 1; show_wounded[0] = 1; show_healthy[1] = 1; show_wounded[1] = 1;
         if (g_game->screen_party > 0)
             w10 = g_game->screen_party;
         else
-            w10 = g_game->f7c;
+            w10 = g_game->temp_party;
     }
     else if (w04 == 2) {
         show_healthy[0] = 1; show_wounded[0] = 1; show_healthy[1] = 0; show_wounded[1] = 0;
-        w10 = g_game->f7c;
-        PARTIES->get(g_game->f7c)->nstacks = 0;
+        w10 = g_game->temp_party;
+        PARTIES->get(g_game->temp_party)->nstacks = 0;
     }
     else if (w04 == 3) {
         show_healthy[0] = 1; show_wounded[0] = 1; show_healthy[1] = 1; show_wounded[1] = 0;
@@ -235,15 +235,15 @@ void PartyScreen::init_screen()
         if (g_game->screen_party > 0)
             w10 = g_game->screen_party;
         else
-            w10 = g_game->f7c;
+            w10 = g_game->temp_party;
     }
 
     setup_party(0);
     if (w04 == 0 || w04 == 5) {
-        f8c8 = 1;
+        layout_mode = 1;
         setup_skills();
     } else {
-        f8c8 = 2;
+        layout_mode = 2;
         setup_party(1);
     }
 
@@ -285,7 +285,7 @@ void PartyScreen::read(int which)
         PartyMgr* m = &g->parties;
         party_morale[which] = party_at(m, m->lookup(mainp))->morale;
     }
-    party_80[which] = party_index(mainp)->f80;
+    party_80[which] = party_index(mainp)->starvation_copy;
     nstacks[which] = party_index(mainp)->nstacks;
     for (int i = 0; i < nstacks[which]; i++) {
         party_ref(PARTIES, mainp).stacks[i].spawned = 0;
@@ -477,7 +477,7 @@ void PartyScreen::refresh_party_members(int type)
                             st->count);
                 }
                 label.assign(buf);
-                if (st->f14 > 0) {
+                if (st->upgradable > 0) {
                     tstring plus(" +");
                     label.append(plus);
                 }
@@ -760,7 +760,7 @@ void PartyScreen::setup_party(int side)
                 }
                 buttons[side * 2 + page][i] = b;
             }
-            ((UiA*)buttons[side * 2 + page][i])->f184 |= 3;
+            ((UiA*)buttons[side * 2 + page][i])->toggle_flags |= 3;
         }
     }
 
@@ -1015,7 +1015,7 @@ void PartyScreen::setup_skills()
         tstring name("party_sc_skills");
         MissionUi* panel = skills_base;
         Camera* list = new Camera;                         // 0x4a8, ctor 0x49deb0
-        list->f104 |= 0x20;
+        list->state_flags |= 0x20;
         if (sb != 0)
             list->follow[1] = sb;           // +0x484 the scroll bar
         list->target = (ContainerBase*)panel;            // +0x490
@@ -1059,7 +1059,7 @@ static inline int sale_price(GameData* g, int troop)
     g_script.trigger_result.value = 0;
     if (g->emit_event(10, troop, g->main_party))
         return g_script.trigger_result.store0;
-    return g->f13a20;
+    return g->default_prisoner_price;
 }
 
 static inline Party* party_of(GameData* g) { return g->parties.get(g->main_party); }
@@ -1141,7 +1141,7 @@ void PartyScreen::refresh_selection()
     } else if (w04 == 3) {
         { tstring k("ui_hire"); label = *g_strtable.lookup(k); }
         if (sel_type != 0) {
-            if (g_game->chars[g_game->player].gold < g_game->sl_party_price(stk.troop) - f8cc) {
+            if (g_game->chars[g_game->player].gold < g_game->sl_party_price(stk.troop) - price_offset) {
                 tstring ky("party_info_warn_y");
                 float y = g_game_vars.get_float(ky);
                 tstring kx("party_info_warn_x");
@@ -1226,7 +1226,7 @@ void PartyScreen::refresh_selection()
     char upgrade_buf[512];                          // esp+0x4b0
     char name_buf[512];                             // esp+0xb0
     sprintf(upgrade_buf, "");
-    int ready = stk.f14;                            // the stack's troops ready to upgrade
+    int ready = stk.upgradable;                            // the stack's troops ready to upgrade
     if (sel_type == 0 && (rec->flags & 0x10) == 0 && !stack_nb(stk)) {
         {
             tstring k("ui_number_ready_to_upgrade");

@@ -35,8 +35,8 @@ struct PendingForce {
 
 struct PhysSet {
     std::vector<PhysRec> recs;                    // +0 (first at +4)
-    int f10;                                      // +0x10 (0x47dc50 sets it to -1)
-    int f14;                                      // +0x14 (cleared by 0x47dc50)
+    int world_handle;                                      // +0x10 (0x47dc50 sets it to -1)
+    int reset_flag;                                      // +0x14 (cleared by 0x47dc50)
     PendingForce pending;                         // +0x18 (body cleared by 0x47dc50; apply_force_and_torque 0x432a50 consumes it)
     int nworlds;                                  // +0x3c (0x441360; cleared by 0x47dc50)
     PhysSet() { reset(); }                        // the global's constructor (0x547d80 calls reset out of line)

@@ -84,8 +84,8 @@ void CampaignScreen::init_screen()
     g_game->editor.active = 0;
     g_sound_mgr.stop_all();   // 0x494310
     g_game->map_live = 1;
-    f2d4 = 0;
-    f2d5 = 0;
+    camera_axis_active = 0;
+    label_pending = 0;
 
     NodeA* bar = new NodeA(0);
     overlay = bar;
@@ -97,89 +97,89 @@ void CampaignScreen::init_screen()
         g_gui.objs.push_back((NodeA* const&)w);   // 0x49b120
     }
 
-    f34 = (MissionUi*)new text_box;
-    f34->move_a(V2(0.0f, 0.0f));
-    f34->set_xy(V2(1.0f, 0.05f));
+    button_bar = (MissionUi*)new text_box;
+    button_bar->move_a(V2(0.0f, 0.0f));
+    button_bar->set_xy(V2(1.0f, 0.05f));
     {
         rgl::mesh* bar_mesh;
         {
             tstring nm("map_bar");
             bar_mesh = ((rgl::mesh*)g_resmgr.get_object(&nm))->clone();
         }
-        f34->set_mesh(0, bar_mesh);
+        button_bar->set_mesh(0, bar_mesh);
     }
-    f48 = 0;
+    terrain_button = 0;
     if (g_cfg.enable_edit_mode) {
         tstring t("ui_terrain");
-        f48 = (MissionUi*)make_short_button(f34, g_strtab.lookup(t), 0.002f, 0.006f, 0.03f);
+        terrain_button = (MissionUi*)make_short_button(button_bar, g_strtab.lookup(t), 0.002f, 0.006f, 0.03f);
     }
     {
         tstring t("ui_camp");
-        f4c = (MissionUi*)new_medium_button(f34, g_strtab.lookup(t), 0.1f, 0.006f, 0.03f);
+        camp_button = (MissionUi*)new_medium_button(button_bar, g_strtab.lookup(t), 0.1f, 0.006f, 0.03f);
     }
     {
         tstring t("ui_reports");
-        f38 = (MissionUi*)new_medium_button(f34, g_strtab.lookup(t), 0.216f, 0.006f, 0.03f);
+        reports_button = (MissionUi*)new_medium_button(button_bar, g_strtab.lookup(t), 0.216f, 0.006f, 0.03f);
     }
     {
         tstring t("ui_quests");
-        f50 = (MissionUi*)new_medium_button(f34, g_strtab.lookup(t), 0.332f, 0.006f, 0.03f);
+        quests_button = (MissionUi*)new_medium_button(button_bar, g_strtab.lookup(t), 0.332f, 0.006f, 0.03f);
     }
     {
         tstring t("ui_inventory");
-        f40 = (MissionUi*)new_medium_button(f34, g_strtab.lookup(t), 0.448f, 0.006f, 0.03f);
+        inventory_button = (MissionUi*)new_medium_button(button_bar, g_strtab.lookup(t), 0.448f, 0.006f, 0.03f);
     }
     {
         tstring t("ui_character");
-        f44 = (MissionUi*)new_medium_button(f34, g_strtab.lookup(t), 0.564f, 0.006f, 0.03f);
+        character_button = (MissionUi*)new_medium_button(button_bar, g_strtab.lookup(t), 0.564f, 0.006f, 0.03f);
     }
     {
         tstring t("ui_party");
-        f3c = (MissionUi*)new_medium_button(f34, g_strtab.lookup(t), 0.68f, 0.006f, 0.03f);
+        party_button = (MissionUi*)new_medium_button(button_bar, g_strtab.lookup(t), 0.68f, 0.006f, 0.03f);
     }
     {
-        MissionUi* bar_copy = f34;
+        MissionUi* bar_copy = button_bar;
         ((kids_vec&)overlay->kids).push(bar_copy);
     }   // 0x4ec824: the map-bar overlay takes the button bar
 
     {
         {
             tstring empty("");
-            f5c = (MissionUi*)make_hint((ContainerBase*)f34, empty, 0.8f, -0.006f, 0.2f, 0.027f);
+            time_of_day_hint = (MissionUi*)make_hint((ContainerBase*)button_bar, empty, 0.8f, -0.006f, 0.2f, 0.027f);
         }
-        f5c->set148(0x11);
-        f5c->b122 = 1;                               // 0x4ec8dd: +0x122
+        time_of_day_hint->set148(0x11);
+        time_of_day_hint->b122 = 1;                               // 0x4ec8dd: +0x122
     }
     {
         {
             tstring empty("");
-            f60 = (MissionUi*)make_hint((ContainerBase*)f34, empty, 0.8f, 0.015f, 0.2f, 0.027f);
+            date_hint = (MissionUi*)make_hint((ContainerBase*)button_bar, empty, 0.8f, 0.015f, 0.2f, 0.027f);
         }
-        f60->set148(0x11);
-        f60->b122 = 1;                               // 0x4ec93c: +0x122
+        date_hint->set148(0x11);
+        date_hint->b122 = 1;                               // 0x4ec93c: +0x122
     }
 
-    f30 = new MapWidget;
-    f30->world = g_script.level;
-    f30->scene3d.fr = cam;
-    f30->move_a(V2(0.0f, 0.04f));
-    f30->set_xy(V2(1.0f, 0.71f));
-    ((kids_vec2&)overlay->kids).push((MissionUi*)f30);            // inlined in the original (0x4ec9b9): store or _Insert_n 0x4927d0
-    f54 = new MissionUi;
-    f54->move_a(V2(0.445f, 0.06f));        // 0x4eca31
-    f54->set_xy(V2(0.09f, 0.04f));         // 0x4eca4f
-    f54->set_color(0xffffffffu);
-    f54->set_size(V2(0.03f, 0.03f));
-    label_of(f54)->set_text(*g_strtab.lookup("ui_paused"));
-    overlay->kids.push_back(f54);
+    map_widget = new MapWidget;
+    map_widget->world = g_script.level;
+    map_widget->scene3d.fr = cam;
+    map_widget->move_a(V2(0.0f, 0.04f));
+    map_widget->set_xy(V2(1.0f, 0.71f));
+    ((kids_vec2&)overlay->kids).push((MissionUi*)map_widget);            // inlined in the original (0x4ec9b9): store or _Insert_n 0x4927d0
+    paused_banner = new MissionUi;
+    paused_banner->move_a(V2(0.445f, 0.06f));        // 0x4eca31
+    paused_banner->set_xy(V2(0.09f, 0.04f));         // 0x4eca4f
+    paused_banner->set_color(0xffffffffu);
+    paused_banner->set_size(V2(0.03f, 0.03f));
+    label_of(paused_banner)->set_text(*g_strtab.lookup("ui_paused"));
+    overlay->kids.push_back(paused_banner);
 
-    f58 = new MissionUi;
-    f58->move_a(V2(0.73f, 0.045f));
-    f58->set_xy(V2(0.27f, 0.03f));
-    f58->set_color(0xffffffffu);
-    f58->set_size(V2(0.018f, 0.018f));
-    label_of(f58)->set_text(*g_strtab.lookup("ui_click_left_button_to_cancel_wait"));
-    overlay->kids.push_back(f58);
+    wait_hint = new MissionUi;
+    wait_hint->move_a(V2(0.73f, 0.045f));
+    wait_hint->set_xy(V2(0.27f, 0.03f));
+    wait_hint->set_color(0xffffffffu);
+    wait_hint->set_size(V2(0.018f, 0.018f));
+    label_of(wait_hint)->set_text(*g_strtab.lookup("ui_click_left_button_to_cancel_wait"));
+    overlay->kids.push_back(wait_hint);
 
     {
         PartyMgr* mgr = &g_game->parties;
@@ -221,7 +221,7 @@ __declspec(noinline) void PartyMgr::next_party_id(int* id)
 void CampaignScreen::camera_mark_entities()
 {
     extern float g_one;   // 0x549cdc (float_consts.h; declared here, the shared header is not ours to edit)
-    g_game->f13acc = (f2b8 * 0.07f + g_one) * 0.8f;
+    g_game->label_scale = (f2b8 * 0.07f + g_one) * 0.8f;
     GameData* game = g_game;
     PartyMgr* mgr = &game->parties;
     for (unsigned cur = (unsigned)mgr->first_party_id(); cur < game->parties.serial; mgr->next_party_id((int*)&cur)) {

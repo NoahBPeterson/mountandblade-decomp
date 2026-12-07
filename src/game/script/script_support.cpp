@@ -197,7 +197,7 @@ void GameData::add_gold(int gold, int troop)
 {
     Troop* rec = troops + troop;
     rec->gold += gold;                             // Troop +0x3b4 (gold)
-    if (troop == 0 && f13a34 != 0 && gold != 0)
+    if (troop == 0 && game_started != 0 && gold != 0)
         value_message(this, gold, "ui_you_got_value", &g_sound_mgr.slot[10]);
 }
 
@@ -208,7 +208,7 @@ void GameData::remove_gold(int gold, int troop)
     rec->gold -= gold;
     if (rec->gold < 0)
         rec->gold = 0;
-    if (troop == 0 && f13a34 != 0 && gold != 0)
+    if (troop == 0 && game_started != 0 && gold != 0)
         value_message(this, gold, "ui_you_lost_value", &g_sound_mgr.slot[9]);
 }
 
@@ -219,7 +219,7 @@ void GameData::start_quest(int quest, int giver_troop)
 {
     WL_MARKER(12)
     quests[quest].giver_troop = giver_troop;       // +0x118
-    quests[quest].f11c = (float)(g_ticks[game_clock.clock] - game_clock.start) * 1e-5f;   // +0x11c (game time when started)
+    quests[quest].start_time = (float)(g_ticks[game_clock.clock] - game_clock.start) * 1e-5f;   // +0x11c (game time when started)
     QuestRec* rec = &quests[quest];
     if (quest_bit(rec->flags2, 1) || !rec->f64_flag) {
         tstring name(quests[quest].text);
@@ -249,7 +249,7 @@ void GameData::label_text(rgl::mesh* m, const tstring* text, char flag, int arg,
     float   xmax = 1.0f;
 
     if (flag) {
-        float x = f13acc * *h;
+        float x = label_scale * *h;
         pos = rgl::vector4(0.0f, 0.1f, 0.4f);              // 0x49bb06: 0x3ecccccd
         scale = LabelScale(x * 0.6f, x * 0.6f);
         xmin = x * -1.0f;
@@ -394,10 +394,10 @@ void Mission::check_slot(int id, unsigned bits)
         if (f & 2) { announce_reinforcements = 1; return; }
         int b;
         int a = f & 0x40;
-        if (((f & 0x40) == 0 && (f & 0x80) == 0) || (a != 0 && f6214 == 0) || ((b = f & 0x80) != 0 && f6214 == 1)) { announce_reinforcements = 1; return; }
-        if ((a != 0 && f6214 == 1) || (b != 0 && f6214 == 0)) { announce_enemies = 1; return; }
-        if ((a != 0 && f6218 == 1) || (b != 0 && f6218 == 0)) { announce_reinforcements = 1; return; }
-        if ((a != 0 && f6218 == 0) || (b != 0 && f6218 == 1)) announce_enemies = 1;
+        if (((f & 0x40) == 0 && (f & 0x80) == 0) || (a != 0 && player_side == 0) || ((b = f & 0x80) != 0 && player_side == 1)) { announce_reinforcements = 1; return; }
+        if ((a != 0 && player_side == 1) || (b != 0 && player_side == 0)) { announce_enemies = 1; return; }
+        if ((a != 0 && chosen_side == 1) || (b != 0 && chosen_side == 0)) { announce_reinforcements = 1; return; }
+        if ((a != 0 && chosen_side == 0) || (b != 0 && chosen_side == 1)) announce_enemies = 1;
     } else {
         g_gui.add(tstring("Invalid entry no for add_reinforcements"), -1);
     }

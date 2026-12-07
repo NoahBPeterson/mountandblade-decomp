@@ -21,7 +21,7 @@ struct QuestRec {                           // 0x138 bytes
     tstring text;                           // +0x40
     union {
         unsigned flags2;                    // +0x50 bit 1 tested by store_partner_quest (0x4ad370)
-        int f50;                            // +0x50 the qf_* flags as quests.txt reads them (read_file 0x524690)
+        int quest_flags;                            // +0x50 the qf_* flags as quests.txt reads them (read_file 0x524690)
         struct {
             unsigned f50_0 : 1;             // +0x50 (bit 1 is tested as a bit-field: shr + test)   0x489e70
             unsigned f50_active : 1;
@@ -31,7 +31,7 @@ struct QuestRec {                           // 0x138 bytes
     tstring key;                            // +0x54
     union {
         unsigned flags;                     // +0x64 bit 8 active, 9 finished, 10 succeeded, 11 failed, 12 concluded (0x4a062d)
-        int f64;                            // +0x64   0x51e170 (r_int)
+        int status_bits;                            // +0x64   0x51e170 (r_int)
         struct {
             unsigned f64_lo : 8;            // +0x64 (bit 8 tested)    0x489e70
             unsigned f64_flag : 1;
@@ -43,7 +43,7 @@ struct QuestRec {                           // 0x138 bytes
     int item;                               // +0x110 (store_quest_item 0x4ad51e)
     int number;                             // +0x114 (store_quest_number 0x4ad500)
     int giver_troop;                        // +0x118 (store_partner_quest 0x4ad37f)
-    float f11c;                             // +0x11c (r_float)   0x51e170
+    float start_time;                             // +0x11c (r_float)   0x51e170
     int f120, f124;                         // +0x120 neither QuestRec::read 0x51e170 nor write 0x4e95a0 nor any src/ function touches them (the loader's names)
     SlotArray slots;                        // +0x128 (quest_set_slot 0x4a0a68; read 0x51e170)
     QuestRec();                             // 0x524860 (game/campaign/map_builder_and_data_load.cpp)
@@ -63,19 +63,16 @@ struct FactionRec {                         // 0x300 bytes
     tstring name;                           // +0x00   0x51e320 (r_tstr)
     union {
         bool flag;                          // +0x10
-        char f10;                           // +0x10   (r_bool)
+        char name_overridden;                           // +0x10   (r_bool)
     };
     tstring key;                            // +0x14   0x4c6860
-    int f24;                                // +0x24   set = no tag drawn (game/campaign/map_panel.cpp 0x51abd0)
-    union {
-        unsigned color;                     // +0x28 (faction_set_color 0x4a5262)
-        unsigned f28;                       // +0x28   (r_uint)
-    };
+    int faction_flags;                                // +0x24   set = no tag drawn (game/campaign/map_panel.cpp 0x51abd0)
+    unsigned color;                         // +0x28 (faction_set_color 0x4a5262; read_file r_uint)
     float relations[128];                   // +0x2c -1..1 (set_relation 0x4a4ef7; factions.txt reads one float per faction)
     int nranks;                             // +0x22c the number of rank names (read_file 0x524a70)
-    int f230;                               // +0x230  (r_int)
+    int reserved_int;                               // +0x230  (r_int)
     std::vector<tstring> ranks;             // +0x234 the rank names
-    float f244;                             // +0x244
+    float reserved_float;                             // +0x244
     float max_rating;                       // +0x248 the maximum player rating / 100
     SlotArray slots;                        // +0x24c (faction_set_slot 0x4a088d)
     SoaBlock notes;                     // +0x25c the notes block (add_*_note_from_dialog, read_soa 0x51e1f0)
@@ -96,18 +93,9 @@ struct PartyTemplate {                      // 0xb0 bytes
         unsigned __int64 flags;             // +0x20 the pf_* flags (read 0x4bdff0)
     };
     int f28, f2c, f30;                      // +0x28 the menu, faction, personality (a new party's +0x90, +0x70, +0x74)
-    union {
-        int f34;                            // +0x34  0x51e410 (r_int)
-        int num_created;                    // +0x34 (store_num_parties_created 0x4ad83a)
-    };
-    union {
-        int f38;                            // +0x38
-        int num_destroyed;
-    };
-    union {
-        int f3c;                            // +0x3c
-        int num_destroyed_by_player;
-    };
+    int num_created;                        // +0x34 (store_num_parties_created 0x4ad83a; 0x51e410 r_int)
+    int num_destroyed;                      // +0x38
+    int num_destroyed_by_player;            // +0x3c
     struct Stack { int troop, min, max, flags; };   // a stack of the template: troop (-1 = none), count range, pmf_* flags
     Stack stacks[6];                        // +0x40 (0x4bdff0)
     SlotArray slots;                        // +0xa0 (party_template_set_slot 0x4a097b)

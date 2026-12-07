@@ -19,9 +19,9 @@ struct Rec1208 : head_rec {                              // vtable 0x595bfc, siz
     NodeA* talk;                                       // +0x2c
     MapWidget* window;                                   // +0x30
     rgl::frustum fr;                                     // +0x34 (0x120 bytes, built by the creation function; canonical src/engine/scene/frustum.h)
-    rgl::vector4 f154;                                   // +0x154 (w never written)
+    rgl::vector4 camera_target;                                   // +0x154 (w never written)
     int f164, f168;                                      // +0x164
-    float f16c;                                          // +0x16c
+    float camera_zoom;                                          // +0x16c
     char pad170[4];                                      // +0x170 evidence: the loads of +0x170 in the screen's functions (refresh 0x4f73c0, handler 0x525160) are on the choice list's scroll record (this->question's +0x484 sub-object), not on this record; none reaches this one
     MissionUi* label_speaker;                               // +0x174
     MissionUi* label_text;                                  // +0x178

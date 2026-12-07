@@ -7,18 +7,18 @@
 #include "engine/math/rgl_math.h"
 
 struct UiABase : MissionUi {                // the first half of the toggle button's constructor 0x48b1c0
-    int f178;                               // +0x178 the state the render picks (0x48b320)
-    float f17c;                             // +0x17c
-    UiABase() { f178 = 0; b121 = 0; }
+    int idle;                               // +0x178 the state the render picks (0x48b320)
+    float unused_float;                             // +0x17c
+    UiABase() { idle = 0; b121 = 0; }
 };
 struct UiA : UiABase {                      // vtable 0x591d58: the toggle button
-    char f180;                              // +0x180 pressed   0x48b200
-    char f181;                              // +0x181 (UiE: has a selection)
+    char pressed;                              // +0x180 pressed   0x48b200
+    char has_selection;                              // +0x181 (UiE: has a selection)
     char pad182[2];
-    unsigned f184;                          // +0x184 flags     0x48b200
+    unsigned toggle_flags;                          // +0x184 flags     0x48b200
     // the constructor 0x48b1c0: the base half, the vptr, then the field stores. The original inlines it into most callers.
     UiA();                                  // 0x48b1c0, defined out of line in widget_base.cpp and inline below for the TUs that see the body
-    void set_flag() { f184 = 1; }           // 0x499b50
+    void set_flag() { toggle_flags = 1; }           // 0x499b50
     void* construct();                      // the constructor on raw memory, for the callers that do not inline it (widget_base.cpp)
     // the slots of vtable 0x591d58 that differ from the base's
     virtual bool is_active();               // +0x04 returns 1 (0x48b170)
@@ -41,10 +41,10 @@ struct XyzButton : UiA {                    // vtable 0x591ee8, size 0x188
 };
 
 struct UiB : MissionUi {                    // vtable 0x591fb0
-    int f178;                               // +0x178 slider index
-    float f17c;                             // +0x17c tolerance
-    int f180;                               // +0x180 dragging
-    float f184;                             // +0x184 grab offset
+    int axis;                               // +0x178 slider index
+    float handle_size;                             // +0x17c tolerance
+    int dragging;                               // +0x180 dragging
+    float grab_offset;                             // +0x184 grab offset
     UiB();                                  // 0x48b4b0, defined out of line in toggle_and_text_fit.cpp and inline below for the TUs that see the body
     float value();                          // 0x48b550
     void set_value(float v);                // 0x48b6e0
@@ -56,11 +56,11 @@ struct UiB : MissionUi {                    // vtable 0x591fb0
 };
 
 struct UiC : UiB {                          // vtable 0x592078: the slider with a frame (its table inherits UiB's key 0x48b5a0)
-    int f188;                               // +0x188
+    int unused_int;                               // +0x188
     rgl::mesh* src;                         // +0x18c the mesh the frame is cloned from (0x497d10)
-    char f190;                              // +0x190
+    char frame_flag;                              // +0x190
     char pad191[3];
-    float f194;                             // +0x194 the frame the current mesh was built for
+    float built_value;                             // +0x194 the frame the current mesh was built for
     rgl::vector4 v198;                      // +0x198 the colour the frame scales (1, 1, 1 and an uninitialised stack value: 0x48b760)
     unsigned mask;                          // +0x1a8 the alpha bits the frame mesh keeps
     virtual void update_children();         // +0xc4, vtable slot 49 0x497d10 (game/ui/widgets/hud_bar_widgets.cpp: rebuilds the frame mesh)
@@ -72,10 +72,10 @@ struct UiC : UiB {                          // vtable 0x592078: the slider with 
 };
 
 struct UiD : MissionUi {                    // vtable 0x592140
-    int f178;                               // +0x178 index
-    float f17c;                             // +0x17c tolerance
-    int f180;                               // +0x180 dragging
-    float f184;                             // +0x184 grab offset
+    int axis;                               // +0x178 index
+    float handle_size;                             // +0x17c tolerance
+    int dragging;                               // +0x180 dragging
+    float grab_offset;                             // +0x184 grab offset
     virtual void update_children(float a);  // +0xc4, vtable slot 49 0x498390 (game/ui/widgets/hud_bar_widgets.cpp: scales the lane mesh)
     UiD();                                  // 0x48b890
     float value();                          // 0x48b930 (next object)
@@ -89,13 +89,13 @@ struct UiD : MissionUi {                    // vtable 0x592140
 // The body of the constructor. The original inlines it at most call sites; the TUs whose call site calls 0x48b1c0 instead
 // (widget_base.cpp, which defines it, and game/ui/screens/inventory/inventory_window.cpp) define UIA_CTOR_OUT_OF_LINE before including this header.
 #ifndef UIA_CTOR_OUT_OF_LINE
-inline UiA::UiA() { f180 = 0; f184 = 0; }
+inline UiA::UiA() { pressed = 0; toggle_flags = 0; }
 #endif
 // Same for the slider: UiC's constructor 0x48b760 and create_slider_overlay 0x495970 expand it. toggle_and_text_fit.cpp defines it (0x48b4b0);
 // make_slider 0x4dfd50 (winmain_and_menu_screens.cpp) is the one call to it. __forceinline: with plain inline, O2 declines the expansion
 // in editor_widgets.cpp's make_slider 0x4f5fb0 (which the original inlines); the other users are unchanged either way.
 #ifndef UIB_CTOR_OUT_OF_LINE
-__forceinline UiB::UiB() { f178 = 0; f17c = 0.008f; v168 = 1.0f; f180 = 0; f184 = 0; }
+__forceinline UiB::UiB() { axis = 0; handle_size = 0.008f; v168 = 1.0f; dragging = 0; grab_offset = 0; }
 #endif
 
 #endif // GAME_UI_WIDGETS_H

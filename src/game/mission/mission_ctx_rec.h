@@ -10,13 +10,13 @@ struct MissionCtx {
     struct {
     int party[2];                                       // +0x00 the two sides' party ids (0x513f80, 0x5143f0, 0x514cd0)
     unsigned battle_event;                              // +0x08 packed handle of the battle's map event (Event pool: update_parties 0x513b40 detaches it, init_battle 0x516250 sets it)
-    int f0c;                                            // +0x0c
+    int spare_word;                                            // +0x0c
     int mission_flags;                                       // +0x10 mission flags (0x10: no side chosen yet, select_side 0x492750 / frame 0x516370)
     int mode;                                           // +0x14
-    int f18;                                            // +0x18
+    int forced_battle;                                            // +0x18
     int advantage;                                      // +0x1c the battle rating / advantage (-32..6; script ops get/set_battle_advantage, refresh_rating 0x492470)
-    char f20;                                           // +0x20
-    char f21;                                           // +0x21
+    char battle_pending;                                           // +0x20
+    char battle_key_sent;                                           // +0x21
     char pad22[2];
     int player_side;                                    // +0x24 the side the player fights on (0 / 1; 2 = not chosen: frame 0x516370 picks it; select_side 0x492750)
     int tier;                                           // +0x28 (refresh_rating 0x492470: the active side's strength class 0..3)
@@ -24,7 +24,7 @@ struct MissionCtx {
     int menu_value;                                     // +0x30 the value of the menu entry chosen (setup_entry 0x531600)
     char f34, f35;                                      // +0x34 (0x516700)
     char pad36[2];
-    int f38;                                            // +0x38
+    int reset_word;                                            // +0x38
     unsigned key_mask;                                  // +0x3c accumulated key mask (pop_key 0x513b10)
     char dirty;                                         // +0x40 dirty flag (update_parties 0x513b40)
     char pad41[3];

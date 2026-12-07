@@ -282,9 +282,9 @@ void Rec48::frame_update(float)
 {
     char buf_a[512];
     char buf_b[512];
-    if (f40 == 0) {
+    if (export_confirm == 0) {
         export_path(buf_a);
-        f40 = -1;
+        export_confirm = -1;
         outfile file(buf_a);
         file.fp = fopen(buf_a, MODE_W);
         if (file.fp) {
@@ -311,9 +311,9 @@ void Rec48::frame_update(float)
         g_windows.open(0);
         return;
     }
-    if (f44 == 0) {
+    if (import_confirm == 0) {
         export_path(buf_b);
-        f44 = -1;
+        import_confirm = -1;
         ini_file table;
         FILE* f = fopen(buf_b, MODE_R);
         if (f) {
@@ -348,7 +348,7 @@ void Rec48::frame_update(float)
         if (g_trial_mode) {
             export_path(buf_b);
             if (mb_file_exists(buf_b)) {
-                f44 = -1;
+                import_confirm = -1;
                 {
                     tstring msg("ui_are_you_sure_you_want_to_import_the_character");   // 0x596c9c
                     sprintf(buf_a, g_strtable.lookup(msg)->c_str());
@@ -357,7 +357,7 @@ void Rec48::frame_update(float)
                     tstring no("ui_no");                            // 0x596c94
                     tstring yes("ui_yes");                          // 0x596c8c
                     tstring text(buf_a);
-                    g_windows.box()->setup2(&text, g_strtable.lookup(yes), g_strtable.lookup(no), &f44);
+                    g_windows.box()->setup2(&text, g_strtable.lookup(yes), g_strtable.lookup(no), &import_confirm);
                 }
                 g_windows.set_state(0);
             } else {
@@ -381,7 +381,7 @@ void Rec48::frame_update(float)
     if (export_btn->clear_mask(0x10000)) {
         export_path(buf_b);
         if (mb_file_exists(buf_b)) {
-            f40 = -1;
+            export_confirm = -1;
             {
                 tstring msg("ui_export_file_for_character_playername_already_exists_overwrite_it"); // 0x596bc0
                 Troop* t = &g_game->troops[g_game->player];
@@ -391,11 +391,11 @@ void Rec48::frame_update(float)
                 tstring no("ui_no");
                 tstring yes("ui_yes");
                 tstring text(buf_a);
-                g_windows.box()->setup2(&text, g_strtable.lookup(yes), g_strtable.lookup(no), &f40);
+                g_windows.box()->setup2(&text, g_strtable.lookup(yes), g_strtable.lookup(no), &export_confirm);
             }
             g_windows.set_state(0);
         } else {
-            f40 = 0;
+            export_confirm = 0;
         }
         return;
     }
@@ -438,7 +438,7 @@ void GameIo::export_character(outfile* stream)
     stream->w_cstr(line);
     sprintf(line, "%s = %ld\n", "intelligence", (long)troop->attributes[2]);
     stream->w_cstr(line);
-    sprintf(line, "%s = %ld\n", "charisma", (long)troop->f64);
+    sprintf(line, "%s = %ld\n", "charisma", (long)troop->charisma);
     stream->w_cstr(line);
     stream->w_cstr("\n");
 
@@ -557,7 +557,7 @@ void GameIo::import_apply(ini_file* imp)
             continue;
         }
         if (key.equals("charisma")) {
-            troop->f64 = atoi(value.c_str());
+            troop->charisma = atoi(value.c_str());
             continue;
         }
         if (key.equals("face_key_1")) {

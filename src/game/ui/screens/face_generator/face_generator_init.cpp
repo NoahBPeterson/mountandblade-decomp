@@ -55,12 +55,12 @@ struct face_frustum : rgl::frustum {
 // @ 0x4f49d0
 void FaceGen::init_screen()
 {
-    f354 = 0;
-    f350 = 0;
-    f358 = 0;
-    f35c = 0;
-    f360 = 0.5f;
-    f364 = 0.5f;
+    hair_choice = 0;
+    beard_choice = 0;
+    face_variant = 0;
+    face_texture_choice = 0;
+    age = 0.5f;
+    hair_color = 0.5f;
     skin = 0;
     int id = w14;
     if (id >= 0)
@@ -210,14 +210,14 @@ void FaceGen::init_screen()
         int sk = rec->flags32 & 0xf;
         g_anim.cur = clamp_index(&sk, &(const int&)0, &g_anim.char_count);   // 0x432510
         g_anim.unpack(&rec->face_keys);   // 0x473800
-        f354 = g_anim.item;
-        f350 = g_anim.set;
-        f35c = g_anim.material;
-        f358 = g_anim.variant;
-        f360 = g_anim.scale;
-        f364 = g_anim.time;
-        f354++;
-        f350++;
+        hair_choice = g_anim.item;
+        beard_choice = g_anim.set;
+        face_texture_choice = g_anim.material;
+        face_variant = g_anim.variant;
+        age = g_anim.scale;
+        hair_color = g_anim.time;
+        hair_choice++;
+        beard_choice++;
         for (i = 0; i < keys; i++)
             deform_rows[i]->set168(g_anim.weights[i]);
         sl_age->set168(g_anim.scale);

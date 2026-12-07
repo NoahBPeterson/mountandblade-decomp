@@ -28,7 +28,7 @@ struct AnimDef {                                    // 0x30 bytes: one animation
     SubAnim* subs;                                  // +0x10 the sequences (array new)
     int nsubs;                                      // +0x14
     unsigned flags;                                 // +0x18 (top byte: the priority when set)
-    tstring f1c;                                    // +0x1c
+    tstring unused_text;                                    // +0x1c
     int priority;                                   // +0x2c (100 unless the flags' top byte is set; AnimSlot::f28)
     AnimDef() { subs = 0; }                         // (entry_vec_resize's array new stores the null array pointer)
     ~AnimDef() { delete[] subs; }

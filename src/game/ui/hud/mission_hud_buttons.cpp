@@ -154,11 +154,11 @@ void ItemRec::frame_update(float arg)
     if (row_tutorial->clear_mask(0x10000)) {
         slot_as<head_rec>(3)->w18 = 4;
         slot_as<head_rec>(3)->w04 = 3;
-        slot_as<C4c2fb0>(3)->f8c = 0;
+        slot_as<C4c2fb0>(3)->save_slot = 0;
         g_windows.set_state(3);
     } else if (row_new_game->clear_mask(0x10000)) {
         slot_as<head_rec>(3)->w04 = 0;
-        slot_as<C4c2fb0>(3)->f8c = first_free;
+        slot_as<C4c2fb0>(3)->save_slot = first_free;
         g_windows.set_state(3);
     } else if (row_restore->clear_mask(0x10000)) {
         slot_as<head_rec>(21)->w18 = 4;
@@ -166,7 +166,7 @@ void ItemRec::frame_update(float arg)
     } else if (row_custom != 0 && row_custom->clear_mask(0x10000)) {
         slot_as<head_rec>(3)->w18 = 4;
         slot_as<head_rec>(3)->w04 = 2;
-        slot_as<C4c2fb0>(3)->f8c = 0;
+        slot_as<C4c2fb0>(3)->save_slot = 0;
         g_windows.set_state(3);
     } else if (row_options->clear_mask(0x10000)) {
         slot_as<head_rec>(18)->w18 = 4;

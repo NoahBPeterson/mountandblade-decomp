@@ -50,10 +50,10 @@ struct PartyScreen : head_rec {
     float bar_amount[2];                    // +0x4b8 per-type bar total (0x504ba0, 0x502cc0)
     float bar_start[2];                     // +0x4c0
     int slots[2][2][64];                    // +0x4c8 [type][row][slot] -> stack index (0x503ed0)
-    int f8c8;                               // +0x8c8 (0x502cc0)
-    int f8cc;                               // +0x8cc (0x502cc0, 0x5063e0)
-    int f8d0;                               // +0x8d0
-    int f8d4;                               // +0x8d4
+    int layout_mode;                               // +0x8c8 (0x502cc0)
+    int price_offset;                               // +0x8cc (0x502cc0, 0x5063e0)
+    int unused_zeroed_a;                               // +0x8d0
+    int unused_zeroed_b;                               // +0x8d4
     char show_healthy[2];                   // +0x8d8 (0x503ed0)
     char show_wounded[2];                   // +0x8da
     int sel_type;                           // +0x8dc selected half (0x502cc0, 0x5063e0)

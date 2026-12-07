@@ -222,7 +222,7 @@ void DialogRec::read(stream_base* s)
 {
     char buf[0x200];
     s->r_tstr(&id);
-    s->r_int(&flags).r_int(&f24);
+    s->r_int(&flags).r_int(&input_state);
     cond.read(s);
     _snprintf(buf, 0x200, "dialog condition: %s", id.c_str());
     {
@@ -231,7 +231,7 @@ void DialogRec::read(stream_base* s)
     }
     s->r_tstr(&text);
     text.underscores_to_spaces();
-    s->r_int(&f60);
+    s->r_int(&output_state);
     conseq.read(s);
     _snprintf(buf, 0x200, "dialog consequence: %s", id.c_str());
     {
@@ -260,7 +260,7 @@ bool DialogMgr::available(int idx, char flag)
 {
     unsigned char bad = 0;
     DialogRec* r = &recs[idx];
-    if (r->f24 == f8) {
+    if (r->input_state == f8) {
         if (flag) {
             bad = ~(unsigned char)(r->flags >> 16) & 1;
             if (bad)
@@ -270,9 +270,9 @@ bool DialogMgr::available(int idx, char flag)
         if (who == 0xfff)
             goto done;
         if (r->flags & 0x20000) {
-            if (f10 < 0)
+            if (partner_party < 0)
                 goto fail;
-            if (who == g_game->parties.get(f10)->owner)
+            if (who == g_game->parties.get(partner_party)->owner)
                 goto done;
         } else if (who == fc) {
             goto done;
@@ -327,7 +327,7 @@ int PartyMgr::first_party_id()
 void DialogMgr::select(DlgLine* l)
 {
     g_game->mode = 0;
-    f8 = recs[l->dialog].f60;
+    f8 = recs[l->dialog].output_state;
     cur = l->dialog;
     cur_idx = l->idx;
     g_game->repeat_object = l->idx;
@@ -407,9 +407,9 @@ void DialogMgr::start(int a, int b, int c, int d, char f)
 {
     WL_MARKER(12)
     fc = a;
-    f10 = c;
+    partner_party = c;
     in_meta_mission = f;
-    g_game->fb0 = 0;
+    g_game->pending_encounter_flags = 0;
     g_game->mode = 0;
     g_game->talk_info_shown = 0;
     f8 = d;

@@ -107,7 +107,7 @@ __declspec(noinline) stream_base* read_map(stream_base* s, NavData* map)
     map->cells.resize(n2, NavCellZero());
     for (i = 0; i < n2; i++) {
         s->r_int(&map->cells[i].mask());
-        s->r_int(&map->cells[i].f68);
+        s->r_int(&map->cells[i].face_flags);
         s->r_int(&map->cells[i].npts);
         for (int j = 0; j < map->cells[i].npts; j++)
             s->r_int(&map->cells[i].verts()[j]);
@@ -241,9 +241,9 @@ void Game::build_scene()
     }
     release_orders();
     more_start();
-    if (f13a34 == 0) {
+    if (game_started == 0) {
         self->emit_event(0, 0, 0);
-        f13a34 = 1;
+        game_started = 1;
     }
 }
 
@@ -291,7 +291,7 @@ inline __declspec(noinline) int mesh::add_vertex(int index, const vec2* uv, cons
     (&*vertices.begin())[n].index = index;
     (&*vertices.begin())[n].uv = *uv;
     (&*vertices.begin())[n].color = *color;
-    (&*vertices.begin())[n].f5c = *f5c;
+    (&*vertices.begin())[n].extra_word = *f5c;
     vertex60* vv = &vertices[n];
     vv->normal = *pos;
     vv->pos = *pos;
@@ -1179,9 +1179,9 @@ void Game::load_game_data(int extra_triggers)
 
     // one extra simple trigger per script emitter whose delay is non-negative
     for (int idx = 0; idx < g_scripts.count; idx++) {
-        if (g_scripts[idx].f14 >= 0.0f) {
+        if (g_scripts[idx].interval >= 0.0f) {
             trigger_entry& rec = simple.data[first];
-            rec.interval = g_scripts[idx].f14;
+            rec.interval = g_scripts[idx].interval;
             rec.block.init(1, idx);
             first++;
         }
@@ -1299,7 +1299,7 @@ __declspec(noinline) void QuestRec::read_file(stream_base& s)
 {
     s.r_tstr(RSTR(&key));
     s.r_tstr(RSTR(&name));
-    s.r_int(&f50);
+    s.r_int(&quest_flags);
     s.r_tstr(RSTR(&desc));
     name.underscores_to_spaces();
     desc.underscores_to_spaces();
@@ -1321,7 +1321,7 @@ Troop::Troop()
     flags = 0;
     site = -1;
     level48 = 0;
-    f44 = 0;
+    reserved_c = 0;
     gold = 0;
     exp = 0;
     skill_points = 0;
@@ -1337,9 +1337,9 @@ Troop::Troop()
 // @ 0x524860
 QuestRec::QuestRec() : notes(-1)    // SoaBlock(int): texts[] through the vector constructor iterator, then tableau = -1
 {
-    f50 = 0;
+    quest_flags = 0;
     flags = 0;
-    f11c = 0;
+    start_time = 0;
     giver_troop = -1;
 }
 
@@ -1360,9 +1360,9 @@ SceneFile::~SceneFile() {}
 FactionRec::FactionRec()
 {
     notes.tableau = -1;
-    f230 = 0;
-    f10 = 0;
-    f244 = -1.0f;
+    reserved_int = 0;
+    name_overridden = 0;
+    reserved_float = -1.0f;
     max_rating = 1.0f;
 }
 
@@ -1372,10 +1372,10 @@ void FactionRec::read_file(stream_base& s, int count)
     s.r_tstr(RSTR(&key));
     s.r_tstr(RSTR(&name));
     name.underscores_to_spaces();
-    s.r_int(&f24);
+    s.r_int(&faction_flags);
     s.r_uint(&color);
     color |= 0xff000000;
-    max_rating = (float)(100 - ((f24 >> 8) & 0xff)) * 0.01f;
+    max_rating = (float)(100 - ((faction_flags >> 8) & 0xff)) * 0.01f;
 
     if (count > 0) {
         float* p = relations;
@@ -1459,16 +1459,16 @@ void SceneFile::read_file(stream_base& s)
     r_float2(s, &rect[2]);
     s.r_float(&base_z);
     s.r_tstr(RSTR(&terrain_code));
-    s.r_int(&fbc);
-    if (fbc > 0x10)
+    s.r_int(&passage_count);
+    if (passage_count > 0x10)
         mb_error("Number of passages for site %s exceeds %d.", cstr(name10), 0x10);
-    for (int i = 0; i < fbc; ++i)
+    for (int i = 0; i < passage_count; ++i)
         s.r_int(&f7c[i]);
-    s.r_int(&f100);
-    for (int i = 0; i < f100; ++i)
+    s.r_int(&chest_count);
+    for (int i = 0; i < chest_count; ++i)
         if (i < 0x10)
             s.r_int(&fc0[i]);
-    s.r_tstr(RSTR(&f484));
+    s.r_tstr(RSTR(&outer_terrain));
     PolyMesh tmp;
     tmp.save(s444);
 }
@@ -1511,6 +1511,6 @@ void PolyMesh::save(stream_base& s)
             s.w_int(&e.vid[k]);
         for (int k = 0; k < e.n; ++k)
             s.w_int(&e.eid[k]);
-        s.w_int(&e.f5c);
+        s.w_int(&e.saved_attr);
     }
 }

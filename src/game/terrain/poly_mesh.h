@@ -70,11 +70,11 @@ struct MPoly {
     };
     int n;                      // +0x48 corner count
     int nbr[4];                 // +0x4c neighbour polygon per edge, -1: none (0x470a00)
-    int f5c;                    // +0x5c (0x4784d0)
+    int saved_attr;                    // +0x5c (0x4784d0)
     char flag;                  // +0x60 the editor's selection flag (0x4784d0 clears it; poly_mesh_edit_ops.cpp counts the selected polygons by it)
     MPoly()
     {
-        stamp = 0; f5c = 0; flag = 0; n = 0;
+        stamp = 0; saved_attr = 0; flag = 0; n = 0;
         for (int i = 0; i < 8; i++)
             lim[i] = -100000;
     }

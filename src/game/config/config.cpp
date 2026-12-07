@@ -858,7 +858,7 @@ CapDef::CapDef()
     r = 0.05f;
     f25 = 0;
     f24 = 0;
-    f28 = 0;
+    spare_word = 0;
 }
 
 // @ 0x4bc1f0
@@ -1666,7 +1666,7 @@ void SpawnRec::load_extras(stream_base& a)
         id = 0x40;
     RI(a, &flags);
     a.r_int(&flags2);
-    RI(a, &f20);
+    RI(a, &ai_flags);
     RI(a, &f14);
     int* n = &num_override_items;
     RI(a, n);
@@ -1683,8 +1683,8 @@ void EnvRow::load(stream_base& a)
 {
     float unused[4];
     a.r_tstr(&name);
-    a.r_int(&f10);
-    a.r_float(&f14);
+    a.r_int(&sky_flags);
+    a.r_float(&sun_heading);
     a.r_float(&sun_angle);
     a.r_float(&size);
     float* v = v20;                                     // one pointer walks each vector (cl keeps it in ebx)
@@ -1692,7 +1692,7 @@ void EnvRow::load(stream_base& a)
     a.r_float(&unused[0]).r_float(&unused[1]).r_float(&unused[2]);
     v = base;
     a.r_float(v).r_float(v + 1).r_float(v + 2);
-    a.r_float(&f40).r_uint(&f44);
+    a.r_float(&fog_distance).r_uint(&fog_color);
 }
 
 // @ 0x4bdec0
@@ -1851,11 +1851,11 @@ int rec34::read(stream_base* s)
 {
     char buf[0x200];
     RS(*s, &name);
-    s->r_float(&f14);
+    s->r_float(&interval);
     body.read(s);
     _snprintf(buf, 0x200, "script: %s", name.c_str());
     body.text = buf;
-    return f14 >= 0.0f;
+    return interval >= 0.0f;
 }
 
 // @ 0x4be520
@@ -1895,7 +1895,7 @@ void rec34_table::load_used()
 void GroundType::read(stream_base* s)
 {
     RS(*s, &name);
-    RI(*s, &f1c);
+    RI(*s, &flags);
     tstring tmp;
     RS(*s, &tmp);
     mat = g_resmgr.get_material(tmp);

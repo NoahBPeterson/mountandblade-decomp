@@ -100,9 +100,9 @@ inline __declspec(noinline) vector4 rgl::matrix::transform_point_to_local(const 
 // Sizes: every record's stride appears in the original as an `imul ..., <stride>` immediate.
 MB_LAYOUT32_ASSERT(assert_Faction_300, (sizeof(FactionRec)    == 0x300));
 // Field offsets: taken straight from the original's displacements (see the header comment).
-MB_LAYOUT32_ASSERT(assert_Faction_f10, (offsetof(FactionRec, f10)    == 0x10));
+MB_LAYOUT32_ASSERT(assert_Faction_f10, (offsetof(FactionRec, name_overridden)    == 0x10));
 MB_LAYOUT32_ASSERT(assert_Faction_key, (offsetof(FactionRec, key)    == 0x14));
-MB_LAYOUT32_ASSERT(assert_Faction_f24, (offsetof(FactionRec, f24)    == 0x24));
+MB_LAYOUT32_ASSERT(assert_Faction_f24, (offsetof(FactionRec, faction_flags)    == 0x24));
 MB_LAYOUT32_ASSERT(assert_Faction_color, (offsetof(FactionRec, color)  == 0x28));
 MB_LAYOUT32_ASSERT(assert_Faction_rel, (offsetof(FactionRec, relations)    == 0x2c));
 MB_LAYOUT32_ASSERT(assert_Event_a, (offsetof(Event, party_a)  == 0x54));
@@ -116,7 +116,7 @@ void CampaignScreen::update_target()
     int count;
     vector4 nearp, np, fp;
     vector4 dir;
-    if (f2d5) {
+    if (label_pending) {
         // The mouse is copied before the call and the box is moved in place: w and h end up in mx, dy reads mn.y.
         float dx = g_gui.mouse[0];
         float dy = g_gui.mouse[1];
@@ -142,32 +142,32 @@ void CampaignScreen::update_target()
                 for (int i = 0; i < n; i++)
                     if ((float)(i + 1) * 0.015f > dy) {
                     g_game->cur_label = n - i - 1;
-                    if (f30->clear_mask(8)) {
+                    if (map_widget->clear_mask(8)) {
                         set_label(-1);
-                        f2d5 = 0;
+                        label_pending = 0;
                         int sel = g_game->label_target[g_game->cur_label];
                         if (sel == -7) {
                             // "my own party" marker: retarget the player's party
-                            if (f2d8 != g_game->main_party) {
+                            if (picked_party != g_game->main_party) {
                                 g_game->map_live = 1;
                                 g_game->sel_party = g_game->main_party;
                                 g_game->parties.get(g_game->main_party)->action = 4;
-                                g_game->parties.get(g_game->main_party)->target = f2d8;
+                                g_game->parties.get(g_game->main_party)->target = picked_party;
                                 g_game->parties.get(g_game->main_party)->reissue_order();
                             }
                         } else {
-                            g_game->emit_event(0x16, f2d8, sel);
+                            g_game->emit_event(0x16, picked_party, sel);
                         }
                     }
                     break;
                     }
             }
         } else if (dx < -0.2f || dx > mx.x + 0.2f ||
-                   dy < -0.2f || dy > mx.y + 0.2f || f30->clear_mask(8)) {
+                   dy < -0.2f || dy > mx.y + 0.2f || map_widget->clear_mask(8)) {
             set_label(-1);
-            f2d5 = 0;
+            label_pending = 0;
         }
-        if (f2d5) set_label(f2d8);
+        if (label_pending) set_label(picked_party);
     }
 
     // ---- 0x519496: screen ray ----------------------------------------------------------------------
@@ -177,7 +177,7 @@ void CampaignScreen::update_target()
     {
         {
             vector4 farp;
-            f30->screen_to_world(&nearp, &farp);   // 0x4bd2f0
+            map_widget->screen_to_world(&nearp, &farp);   // 0x4bd2f0
             dir.x = farp.x - nearp.x;
             dir.y = farp.y - nearp.y;
             dir.z = farp.z - nearp.z;
@@ -198,13 +198,13 @@ void CampaignScreen::update_target()
                 vector4 m = dir * t;
                 fp.x -= m.x; fp.y -= m.y; fp.z -= m.z;
             }
-            if (np.z > g_script.level->ground->f54.z) {
-                float t = fabsf((np.z - g_script.level->ground->f54.z) / dir.z);
+            if (np.z > g_script.level->ground->bounds_max.z) {
+                float t = fabsf((np.z - g_script.level->ground->bounds_max.z) / dir.z);
                 vector4 m = dir * t;
                 np.x += m.x; np.y += m.y; np.z += m.z;
             }
-            if (fp.z > g_script.level->ground->f54.z) {
-                float t = fabsf((fp.z - g_script.level->ground->f54.z) / dir.z);
+            if (fp.z > g_script.level->ground->bounds_max.z) {
+                float t = fabsf((fp.z - g_script.level->ground->bounds_max.z) / dir.z);
                 vector4 m = dir * t;
                 fp.x -= m.x; fp.y -= m.y; fp.z -= m.z;
             }
@@ -287,14 +287,14 @@ void CampaignScreen::update_target()
 
     // ---- 0x519997: commit the pick -----------------------------------------------------------------
     if (bestobj) {
-        if (g_keyboard.down[0xe1] == 0 && g_keyboard.prev[0xe1] != 0 && f2d4 == 0) {
+        if (g_keyboard.down[0xe1] == 0 && g_keyboard.prev[0xe1] != 0 && camera_axis_active == 0) {
             g_game->n_labels  = 0;
             g_game->cur_label = -1;
-            f2d8 = bestobj->game_id;
-            g_game->emit_event(0x15, f2d8, 0);
+            picked_party = bestobj->game_id;
+            g_game->emit_event(0x15, picked_party, 0);
             if (g_game->n_labels > 0) {
-                f2d5 = 1;
-                set_label(f2d8);
+                label_pending = 1;
+                set_label(picked_party);
             }
         }
         int kind = bestobj->map_kind;
@@ -327,8 +327,8 @@ void CampaignScreen::update_target()
         else                update(0, rec_mask);
     }
 
-    // ---- 0x519c01: post-selection (0x519c0d / 0x519c21: a pending label (f2d5) or no key goes straight to 0x519fe8) -----
-    if (!f2d5 && f30->clear_mask(8)) {
+    // ---- 0x519c01: post-selection (0x519c0d / 0x519c21: a pending label (label_pending) or no key goes straight to 0x519fe8) -----
+    if (!label_pending && map_widget->clear_mask(8)) {
         g_game->map_live = 1;
         g_game->sel_party = g_game->main_party;
 
@@ -468,13 +468,13 @@ void CampaignScreen::set_label(int id)
     char show = 1;
     GameData* g = g_game;
     if (id == g_sel_party) {
-        if (g->cur_label == g_sel_label && f2d0 < 1.0f)
+        if (g->cur_label == g_sel_label && label_age < 1.0f)
             return;
         show = 0;
     }
     g_sel_party = id;
     g_sel_label = g->cur_label;
-    f2d0 = 0.0f;
+    label_age = 0.0f;
     if (g_gui.label_obj)
         delete g_gui.label_obj;
     g_gui.label_obj = 0;
@@ -509,7 +509,7 @@ void CampaignScreen::set_label(int id)
 
     if (show) {
         vector2 pt;
-        f30->project(&pt, &pos);
+        map_widget->project(&pt, &pos);
         g_gui.set_pos(&pt.x);
     }
 }
@@ -675,9 +675,9 @@ void CampaignScreen::update(int type, int id)
     }
 
     // ---- the same selection is still on screen and the cooldown has not elapsed -------------------
-    if (type == g_sel_type && id == g_sel_id && f2cc < 1.0f) return;
+    if (type == g_sel_type && id == g_sel_id && select_cooldown < 1.0f) return;
 
-    f2cc = 0.0f;
+    select_cooldown = 0.0f;
     g_gui.set_overlay(0, true);
 
     if (type != 0) {
@@ -772,10 +772,10 @@ void CampaignScreen::update(int type, int id)
                     int fac = rec->faction;
                     if (fac >= 0) {
                         gd = g_game;
-                        if (gd->factions[fac].f24 != 0) goto have_gd;
+                        if (gd->factions[fac].faction_flags != 0) goto have_gd;
                         FactionRec* f = gd->factions;
                         f += fac;
-                        if (f->f10 == 0) {
+                        if (f->name_overridden == 0) {
                             tstring* s = g_strtable.find(&f->key);
                             if (s) f = (FactionRec*)s;
                         }
@@ -894,7 +894,7 @@ void CampaignScreen::update(int type, int id)
         // ---- move the panel to the selection's screen position --------------------------------------
         {
             vector2 out;
-            vec2* o = f30->project(&out, &pos);
+            vec2* o = map_widget->project(&out, &pos);
             g_gui.set_view((const float*)&vector2(o->x, o->y));      // 0x4c5190: a by-reference temporary, stored after the argument's lea (0x51bdda)
         }
     }

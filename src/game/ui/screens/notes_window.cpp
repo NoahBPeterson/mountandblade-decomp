@@ -163,7 +163,7 @@ static __forceinline tstring* troop_name(Troop& t)
 // and the entry exists (0x50ae3b..0x50ae5d)
 static __forceinline tstring* faction_name(FactionRec& f)
 {
-    if (f.f10 == 0) {
+    if (f.name_overridden == 0) {
         tstring* s = UITEXT->find(&f.key);
         if (s)
             return s;
@@ -714,21 +714,21 @@ void ItemD::build(int page_, int arg_)
 
         this->btn_game_log = make_short_button(this->panel, TR("ui_game_log"), bx, by, bh);
         float x = bx + ba;
-        ((UiA*)this->btn_game_log)->f184 = 1;                 // the toggle flags (make_short_button returns a UiA)
+        ((UiA*)this->btn_game_log)->toggle_flags = 1;                 // the toggle flags (make_short_button returns a UiA)
         this->btn_recent = make_short_button(this->panel, TR("ui_recent_messages"), x, by, bh);
         x = x + ba;
-        ((UiA*)this->btn_recent)->f184 = 1;                 // the toggle flags (make_short_button returns a UiA)
+        ((UiA*)this->btn_recent)->toggle_flags = 1;                 // the toggle flags (make_short_button returns a UiA)
         this->btn_quests = make_short_button(this->panel, TR("ui_quests"), x, by, bh);
         x = x + ba;
-        ((UiA*)this->btn_quests)->f184 = 1;                 // the toggle flags (make_short_button returns a UiA)
+        ((UiA*)this->btn_quests)->toggle_flags = 1;                 // the toggle flags (make_short_button returns a UiA)
         this->btn_troops = make_short_button(this->panel, TR("ui_troops2"), x, by, bh);
         x = x + ba;
-        ((UiA*)this->btn_troops)->f184 = 1;                 // the toggle flags (make_short_button returns a UiA)
+        ((UiA*)this->btn_troops)->toggle_flags = 1;                 // the toggle flags (make_short_button returns a UiA)
         this->btn_locations = make_short_button(this->panel, TR("ui_locations"), x, by, bh);
         x = x + ba;
-        ((UiA*)this->btn_locations)->f184 = 1;                 // the toggle flags (make_short_button returns a UiA)
+        ((UiA*)this->btn_locations)->toggle_flags = 1;                 // the toggle flags (make_short_button returns a UiA)
         this->btn_factions = make_short_button(this->panel, TR("ui_factions"), x, by, bh);
-        ((UiA*)this->btn_factions)->f184 = 1;                 // the toggle flags (make_short_button returns a UiA)
+        ((UiA*)this->btn_factions)->toggle_flags = 1;                 // the toggle flags (make_short_button returns a UiA)
         this->btn_return = make_short_button(this->panel, TR("ui_return"), x + ba, by, bh);
     }
 

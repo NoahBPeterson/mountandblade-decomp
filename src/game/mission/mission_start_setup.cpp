@@ -190,7 +190,7 @@ void Mission::start_setup()
     int mi0 = mode;   // stand-in: named indices, neutral here, kept only because the symbol ids they add flip x87 operand order in the prop-frame loop to the original's (docs/codegen.md 6.2)
     int li0 = scene_idx;
     ModeRec* mrec = &g_mission_templates[mi0];
-    f6550 = 0;
+    frame_counter = 0;
     SceneFile* scenes = g_game->scenes;   // a named local: neutral in the head, its symbol id flips the cross2 y-product operands to the original's (docs/codegen.md 6.2)
     SceneFile* lrec = &scenes[li0];
     bank_of(mrec)->randomize();
@@ -318,12 +318,12 @@ void Mission::start_setup()
     {
         face* o = pa->mesh;
         if (o != 0)
-            this->f65ec = o->m4;
+            this->party_nav_cell = o->m4;
         else
-            this->f65ec = 0;
+            this->party_nav_cell = 0;
     }
 
-    f6608 = ptype;
+    party_terrain_type = ptype;
     props = lrec->props;
     for (unsigned i = 0; i < props.size(); i++) {
         this->props[i].m14 = i;
@@ -341,7 +341,7 @@ void Mission::start_setup()
         for (int i = 0; i < b->count; i++)
             b->data[i].update(-0x13);
     }
-    str = lrec->f484;
+    str = lrec->outer_terrain;
 
     // ---- ambient sound slot selection -------------------------------------------------------
     for (int i = 0; i < g_num_ground_specs; i++) {
@@ -349,15 +349,15 @@ void Mission::start_setup()
         float r = RND() * 6.32231149e-07f;
         s->rank = r;
         if (this->day_time > 7.0f && this->day_time < 17.0f) {
-            if ((s->f10 & 3) != 0) goto no_bonus;
+            if ((s->sky_flags & 3) != 0) goto no_bonus;
         } else if (this->day_time > 4.0f && this->day_time < 20.0f) {
-            if ((s->f10 & 3) != 1) goto no_bonus;
+            if ((s->sky_flags & 3) != 1) goto no_bonus;
         } else {
-            if ((s->f10 & 3) != 2) goto no_bonus;
+            if ((s->sky_flags & 3) != 2) goto no_bonus;
         }
         s->rank = r + 1.0f;
     no_bonus:
-        s->rank = s->rank - abs(this->cloudiness - ((s->f10 >> 4) & 0xf)) * 0.100000001f;
+        s->rank = s->rank - abs(this->cloudiness - ((s->sky_flags >> 4) & 0xf)) * 0.100000001f;
     }
     env_row = 0;
     for (int i = 1; i < g_num_ground_specs; i++)
@@ -535,9 +535,9 @@ void Mission::start_setup()
     rebuild_nav(scene_idx, mode);
     {
         EnvRow* e = &g_env_rows[env_row];
-        this->f5274 = 0;
+        this->setup_state = 0;
         // the original passes the row's own colour member (the heap row), not a copy
-        scene->set_fade(&this->fog_density, reinterpret_cast<const int*>(&e->f44));   // 0x4624c0
+        scene->set_fade(&this->fog_density, reinterpret_cast<const int*>(&e->fog_color));   // 0x4624c0
     }
     {
         unsigned color = 0xff334455;
@@ -555,7 +555,7 @@ void Mission::start_setup()
         int secs = (int)((g_ticks[g1->game_clock.clock] - g1->game_clock.start) * 1e-5f);
         int h = secs % 24;
         {
-        float angle = g_env_rows[env_row].f14 * 0.0174532924f -
+        float angle = g_env_rows[env_row].sun_heading * 0.0174532924f -
                       (float)(h - 12) * 0.0174532924f * 15.0;
         sun->local.rotate_about_u(&angle);
         }
@@ -602,7 +602,7 @@ void Mission::start_setup()
 
     // ---- light/frame table: 64 slots + 5 extra for a custom camera --------------------------
     this->num_marks = 0x40;
-    this->f5274 = 0;
+    this->setup_state = 0;
     {
     vector4 c0;
     c0.x = 0.0f; c0.y = 0.0f;
@@ -733,7 +733,7 @@ void Mission::start_setup()
     light_props();
     if (!g_game->scenes[scene_idx].bits.b8)
         light_entities(this->interior, this->num_interior);
-    f65bc = 0;
+    precip_fx_extra = 0;
     precip_fx = 0;
 
     // ---- scene effect object (rain / snow emitter) ---------------------------------------------
@@ -947,7 +947,7 @@ void Mission::start_setup()
     memset(done, 0, 0x40);
     for (int i = 0; i < mrec->nrecs; i++) {
         mrec->recs[i].f18 = 0;
-        mrec->recs[i].f1c = 0;
+        mrec->recs[i].spawned_count = 0;
     }
     for (int i = 0; i < mrec->nrecs; i++)
         add_amount(i, mrec->recs[i].f14);
@@ -968,7 +968,7 @@ void Mission::start_setup()
             // stored from [v.x], [v.y], [v.z] plus a register (the original's edi at 0x487371..0x4874c3). A vector4 copy gets a
             // 16-byte slot instead (that is when rgl::world::floor_at's body is visible to the unit and w would not escape).
             // This shape costs 7 extra copies in this loop but is 63 bytes closer overall than the lane copy it replaced.
-            vector4 q = f6598;
+            vector4 q = player_spawn_pos;
             vector4 v2 = v;
             v.x = (RND() * 6.32231167e-05f - 0.5f) * 2.0f + v.x;
             v.y = (RND() * 6.32231167e-05f - 0.5f) * 2.0f + v.y;

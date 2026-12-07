@@ -23,33 +23,33 @@
 char UiB::key(unsigned p)
 {
     char b = 0;
-    if (f180 == 0) {
+    if (dragging == 0) {
         if (p != 0x10)
             goto tail;
         b = 1;
         g_gui.play_sound();
-        int i = f178;
+        int i = axis;
         float t = g_gui.mouse[i];
         float v = value() + position[i];
-        float c = f17c + 0.01f;
+        float c = handle_size + 0.01f;
         if (v - c < t && t < v + c) {
-            f180 = 1;
+            dragging = 1;
             g_gui.ui_active = this;
-            f184 = t - v;
+            grab_offset = t - v;
             goto tail;
         }
-        f184 = 0;
+        grab_offset = 0;
         set_value(t - position[i]);
         set_key_flags(0x10000);
     } else {
         if (p == 8) {
             g_gui.ui_active = 0;
             b = 1;
-            f180 = 0;
+            dragging = 0;
             set_key_flags(0x10000);
             goto tail;
         }
-        set_value((g_gui.mouse[f178] - f184) - position[f178]);
+        set_value((g_gui.mouse[axis] - grab_offset) - position[axis]);
         set_key_flags(0x10000);
     }
 tail:

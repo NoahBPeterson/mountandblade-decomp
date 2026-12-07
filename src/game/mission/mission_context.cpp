@@ -232,7 +232,7 @@ int MissionCtx::count_hero_items()
     s = p->stacks;
     while (n-- > 0) {
         if (!(g->troops[s->troop].flags30 & 0x10))
-            total += s->f14;
+            total += s->upgradable;
         s++;
     }
     return total;
@@ -246,9 +246,9 @@ void MissionCtx::setup(unsigned flags, int delta)
     WL_MARKER(12)
     int old = advantage;
     if (flags & 1)
-        f20 = 1;
+        battle_pending = 1;
     if (flags & 2)
-        f20 = 1;
+        battle_pending = 1;
     if (flags & 4)
         key_mask |= 1;
     if (flags & 0x10) {
@@ -308,8 +308,8 @@ void MissionCtx::setup(unsigned flags, int delta)
         if (((mission_flags & 0x80) != 0 || party_battle_mode != 0) &&
             ((flags & 0x2000000) || (d <= 0 && passage_menu <= 0))) {
             battle_flags = 0x143;
-            f18 = 1;
-            f20 = 1;
+            forced_battle = 1;
+            battle_pending = 1;
         }
     }
     g_game->refresh_party(g_game->main_party);
@@ -317,11 +317,11 @@ void MissionCtx::setup(unsigned flags, int delta)
         g_game->refresh_party(party[0]);
     if (party[1] >= 0)
         g_game->refresh_party(party[1]);
-    if (f20 && !f21) {
+    if (battle_pending && !battle_key_sent) {
         int v = key_mask | 0x200;
-        f21 = 1;
+        battle_key_sent = 1;
         key_mask = v;
-        g_game->f13a18 = 0;
+        g_game->battle_pending = 0;
     }
     WL_MARKER(13)
 }
@@ -351,8 +351,8 @@ void MissionV::init(int tmpl, int a2, int a3, int a4, MissionCtx* ctx, int a6, i
     mode = tmpl;
     advantage = a4;
     scene_idx = a2;
-    f5df8 = a3;
-    f6214 = a6;
+    player_entry_id = a3;
+    player_side = a6;
     cnt[0] = 0;
     cnt[1] = 0;
     int p0 = ctx->party[0];
@@ -371,7 +371,7 @@ void MissionV::init(int tmpl, int a2, int a3, int a4, MissionCtx* ctx, int a6, i
         *a = 0;
         g->list_members(p1, b, a);
     }
-    f6218 = a7;
+    chosen_side = a7;
     g_game->list_members(g_game->main_party, list[1 - a7], &cnt[1 - a7]);
     init_scene();
 }
@@ -379,10 +379,10 @@ void MissionV::init(int tmpl, int a2, int a3, int a4, MissionCtx* ctx, int a6, i
 // @ 0x5144d0
 void MissionV::init_scene()
 {
-    f6339 = 0;
+    scene_ready = 0;
     props.resize(0, PlacedObj());
     flags = g_mission_templates[mode].flags;
-    f6554 = 0;
+    talk_ui_shown = 0;
     muted = true;
     g_game->screen_troop = -1;
     g_game->jump_scene = -1;
@@ -393,7 +393,7 @@ void MissionV::init_scene()
     conversation = -1;
     dismount_count = 0;
     player_id = -1;
-    f60 = -1;
+    player_horse_id = -1;
     int i = 0;
     Team* tm = (Team*)teams;                            // mission_context.h's Team is TeamRec with its reset
     for (; i < 8; i++, tm++)
@@ -469,7 +469,7 @@ void MissionCtx::start_scene(int a1, int a2, int a3)
 // @ 0x514830
 void autosave_notice()
 {
-    if (g_game->fb4 != 0)
+    if (g_game->manual_save_mode != 0)
         return;
     {
         tstring s("ui_autosaving");
@@ -486,7 +486,7 @@ static inline SceneFile* hero_scene() { return &g_game->scenes[1]; }
 // @ 0x514890
 void MissionCtx::build_hero_table(int a1, int a2, int a3, int a4)
 {
-    g_game->f13a08 = a1;
+    g_game->encounter_troop = a1;
     for (int i = 0; i < 0x40; i++)
         hero_scene()->visitors[i].troop = -1;
     hero_scene()->visitors[0].troop = g_game->player;
@@ -535,7 +535,7 @@ void MissionCtx::build_hero_table(int a1, int a2, int a3, int a4)
 // @ 0x514c00
 void MissionCtx::start_battle(int a1, int a2, int a3, int a4)
 {
-    g_game->f13a08 = a1;
+    g_game->encounter_troop = a1;
     mission_template = a2;
     f158 = a3;
     f15c = a4;
@@ -591,7 +591,7 @@ void CampaignScreen::frame_update(float dt)
 
     set_map_view(cam, g_gui.view_a * -0.1f, g_gui.view_a * 0.1f, g_gui.view_b * -0.095f, g_gui.view_b * 0.095f);
     cam.build_planes();
-    f30->scene3d.fr = cam;
+    map_widget->scene3d.fr = cam;
 
     __int64 cur = g_ticks[g_game->game_clock.clock];
     __int64 ref = g_game->game_clock.start;
@@ -599,7 +599,7 @@ void CampaignScreen::frame_update(float dt)
 
     float hour = (float)fmod((double)t, 24.0);
     {
-        f5c->set_text(*(
+        time_of_day_hint->set_text(*(
         hour < 1.0f  ? g_strtable.lookup("ui_midnight") :
         hour < 4.0f  ? g_strtable.lookup("ui_late_night") :
         hour < 6.0f  ? g_strtable.lookup("ui_dawn") :
@@ -619,7 +619,7 @@ void CampaignScreen::frame_update(float dt)
     ge->emit_event(0xf, hi / 24, hi);
     {
         tstring tmp(g_script.result_string);
-        f60->set_text(tmp);
+        date_hint->set_text(tmp);
     }
 
     flag = g_game->rest_period <= 0.0f;
@@ -655,14 +655,14 @@ void CampaignScreen::frame_update(float dt)
         g_windows.set_state(5);
         return;
     }
-    if (f48 != 0 && f48->clear_mask(0x10000)) {
+    if (terrain_button != 0 && terrain_button->clear_mask(0x10000)) {
         slot_as<head_rec>(22)->w18 = 7;
         slot_as<head_rec>(22)->w04 = 0;
         g_windows.set_state(0x16);
         return;
     }
     if (flag) {
-        if (f50->clear_mask(0x10000) || g_game_keys.clicked(0x12)) {
+        if (quests_button->clear_mask(0x10000) || g_game_keys.clicked(0x12)) {
             if (g_module_settings.show_quest_notes != 0) {
                 slot_as<head_rec>(26)->w18 = 7;
                 g_game->notes_type = 4;
@@ -678,7 +678,7 @@ void CampaignScreen::frame_update(float dt)
     }
 
     GameData* g = g_game;
-    if (f64 != 0) {
+    if (trial_limit_hit != 0) {
         WL_MARKER(12)
         if (g_saved == 0)
             save_game(-1, 0);
@@ -686,10 +686,10 @@ void CampaignScreen::frame_update(float dt)
         WL_MARKER(13)
         return;
     }
-    if (g->f13ac8 != 0) {
+    if (g->report_pending != 0) {
         g_windows.box()->setup(&g->t13ab8, &g->t13aa8);
         g_windows.open(0);
-        g_game->f13ac8 = 0;
+        g_game->report_pending = 0;
         return;
     }
     if (g->start_map_conversation != 0) {
@@ -728,7 +728,7 @@ void CampaignScreen::frame_update(float dt)
             g_windows.box()->setup(g_strtable.lookup(b), g_strtable.lookup(a));
             }
             g_windows.open(trial);
-            f64 = 1;
+            trial_limit_hit = 1;
             start = 0;
         } else if (1 - (int)(t * -0.041666667f) > 30 && trial == 0) {
             {
@@ -737,7 +737,7 @@ void CampaignScreen::frame_update(float dt)
             g_windows.box()->setup(g_strtable.lookup(b), g_strtable.lookup(a));
             }
             g_windows.open(trial);
-            f64 = 1;
+            trial_limit_hit = 1;
             start = 0;
         }
         WL_MARKER(13)
@@ -773,7 +773,7 @@ void CampaignScreen::frame_update(float dt)
     }
 
     if (flag) {
-        bool c_f40 = f40->clear_mask(0x10000) || g_game_keys.clicked(0x10);
+        bool c_f40 = inventory_button->clear_mask(0x10000) || g_game_keys.clicked(0x10);
         if (c_f40) {
             WL_MARKER(4)
             slot_as<head_rec>(8)->w18 = 7;
@@ -782,14 +782,14 @@ void CampaignScreen::frame_update(float dt)
             WL_MARKER(5)
             return;
         }
-        bool c_f3c = f3c->clear_mask(0x10000) || g_game_keys.clicked(0x11);
+        bool c_f3c = party_button->clear_mask(0x10000) || g_game_keys.clicked(0x11);
         if (c_f3c) {
             slot_as<head_rec>(12)->w18 = 7;
             slot_as<head_rec>(12)->w04 = 0;
             g_windows.set_state(0xc);
             return;
         }
-        bool c_f44 = f44->clear_mask(0x10000) || g_game_keys.clicked(0xf);
+        bool c_f44 = character_button->clear_mask(0x10000) || g_game_keys.clicked(0xf);
         if (c_f44) {
             slot_as<head_rec>(15)->w18 = 7;
             slot_as<head_rec>(15)->w04 = 0;
@@ -803,53 +803,53 @@ void CampaignScreen::frame_update(float dt)
             g_windows.set_state(0x19);
             return;
         }
-        if (f4c != 0 && f4c->clear_mask(0x10000)) {
+        if (camp_button != 0 && camp_button->clear_mask(0x10000)) {
             GameData* gv = g_game;
             rgl::vector4& at = gv->parties.get(gv->main_party)->pos;
-            gv->attach_party_center(Vec2(at.x, at.y), gv->main_party, gv->f80);
+            gv->attach_party_center(Vec2(at.x, at.y), gv->main_party, gv->camp_party);
             return;
         }
     }
-    if (f38 != 0 && f38->clear_mask(0x10000)) {
+    if (reports_button != 0 && reports_button->clear_mask(0x10000)) {
         g_game->current_menu = 4;
         slot_as<head_rec>(23)->w18 = 7;
         g_windows.set_state(0x17);
         return;
     }
-    MissionUi* o = f54;
-    if (g_game->f14058 == 0.0f)
+    MissionUi* o = paused_banner;
+    if (g_game->map_time_step == 0.0f)
         o->show();
     else
         o->hide();
     g_gui.flush();
     if (g_game->rest_period > 0.0f && g_game->rest_interactive != 0) {
-        f58->show();
+        wait_hint->show();
         if (g_keyboard.down[0xe0] == 0 && g_keyboard.prev[0xe0] != 0)
             g_game->rest_period = 0.0f;
     } else {
-        f58->hide();
+        wait_hint->hide();
     }
     if (!(g_game->rest_period > 0.0f && g_game->rest_interactive == 0))   // skipped only while paused with 13ad8 clear (0x515ad3: je past it)
         camera_move(dt);
     camera_update(dt);
     if (g_game->rest_period <= 0.0f) {
         update_target();
-        f2cc += dt;
-        f2d0 += dt;
-        g_game->f13aa4 = 0;
+        select_cooldown += dt;
+        label_age += dt;
+        g_game->map_time_mode = 0;
         {
             GameData* gb = g_game;
             int bpid = gb->main_party;
             PartyMgr* bpm = &gb->parties;
             if (bpm->get(bpid)->action == 4 || bpm->get(bpid)->action == 1
                 || bpm->get(bpid)->action == 6 || bpm->get(bpid)->action == 9)
-                gb->f13aa4 = 1;
+                gb->map_time_mode = 1;
         }
         if (g_keyboard.down[57] != 0) {
             GameData* gk = g_game;
             gk->parties.get(gk->main_party)->action = 0;
             PARTIES->get(g_game->main_party)->reissue_order();
-            g_game->f13aa4 = 2;
+            g_game->map_time_mode = 2;
         }
     }
 
@@ -929,7 +929,7 @@ void CampaignScreen::camera_move(float dt)
     if (g_keyboard.down[0x51]) vy -= dt * 1.1f;
 
     if (g_keyboard.down[0xe1] && !g_keyboard.prev[0xe1])
-        f2d4 = 0;
+        camera_axis_active = 0;
 
     float v = g_gui.mouse_dx * 0.1f;
     if (v < -1.0f) v = -1.0f;
@@ -940,7 +940,7 @@ void CampaignScreen::camera_move(float dt)
     else if (w > 2.0f) w = 2.0f;
 
     if (g_keyboard.axis[0] != 0.0f)
-        f2d4 = 1;
+        camera_axis_active = 1;
 
     vy = v * dt + vy;
     if (g_keyboard.down[0xe1]) {
@@ -1009,7 +1009,7 @@ void MissionCtx::init_battle(int id_)
         player_side = 2;
         mode = 4;
     }
-    g_game->f13a18 = 1;
+    g_game->battle_pending = 1;
     WL_MARKER(13)
 }
 
@@ -1122,11 +1122,11 @@ void MissionCtx::update_anim()
     upgradable = count_hero_items();
     f34 = 0;
     f35 = 0;
-    f38 = 0;
-    f18 = 0;
+    reset_word = 0;
+    forced_battle = 0;
     battle_flags = 0;
-    f20 = 0;
-    f21 = 0;
+    battle_pending = 0;
+    battle_key_sent = 0;
     f16c = 0;
     f170 = 0;
     f274 = 0;

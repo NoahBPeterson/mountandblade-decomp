@@ -38,20 +38,20 @@
 // the animation helpers of mission_menu_and_exchange_screens.cpp (file-local there too)
 static __forceinline float anim_value(UiD* vs)
 {
-    float* base = &vs->rect_max[vs->f178];
-    float a = vs->v168 - vs->f16c;
-    float b = vs->f170 - vs->f16c;
-    return (a / b) * (base[0] - vs->f17c)
-         + ((float)g_gui.wheel / base[0]) * vs->f17c * 0.0005f;
+    float* base = &vs->rect_max[vs->axis];
+    float a = vs->v168 - vs->range_min;
+    float b = vs->range_max - vs->range_min;
+    return (a / b) * (base[0] - vs->handle_size)
+         + ((float)g_gui.wheel / base[0]) * vs->handle_size * 0.0005f;
 }
 
 // the first term of anim_value alone (0x533bda..0x533c09: no clock term)
 static __forceinline float anim_ratio(UiD* vs)
 {
-    float* base = &vs->rect_max[vs->f178];
-    float a = vs->v168 - vs->f16c;
-    float b = vs->f170 - vs->f16c;
-    return (a / b) * (base[0] - vs->f17c);
+    float* base = &vs->rect_max[vs->axis];
+    float a = vs->v168 - vs->range_min;
+    float b = vs->range_max - vs->range_min;
+    return (a / b) * (base[0] - vs->handle_size);
 }
 
 // one step through the page history: push the page shown onto one list, drop the top page of the other

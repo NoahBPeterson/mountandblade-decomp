@@ -92,11 +92,11 @@ void PartyWindow::frame_update(float unused)
 
     if (g_gui.wheel != 0) {
         UiD* bar = (UiD*)view[page]->follow[1];
-        int stop = bar->f178;
+        int stop = bar->axis;
         float& es = bar->rect_max[stop];
-        bar->set_value((g_gui.wheel / es) * bar->f17c * 0.0005f +
-                       (es - bar->f17c) *
-                       ((bar->v168 - bar->f16c) / (bar->f170 - bar->f16c)));
+        bar->set_value((g_gui.wheel / es) * bar->handle_size * 0.0005f +
+                       (es - bar->handle_size) *
+                       ((bar->v168 - bar->range_min) / (bar->range_max - bar->range_min)));
         ((UiD*)view[page]->follow[1])->set_key_flags(0x10000);
     }
 
@@ -1095,9 +1095,9 @@ void MapFlags::commit(char* out)
         f0 = 0;
 
     if (f1 != 0) {
-        if (f8 <= 0 && g_game->fb0 == 0)
-            g_game->fb0 |= 1;
-        int& fb0 = g_game->fb0;
+        if (f8 <= 0 && g_game->pending_encounter_flags == 0)
+            g_game->pending_encounter_flags |= 1;
+        int& fb0 = g_game->pending_encounter_flags;
         if (fb0 != 0) {
             g_mission_ctx.setup(fb0, 0);
             fb0 = 0;
@@ -1118,7 +1118,7 @@ void MapFlags::commit(char* out)
     if (key != 1 && key != 2 && key != 0x40 && key != 0x20) {
         if (key == 0x10) {
             slot_as<head_rec>(11)->w04 = 0;
-            if (g_mission_ctx.f20 != 0)
+            if (g_mission_ctx.battle_pending != 0)
                 slot_as<head_rec>(11)->w04 = 2;
             slot_as<head_rec>(11)->w18 = 0x64;
             slot_as<head_rec>(11)->w04 = 0;

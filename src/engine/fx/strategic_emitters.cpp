@@ -91,7 +91,7 @@ void strategic_entity::update(float dt)
     float dz = last_pos.z - local.o.z;
     float len = (float)sqrt(dx * dx + dy * dy + dz * dz);
     if (len > thresh) {
-        if (!f2ec) f2c0 = 0;
+        if (!keep_move_counter) move_counter = 0;
         last_pos = local.o;
     }
     if (fx) fx->update(dt, &local);
