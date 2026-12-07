@@ -668,8 +668,17 @@ extern "C" void mbp_frame_hook()     // C linkage: port/audio/fmod_sdl.cpp's wea
         } else
             state("bearing yaw %.1f err 0 dist -1 enemies 0 hp %.1f", (double)yaw, (double)me.health);
     }
-    if (scr == 14 && mission_mark(++g_mission_frames))
-        state("mission_frame %ld", g_mission_frames);
+    if (scr == 14 && mission_mark(++g_mission_frames)) {
+        int alive = 0, total = 0;        // agents in the mission (people and horses), and those still up
+        if (g_mission) {
+            unsigned end = g_mission->agents.count;
+            for (unsigned i = g_mission->agents.first_used(); i < end; g_mission->agents.next_used(&i)) {
+                total++;
+                if (g_mission->agents[i].state == 1) alive++;
+            }
+        }
+        state("mission_frame %ld agents %d alive %d", g_mission_frames, total, alive);
+    }
     if (g_step < g_steps.size()) {
         const std::string st = g_steps[g_step];
         if (run_step(st, scr)) {
