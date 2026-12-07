@@ -23,8 +23,8 @@ struct MissionObj {
     int hit_points;                    // +0x14 (0x4631c0: a destructible prop's hit points)
     rgl::vector4 v18;                  // +0x18 (0,0,0)
     rgl::vector4 frame;                // +0x28 (1,1,1; .w = 1.0f)
-    int spare_a;                           // +0x38
-    int spare_b;                           // +0x3c
+    int unused_after_frame;                           // +0x38
+    int unused_after_frame_2;                           // +0x3c
     std::vector<rgl::mesh*> meshes;    // +0x40 the meshes named by the prop's mesh prefix
     body_part* shape;                  // +0x50 the collision body resource
     shape_base* body;                  // +0x54 its shape copy (deleted by the destructor)

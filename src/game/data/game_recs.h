@@ -70,9 +70,9 @@ struct FactionRec {                         // 0x300 bytes
     unsigned color;                         // +0x28 (faction_set_color 0x4a5262; read_file r_uint)
     float relations[128];                   // +0x2c -1..1 (set_relation 0x4a4ef7; factions.txt reads one float per faction)
     int nranks;                             // +0x22c the number of rank names (read_file 0x524a70)
-    int reserved_int;                               // +0x230  (r_int)
+    int unused_after_nranks;                               // +0x230  (r_int)
     std::vector<tstring> ranks;             // +0x234 the rank names
-    float reserved_float;                             // +0x244
+    float unused_after_ranks;                             // +0x244
     float max_rating;                       // +0x248 the maximum player rating / 100
     SlotArray slots;                        // +0x24c (faction_set_slot 0x4a088d)
     SoaBlock notes;                     // +0x25c the notes block (add_*_note_from_dialog, read_soa 0x51e1f0)

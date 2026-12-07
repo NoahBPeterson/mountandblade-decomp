@@ -41,12 +41,12 @@ struct Event : IfaceB {
         int next_simulation_bits;                                // +0x70 (the save writer 0x4e9ab0 writes the word)
         float next_simulation_time;             //       seconds until the next commit (1.0 from bind_host; party_set_next_battle_simulation_time 0x4a8181)
     };
-    float unused_float;                                  // +0x74 (bind_host clears it)
+    float unused_after_next_simulation_time;                                  // +0x74 (bind_host clears it)
     int height;                                 // +0x78 the summed unit counts of both sides (attach_party_center 0x49e9c0)
     char pad7c[0x80 - 0x7c];
     Timer anim;                                 // +0x80 clock 0 (0x48c210): the battle sound's clock (update_nav_anim)
     int sound;                                  // +0x90 the playing battle sound, -1 = none (0x48c260, bind_host)
-    int unused_int;                                    // +0x94 (no function of this object touches it)
+    int unused_after_sound;                                    // +0x94 (no function of this object touches it)
     Event();                                    // 0x48c210
     void write(struct stream_base* out);          // 0x4e9ab0 (game/save/save_records.cpp)
     __declspec(noinline) void read(stream_base* s, int arg);   // 0x51e970 (game/campaign/game_state_load.cpp: the save reader, after the pool read its in-use flag and serial)

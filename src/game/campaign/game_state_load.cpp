@@ -306,9 +306,9 @@ void Game::reset()
     attach_scene = -100000;
     battle_pending = 0;
     attach_flip = 0;
-    unused_zeroed_a = 0;
-    unused_zeroed_b = 0;
-    unused_zeroed_c = 0;
+    unused_after_default_prisoner_price = 0;
+    unused_after_default_prisoner_price_2 = 0;
+    unused_after_default_prisoner_price_3 = 0;
     range_lo = 0;
     range_hi = 100;
     rest_period = -10.0f;
@@ -404,7 +404,7 @@ MB_NOINLINE PartyMgr::PartyMgr()
     } while (i < 0x2717);
     count = 0;
     serial = 0;
-    reserved = 0;
+    unused_after_serial = 0;
 }
 
 // the map objects reached through globals
@@ -806,7 +806,7 @@ MB_NOINLINE void Faction::read(stream_base* s, int n)
     s->r_tstr(rs(&name));
     s->r_bool(&name_overridden);
     s->r_uint(&color);
-    s->r_int(&reserved_int);
+    s->r_int(&unused_after_nranks);
     read_soa(s, &notes);
 }
 

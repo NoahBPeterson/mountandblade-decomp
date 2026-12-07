@@ -15,7 +15,7 @@ struct MissionOpt {                         // 0x18 bytes: one start option of a
 struct mission_type {                       // 0x20 bytes
     tstring name;                           // +0x00
     int setup_arg;                                // +0x10 (game/ui/screens/mission_menu_and_exchange_screens.cpp 0x531600: the template for ids <= 6)
-    int spare_value;                                // +0x14
+    int unused_after_setup_arg;                                // +0x14
     int count;                              // +0x18 number of options
     MissionOpt* list;                       // +0x1c array-new'd options
     ~mission_type() { if (count != 0) delete[] list; }

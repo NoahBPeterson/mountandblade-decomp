@@ -19,7 +19,7 @@ struct vertex60 {                // 0x60 bytes, vector at mesh+0x50 (index read 
     int index;                   // 0x50: point index
     unsigned color;              // 0x54: packed ARGB
     int linear_color;                     // 0x58: linear colour (0x419360)
-    int extra_word;
+    int unused_after_linear_color;
 };
 
 // 0x20 bytes: one morph key frame (two vector4 arrays). Out-of-line ctor 0x411780, copy 0x411c10.

@@ -156,10 +156,10 @@ void EnvRec::reset()
     // every bone
     active_mask = ~0ull;
     target = 0;
-    default_ten = 10;
+    unused_after_period = 10;
     type = 13;
     mode = 20;
-    unused_state = 0;
+    unused_after_shape_mode = 0;
     release = 1.3f;
     attack = 4.3f;
     key_begin = 0;
@@ -167,14 +167,14 @@ void EnvRec::reset()
     keys_b = 0;
     f54 = 0;
     f58 = 0;
-    unused_scale = 1.0f;
+    unused_after_shape_mode_2 = 1.0f;
 
     period = 1.0f;
     { int& one = shape_mode; one = 1; }
     { int& one = key_end; one = 1; }
     tm.restamp();
     flag = 0;
-    unused_flag = 0;
+    unused_after_flag = 0;
     wt.zero();
     table = 0;
     wt.w[0] = 1.0f;
@@ -1168,7 +1168,7 @@ void rgl::mesh::fill_vertices(void* dst, const unsigned* fmt)
         if (*fmt & 2)
             emit(out, b18 ? v.linear_color : (int)v.color);
         if (*fmt & 0x40)
-            emit(out, v.extra_word);
+            emit(out, v.unused_after_linear_color);
         if (*fmt & 0x10) {
             emit(out, v.uv.x);
             emit(out, 1.0f - v.uv.y);

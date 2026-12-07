@@ -31,7 +31,7 @@ FxDef::FxDef(int a) : psys(), groups(), clock(a)
     nenv = 0;
     env = 0;
     count = 0;
-    spare_word = 0;
+    unused_after_envidx = 0;
     elems = 0;
     key_idx = 0;
     pose_valid = 0;

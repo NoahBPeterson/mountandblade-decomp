@@ -76,7 +76,7 @@ struct AgentAi {
     unsigned strafe_state;                              // +0x5390 0x448eb0 (bit 0 = a strafe is active, 2/4 = back/forward, 8/0x10 = right/left)
     int turn_sign;                                      // +0x5394 0x448eb0 (the sign of the previous strafe turn, 0/1)
     int combat_state;                                   // +0x5398 (agent_get_combat_state 0x4a9780)
-    int spare_state;                                          // +0x539c (init clears it)
+    int unused_after_combat_state;                                          // +0x539c (init clears it)
     int fire_result;                                    // +0x53a0 0x448eb0, 0x44d000 (fire_check's result in the ranged branch of update_ai)
     InputState in_prev;                                 // +0x53a4 (in_prev.move: the previous move direction, 0x448eb0)
     unsigned input;                                     // +0x53bc 0x4461e0 (|= 0x200), 0x448eb0, 0x44df30 (the input bits the AI asks for: 0x100 attack, 0x200 block)

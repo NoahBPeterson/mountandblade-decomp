@@ -100,13 +100,13 @@ struct EnvRec {
     rgl::vector4 v7c[2];        // 0x7c constant value / key value (start_anim: the tail at key_begin / key_end)
     int type;                   // 0x9c 11 constant v7c[0], 13 table, 14 lerp, else v7c[1] (reset 13)
     float period;               // 0xa0 (reset 1)
-    int default_ten;                    // 0xa4 (reset 10)
+    int unused_after_period;                    // 0xa4 (reset 10)
     int mode;                   // 0xa8 20 loop, 21 clamp, 22 clamp and clear flag (reset 20)
     int flag;                   // 0xac (reset 0)
-    char unused_flag;                   // 0xb0 (reset 0)
+    char unused_after_flag;                   // 0xb0 (reset 0)
     int shape_mode;             // 0xb4 1 linear, 2 sine, 4 square, 5 square root (reset 1)
-    int unused_state;                    // 0xb8 (reset 0)
-    float unused_scale;                  // 0xbc (reset 1)
+    int unused_after_shape_mode;                    // 0xb8 (reset 0)
+    float unused_after_shape_mode_2;                  // 0xbc (reset 1)
     KeyPair wt;                 // 0xc0 the key pair (update_poses2 / value; reset w[0] = 1)
     int step_clock;             // 0xd0 clock index into g_step_tbl (set_env_count 0x46b9d0; Channel::tbl_idx)
     EnvRec() {
@@ -139,7 +139,7 @@ struct FxDef {                                                  // 0x7c bytes
     EnvRec* env;                // 0x40
     int nenv;                   // 0x44
     int* envidx;                // 0x48 one index per envelope record (set_env_count 0x46b9d0)
-    int spare_word;                    // 0x4c (ctor 0)
+    int unused_after_envidx;                    // 0x4c (ctor 0)
     bool pose_valid;            // 0x50 (Skeleton::done)
     float pose_dt;              // 0x54 time since the last pose pass (update 0x421df0 adds dt, update_poses 0x422080 clears it)
     bool frozen;                // 0x58 update does nothing (Skeleton::frozen)

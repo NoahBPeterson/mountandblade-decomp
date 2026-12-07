@@ -726,7 +726,7 @@ void Event::bind_host()
     born.restamp();
     next_simulation_time = 1.0f;
     icon_opacity = -10000.0f;
-    unused_float = 0.0f;
+    unused_after_next_simulation_time = 0.0f;
     sound = -1;
     if (type == 2) {
         NavCell& r = nav_cell(face1->m4);

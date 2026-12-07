@@ -89,7 +89,7 @@ struct Mission {
     char pad1bc[0x670 - 0x1bc];                 // +0x01bc (0x4b4 bytes; evidence: the same capstone scan finds no access in +0x1bc..+0x66f; its one hit, MissionBlocker::update_ui_continue 0x52ba1d at +0x2b8..+0x2cc, works on a MissionBlocker)
     MarkRec recs[64];                           // +0x0670 the entry points (0x472160, 0x484590)
     int scene_counter;                          // +0x5270 (MissionV::init 0x5143f0; start_setup: % 3 salts the weather seeds)
-    int setup_state;                                  // +0x5274 (start_setup clears it)
+    int unused_after_scene_counter;                                  // +0x5274 (start_setup clears it)
     int num_marks;                              // +0x5278 entry points in use: 0x40, or 5 with a custom camera (start_setup)
     TeamRec teams[8];                           // +0x527c (0x474e60, 0x435b90, 0x43b300, 0x48a9e0); leaders from +0x5280
     clock2_timer tm;                            // +0x5de0

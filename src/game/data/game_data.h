@@ -190,9 +190,9 @@ struct GameData {
     char battle_pending;                                // +0x13a18 (mission_context.cpp; 0x51cc80)
     int repeat_object;                          // +0x13a1c current repeat index (store_repeat_object 0x49fcc5)   0x460d80, 0x460de0
     int default_prisoner_price;                                 // +0x13a20 (game/save/save_state.cpp; 0x51cc80: 20)
-    int unused_zeroed_a;                                 // +0x13a24 (0x51cc80)
-    int unused_zeroed_b;                                 // +0x13a28 (0x51cc80)
-    int unused_zeroed_c;                                 // +0x13a2c (0x51cc80)
+    int unused_after_default_prisoner_price;                                 // +0x13a24 (0x51cc80)
+    int unused_after_default_prisoner_price_2;                                 // +0x13a28 (0x51cc80)
+    int unused_after_default_prisoner_price_3;                                 // +0x13a2c (0x51cc80)
     int mercenary_source_party;                 // +0x13a30 (set_mercenary_source_party 0x4a5629)
     int game_started;                                 // +0x13a34   0x4428c0
     float merchandise_modifier_quality;         // +0x13a38 item quality for generated loot (0x48cc40: passed to ItemRef::randomize_modifier; 0x4a566c)

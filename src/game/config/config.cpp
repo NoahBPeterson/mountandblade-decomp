@@ -858,7 +858,7 @@ CapDef::CapDef()
     r = 0.05f;
     f25 = 0;
     f24 = 0;
-    spare_word = 0;
+    unused_after_f25 = 0;
 }
 
 // @ 0x4bc1f0

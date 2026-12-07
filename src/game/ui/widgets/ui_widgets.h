@@ -8,7 +8,7 @@
 
 struct UiABase : MissionUi {                // the first half of the toggle button's constructor 0x48b1c0
     int idle;                               // +0x178 the state the render picks (0x48b320)
-    float unused_float;                             // +0x17c
+    float unused_after_idle;                             // +0x17c
     UiABase() { idle = 0; b121 = 0; }
 };
 struct UiA : UiABase {                      // vtable 0x591d58: the toggle button
@@ -56,7 +56,7 @@ struct UiB : MissionUi {                    // vtable 0x591fb0
 };
 
 struct UiC : UiB {                          // vtable 0x592078: the slider with a frame (its table inherits UiB's key 0x48b5a0)
-    int unused_int;                               // +0x188
+    int unused_head;                               // +0x188
     rgl::mesh* src;                         // +0x18c the mesh the frame is cloned from (0x497d10)
     char frame_flag;                              // +0x190
     char pad191[3];

@@ -291,7 +291,7 @@ inline __declspec(noinline) int mesh::add_vertex(int index, const vec2* uv, cons
     (&*vertices.begin())[n].index = index;
     (&*vertices.begin())[n].uv = *uv;
     (&*vertices.begin())[n].color = *color;
-    (&*vertices.begin())[n].extra_word = *f5c;
+    (&*vertices.begin())[n].unused_after_linear_color = *f5c;
     vertex60* vv = &vertices[n];
     vv->normal = *pos;
     vv->pos = *pos;
@@ -1321,7 +1321,7 @@ Troop::Troop()
     flags = 0;
     site = -1;
     level48 = 0;
-    reserved_c = 0;
+    unused_after_tuple_reserved_3 = 0;
     gold = 0;
     exp = 0;
     skill_points = 0;
@@ -1360,9 +1360,9 @@ SceneFile::~SceneFile() {}
 FactionRec::FactionRec()
 {
     notes.tableau = -1;
-    reserved_int = 0;
+    unused_after_nranks = 0;
     name_overridden = 0;
-    reserved_float = -1.0f;
+    unused_after_ranks = -1.0f;
     max_rating = 1.0f;
 }
 

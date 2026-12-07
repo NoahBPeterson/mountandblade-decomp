@@ -118,9 +118,9 @@ strategic_entity::~strategic_entity()
         delete shadow_scene;
         shadow_scene = 0;
     }
-    if (spare_array != 0) {
-        delete spare_array;
-        spare_array = 0;
+    if (unused_after_shadow_scene != 0) {
+        delete unused_after_shadow_scene;
+        unused_after_shadow_scene = 0;
     }
     if (shadow_skin != 0) {
         g_resmgr.release(shadow_skin);   // 0x4175f0

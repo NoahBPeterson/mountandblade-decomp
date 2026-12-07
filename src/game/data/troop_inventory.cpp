@@ -367,7 +367,7 @@ void AgentAi::init()
     strafe_state = 0;
     turn_sign = 0;
     combat_state = 0;
-    spare_state = 0;
+    unused_after_combat_state = 0;
     in_prev.move = rgl::vector4(0.0f, 1.0f, 0.0f);
     in_prev.bits = 0;
     in_last.bits = 0;

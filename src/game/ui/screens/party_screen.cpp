@@ -182,8 +182,8 @@ void PartyScreen::init_screen()
     }
     label_refresh(move_down, tstring("party_b_move_down"));
 
-    unused_zeroed_b = 0;
-    unused_zeroed_a = 0;
+    unused_after_price_offset_2 = 0;
+    unused_after_price_offset = 0;
 
     // upgrade panel
     upgrade_panel = new MissionUi;

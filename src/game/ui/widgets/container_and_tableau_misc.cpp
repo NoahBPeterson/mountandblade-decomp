@@ -113,7 +113,7 @@ void Party::init()
     ai_state = 0;
     state = 0;
     action = 0;
-    spare_ai_word = 0;
+    unused_after_ai_object = 0;
     radius = 0.15f;
     base_speed = 0;
     speed_multiplier = 1.0f;
@@ -125,7 +125,7 @@ void Party::init()
     nstacks = 0;
     morale = 0.5f;
     zoom = 0;
-    reserved_saved_float = 0;
+    unused_after_starvation_copy = 0;
     angle = 0;
     kind = 0;
     moving = 0;
@@ -145,7 +145,7 @@ void Party::init()
     attached.clear();
     spawn_deferred_emitters = 0;
     banner_icon = 0;
-    reserved_scale = 1.0f;
+    unused_after_banner_icon = 1.0f;
     ai_initiative = 1.0f;
     float a = (rand() % 0x3dc9) * 6.322312e-05f;
     float b = (rand() % 0x3dc9) * 6.322312e-05f;

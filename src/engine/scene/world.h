@@ -34,7 +34,7 @@ struct cellref { cellref* next; cellnode* node; int x, y; };                // 1
 struct cell {
     std::vector<shape_base*> a; // 0x00 the collision shapes in the cell, sorted by address
     std::list<shape_base*> objs;   // 0x10 the same shapes in the order they entered the cell
-    int reserved;                    // 0x1c
+    int unused_after_objs;                    // 0x1c
     std::vector<int> ids;       // 0x20  ids of the objects overlapping the cell (world::insert 0x478a10)
     cellnode* head;             // 0x30  World::insert 0x421560, world::release_links 0x41ee20
     ~cell();                    // 0x431ab0 (defined with the grid's destructor: the array delete is emitted as in the original)

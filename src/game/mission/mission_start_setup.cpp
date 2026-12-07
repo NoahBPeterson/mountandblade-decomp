@@ -535,7 +535,7 @@ void Mission::start_setup()
     rebuild_nav(scene_idx, mode);
     {
         EnvRow* e = &g_env_rows[env_row];
-        this->setup_state = 0;
+        this->unused_after_scene_counter = 0;
         // the original passes the row's own colour member (the heap row), not a copy
         scene->set_fade(&this->fog_density, reinterpret_cast<const int*>(&e->fog_color));   // 0x4624c0
     }
@@ -602,7 +602,7 @@ void Mission::start_setup()
 
     // ---- light/frame table: 64 slots + 5 extra for a custom camera --------------------------
     this->num_marks = 0x40;
-    this->setup_state = 0;
+    this->unused_after_scene_counter = 0;
     {
     vector4 c0;
     c0.x = 0.0f; c0.y = 0.0f;

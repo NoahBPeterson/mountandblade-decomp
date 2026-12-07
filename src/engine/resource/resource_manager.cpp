@@ -1048,7 +1048,7 @@ stream_base* read_mesh(stream_base* s, mesh* m)
     for (i = 0; i < nverts; i++) {
         in->r_int(&vat(m->vertices, i).index);
         in->r_uint(&vat(m->vertices, i).color);
-        vat(m->vertices, i).extra_word = 0;
+        vat(m->vertices, i).unused_after_linear_color = 0;
         vertex60* v = &vat(m->vertices, i);
         in->r_float(&v->pos.x).r_float(&v->pos.y).r_float(&v->pos.z);
         m->vertices[i].normal = m->vertices[i].pos;

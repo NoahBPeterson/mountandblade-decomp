@@ -41,7 +41,7 @@ struct Stack {                              // 0x20 bytes, array at party+0xa8
     int wounded;                            // +0x10
     int upgradable;                                // +0x14 (save word after xp: party_map.cpp counts the stack's pending upgrades in it)
     float xp;                               // +0x18 experience gathered towards the next upgrades (party_map.cpp add_xp; the save files hold it as a float)
-    int spare_word;
+    int unused_after_xp;
     Stack() { count = 0; troop = -1; flags = 0; upgradable = 0; spawned = 0; wounded = 0; xp = 0; }   // inline (Party::Party 0x4934d0 builds the array with it)
     void clear();                           // 0x4893e0 (script: party_remove_members_of_troop / clear paths)
 };
@@ -74,7 +74,7 @@ struct Party : IfaceA {                     // 0x5ac8 bytes
         float zoom;                         // +0x80 0x4b2c00 (zoom easing), 0x4b5c30
         int starvation_copy;                            // +0x80 (script 0x4a4a76)
     };
-    float reserved_saved_float;                          // +0x84 (read 0x51ee80)
+    float unused_after_starvation_copy;                          // +0x84 (read 0x51ee80)
     int battle;                             // +0x88 battle record index, -1 = none (script 0x4a814d; 0x4b1fa0, 0x4b3910, 0x4b4a00)
     union {
         int owner;                          // +0x8c   0x460b90
@@ -82,7 +82,7 @@ struct Party : IfaceA {                     // 0x5ac8 bytes
     };
     int menu;                               // +0x90 the encounter menu (GameData::add_sprite 0x49ebd0: the party template's menu, +0x28)
     int banner_icon;                        // +0x94 (script party_set_banner_icon 0x4a854a; 0x4b7840)
-    float reserved_scale;                              // +0x98 1.0 after the reset (init 0x48f180)
+    float unused_after_banner_icon;                              // +0x98 1.0 after the reset (init 0x48f180)
     union {
         struct {
             int flags_lo;                   // +0xa0 (64-bit flag word; low byte = id)   0x489420, 0x489460 (0x3000 = size class)
@@ -127,7 +127,7 @@ struct Party : IfaceA {                     // 0x5ac8 bytes
         int target;                         // +0x91c order target   0x4b3ce0
         int ai_object;                      // +0x91c (script entering_town 0x49fb99)
     };
-    int spare_ai_word;                               // +0x920
+    int unused_after_ai_object;                               // +0x920
     rgl::vector4 order_pos;                 // +0x924 order position (x, y: 0x4b3bc0, 0x4b3ce0, 0x4b4a00; z, w: 0x4b7460's velocity jitter)
     union {
         int order_state;                    // +0x934 0x4b3bc0

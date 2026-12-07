@@ -71,7 +71,7 @@ struct Agent : IfaceB {                                 // 0x5928 bytes
     int seed;                                           // +0x94 the equipment roll seed (refresh_agent 0x4f7e00 hands it to build_appearance)
     vector4 v98;                                        // +0x98 (0x435c10)
     vec2 vel_xy;                                        // +0xa8 (0x43b7b0, 0x43bdb0; .y 0x43f970)
-    float reset_only_scale;                                          // +0xb0 (reset 0x472f90: 1)
+    float unused_after_vel_xy;                                          // +0xb0 (reset 0x472f90: 1)
     float gait_ratio;                                   // +0xb4 0x4556d0 (speed / the gait's reference speed)
     unsigned gait;                                      // +0xb8 low 3 bits: the gait band of g_gait_walk (0x4556d0, 0x4435c0)
     face* floor_face;                                   // +0xbc the ground face under the agent (move_step 0x45d820 sets it; update_pitch 0x436130 reads its normal)
@@ -146,7 +146,7 @@ struct Agent : IfaceB {                                 // 0x5928 bytes
     int variant;                                        // +0x56c4 (range table index, 0x438860, 0x43fd10, 0x435520)
     float cur;                                          // +0x56c8 eased value (0x438860); the angle of 0x43d040
     float pitch;                                        // +0x56cc eased pitch angle (update_pitch 0x436130, 0x43d040)
-    int reset_only_flag;                                          // +0x56d0 (reset 0x472f90 clears it)
+    int unused_after_pitch;                                          // +0x56d0 (reset 0x472f90 clears it)
     int weapon_mode;                    // +0x56d4 0x4461e0, 0x4465e0, 0x44d000
     int f56d8, f56dc;                                   // +0x56d8 / +0x56dc (reset 0x472f90 clears them)
     float prev_scale0;                                  // +0x56e0 0x45f660 (previous scale of animation slot 0)

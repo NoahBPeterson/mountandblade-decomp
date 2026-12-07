@@ -39,7 +39,7 @@ struct CharSheet : head_rec {
     union { int f_2dc; int mode; };                 // +0x2dc (done state: 0 idle, 1 waiting / 0 = new game, 1 = tutorial)
     int unused_after_mode;                                       // +0x2e0 (evidence: no function of src/ names this word; the constructor 0x4c4cc0 leaves it as the allocation gives it)
     rgl::world* scene;                              // +0x2e4 (the preview world stepped each frame; reset_screen deletes it; open_view builds it)
-    int spare_word;                                       // +0x2e8 (evidence: no reader or writer in src/; between the preview world and its frustum)
+    int unused_after_scene;                                       // +0x2e8 (evidence: no reader or writer in src/; between the preview world and its frustum)
     rgl::frustum fr;                                // +0x2ec (0x120 bytes: the preview camera, built by the constructor)
     rgl::vector4 view_rect;                         // +0x40c (open_view: 0, 0, 0; w unset)
     float view_x, view_y, view_z;                   // +0x41c (open_view: -0.3, -0.09, 0.7)

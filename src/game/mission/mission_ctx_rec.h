@@ -10,7 +10,7 @@ struct MissionCtx {
     struct {
     int party[2];                                       // +0x00 the two sides' party ids (0x513f80, 0x5143f0, 0x514cd0)
     unsigned battle_event;                              // +0x08 packed handle of the battle's map event (Event pool: update_parties 0x513b40 detaches it, init_battle 0x516250 sets it)
-    int spare_word;                                            // +0x0c
+    int unused_after_battle_event;                                            // +0x0c
     int mission_flags;                                       // +0x10 mission flags (0x10: no side chosen yet, select_side 0x492750 / frame 0x516370)
     int mode;                                           // +0x14
     int forced_battle;                                            // +0x18

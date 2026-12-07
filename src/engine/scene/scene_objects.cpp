@@ -438,7 +438,7 @@ strategic_entity::strategic_entity()
     nids = 0;
     shadow_skin = 0;
     shadow_scene = 0;
-    spare_array = 0;
+    unused_after_shadow_scene = 0;
     shadow_quality = 0;
     radius = 0.0f;
     shadow_drawn = 0;

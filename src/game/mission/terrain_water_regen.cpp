@@ -92,7 +92,7 @@ inline __declspec(noinline) int rgl::mesh::add_vertex(int index, const vec2* uv,
     (&*vertices.begin())[n].index = index;
     (&*vertices.begin())[n].uv = *uv;
     (&*vertices.begin())[n].color = *color;
-    (&*vertices.begin())[n].extra_word = *f5c;
+    (&*vertices.begin())[n].unused_after_linear_color = *f5c;
     vertex60* vv = &vertices[n];
     vv->normal = *pos;
     vv->pos = *pos;

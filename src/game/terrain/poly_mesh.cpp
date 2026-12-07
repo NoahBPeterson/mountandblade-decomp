@@ -743,7 +743,7 @@ void Agent::reset()
     v98 = vector4(0.0f, 0.0f, 0.0f);
     prev_facing = vector4(0.0f, 0.0f, 0.0f);
     v56a4 = vector4(0.0f, 0.0f, 0.0f);
-    reset_only_scale = 1.0f;
+    unused_after_vel_xy = 1.0f;
     body = 0;
     floor_face = 0;
     floor_blend = 0;
@@ -776,7 +776,7 @@ void Agent::reset()
     has_blow = 0;
     anim[0].prev_mask = -1;
     anim[1].prev_mask = 0;
-    reset_only_flag = 0;
+    unused_after_pitch = 0;
     flags3c = 1;
     v56b4 = vector4(0.0f, 0.0f, 0.0f);
     gait = 1;

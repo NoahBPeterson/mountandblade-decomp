@@ -118,7 +118,7 @@ void MissionCtx::init()
     meet_troop = -1;
     player_side = 0;
     advantage = 0;
-    spare_word = -1;
+    unused_after_battle_event = -1;
     mission_template = -1;
     f158 = -1;
     f15c = -1;

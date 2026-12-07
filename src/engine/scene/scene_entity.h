@@ -143,7 +143,7 @@ struct strategic_entity : entity {
     vector4 shadow_pos;         // 0x278 where the ground cache was last built (x = -1e8 from the constructor)
     skin* shadow_skin;          // 0x288 the shadow-map render target (released through the manager)
     scene* shadow_scene;        // 0x28c shadow scene (deleted by the dtor 0x428120)
-    int* spare_array;                  // 0x290 plain array
+    int* unused_after_shadow_scene;                  // 0x290 plain array
     float shadow_fade;          // 0x294 scales both shadow strengths (1.0 from the constructor)
     int shadow_caster;          // 0x298 id of an entity rendered into the shadow scene too (-1: none)
     gui_timer tm2a0;            // 0x2a0 clock index, 0x2a8 its stamp

@@ -217,7 +217,7 @@ void FactionRec::write300(stream_base* out, int n)
     out->w_tstr(&name);
     out->w_bool(&name_overridden);                         // the flag byte and its three pad bytes as one word
     out->w_uint(&color);
-    out->w_int(&reserved_int);
+    out->w_int(&unused_after_nranks);
     write_soa(out, &notes);
 }
 

@@ -166,7 +166,7 @@ struct Rec118 : head_rec { MB_ZERO_TAIL(Rec118)   // vtable 0x595804
 };
 struct Rec38 : head_rec { MB_ZERO_TAIL(Rec38)   // vtable 0x595828
     ContainerBase* win;       // +0x2c
-    MissionUi* unused_widget;           // +0x30
+    MissionUi* unused_after_win;           // +0x30
     MissionUi* done_button;           // +0x34 the "leave" button (slot 3, mission_item_source.cpp 0x4d59f0)
     virtual void reset_screen();
     virtual void init_screen();

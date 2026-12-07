@@ -138,7 +138,7 @@ void Party::read(stream_base* s, int flag)
         s->r_tstr((rgl::string*)&extra_text);
         stream_base* rs = &s->r_float(&morale);
         rs = &rs->r_float(&zoom);
-        rs->r_float(&reserved_saved_float);
+        rs->r_float(&unused_after_starvation_copy);
         s->r_float(&ai_patrol_radius);
         s->r_float(&ai_initiative);
         s->r_int(&in_sight);

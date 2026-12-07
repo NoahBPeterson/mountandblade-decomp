@@ -188,7 +188,7 @@ void Party::write(stream_base* out)
     out->w_tstr(&extra_text);
     stream_base* s3 = &out->w_float(&morale);
     s3 = &s3->w_float(&zoom);
-    s3->w_float(&reserved_saved_float);
+    s3->w_float(&unused_after_starvation_copy);
     out->w_float(&ai_patrol_radius);
     out->w_float(&ai_initiative);
     out->w_int(&in_sight);

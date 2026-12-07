@@ -1226,7 +1226,7 @@ void Skin::read(MsStream* s)
         FaceKey* q = &face_keys[i];
         stream_str(s, &q->key);
         stream_i(s, &q->key_frame);
-        stream_u(s, &q->unused_flags);
+        stream_u(s, &q->unused_after_morph_max);
         stream_f(s, &q->morph_min);
         stream_f(s, &q->morph_max);
         stream_str(s, &q->name);
