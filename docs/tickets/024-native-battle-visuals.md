@@ -1,5 +1,7 @@
 # 024: Native Quick Battle: visual and input bugs from the first play-through
 
+Status (2026-12-06): done. Every item fixed or shown to be the original's behaviour (4); confirmed in play 2026-11-21.
+
 Reported 2026-11-20 after a Quick Battle on the native macOS build. Screenshots (user's session):
 `images/43.png`, `images/44.png` (under the Claude session's tmp images dir). Lane G2.
 

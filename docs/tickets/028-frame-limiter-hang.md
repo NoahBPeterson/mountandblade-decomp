@@ -1,5 +1,7 @@
 # 028: File > Go/stop (or Single step) freezes the game for good; the frame limiter busy-waits
 
+Status (2026-12-06): done. 32-bit: patches/play frame_limiter (0a7bbee4). Native: the limiter sleeps and leaves the wait on a stopped timer (697de982).
+
 Found 2026-12-06 while profiling: the game hung at 100% CPU. For 60+ s, every sample was in
 `CD3DApplication::Render3DEnvironment` + `DXUtil_Timer`.
 

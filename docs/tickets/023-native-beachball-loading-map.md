@@ -1,5 +1,7 @@
 # 023: Native macOS build shows the spinning wheel on "Loading Map File..."
 
+Status (2026-12-06): fixed (8cf96c37, TroopRec::level_up read a raw offset at 64 bits); no spinning wheel reported since.
+
 Opened 2026-11-20 (maintainer, with a screenshot of the loading screen: "We seem to have some hang that causes the
 rainbow spinning wheel on macos ... It does eventually pass this, but it is suspicious").
 Effort: S to measure, S-M to fix. Related: 012 (threading architecture), 013 (performance foundation), 020 (native

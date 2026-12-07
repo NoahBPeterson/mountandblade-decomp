@@ -1,5 +1,7 @@
 # 025: Native world map: camera view and keyboard (lane G3)
 
+Status (2026-12-06): closed, no defect (the camera is the binary's; Space is hold-to-advance).
+
 Reported by lane G1 (2026-11-21): the map opens in a low, near-horizontal view; Space did not unpause the map.
 Reproduce: `tools/port/run_native.py --user-dir work/port_user/g1 --start map --wait start_done ...` (MB_START=map restores the first save).
 

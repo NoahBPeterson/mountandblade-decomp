@@ -1,5 +1,7 @@
 # 027: Windowed mode: the mouse is offset (worst with the File / View menu bar)
 
+Status (2026-12-06): done. 32-bit: patches/play view_rect (0a7bbee4, 6adcc512). Native: Retina / fullscreen mapping fixes (a52fb3f0).
+
 Reported by the maintainer (2026-12-06), relinked exe under CrossOver. In a window, the point the game acts on is not under the
 cursor. The offset is largest when the window shows the Win32 menu bar ("File", "View").
 

@@ -1,5 +1,7 @@
 # 020: Native profile run of the playable build
 
+Status (2026-12-06): done for play. The maintainer reports no lag spikes in battle on the native build (the 4-18 fps spikes were the 32-bit build under CrossOver: wined3d lock stalls and FMOD lazy sample loads); the native build runs 200-270 fps. A formal per-phase profile is left to ticket 013 if ever needed.
+
 Opened 2026-11-15 (maintainer: "Performance is abysmal... we need to do a profile run eventually, once it's native").
 Effort: S once a native build exists. Depends on: 004 (portable build), 007/008 (SDL3 platform + renderer), or a native
 Windows run of the 32-bit exe as an interim baseline. Related: 013 (performance foundation), 018 (32-bit quick wins).
