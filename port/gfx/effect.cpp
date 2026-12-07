@@ -937,6 +937,16 @@ std::string Effect::vs_source(FxPass& p, const VertexDecl* decl, std::vector<VsI
     return s;
 }
 
+
+// MBG_FX_DUMP=<pass vs/ps function name>: write the generated source of that function's shaders to fxdump_<fn>_<n>.hlsl
+static void fx_dump(const std::string& fn, const std::string& src)
+{
+    const char* want = getenv("MBG_FX_DUMP");
+    if (!want || fn != want) return;
+    static int n = 0;
+    std::string path = "fxdump_" + fn + "_" + std::to_string(n++) + ".hlsl";
+    if (FILE* f = fopen(path.c_str(), "w")) { fwrite(src.data(), 1, src.size(), f); fclose(f); }
+}
 static std::string ps_source(Effect& fx, FxPass& p, std::string& err)
 {
     auto fi = fx.funcs.find(p.ps_fn);
@@ -1122,6 +1132,7 @@ bool Effect::compile_ps(FxPass& p)
     p.ps_tried = true;
     std::string err;
     std::string src = ps_source(*this, p, err);
+    fx_dump(p.ps_fn, src);
     if (src.empty()) { log("effect pass %s: %s", p.name.c_str(), err.c_str()); return false; }
     PShader* ps = new PShader();
     ps->dev = dev;
@@ -1147,6 +1158,7 @@ VsVariant* FxVS::variant(const VertexDecl* decl)
     VsVariant& v = variants[decl->hash];
     std::string err;
     std::string src = fx->vs_source(*pass, decl, v.inputs, err);
+    fx_dump(pass->vs_fn, src);
     if (src.empty()) { log("effect pass %s: %s", pass->name.c_str(), err.c_str()); return &v; }
     CompiledShader cs;
     if (!compile_shader(dev->gpu, src, "mbp_vs", Stage::Vertex, cs)) {

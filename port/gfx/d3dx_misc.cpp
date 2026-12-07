@@ -494,6 +494,13 @@ HRESULT WINAPI D3DXSaveSurfaceToFileA(LPCSTR file, D3DXIMAGE_FILEFORMAT fmt, LPD
     RECT r = rect ? *rect : RECT{0, 0, (LONG)W, (LONG)H};
     r.left = std::max<LONG>(0, r.left); r.top = std::max<LONG>(0, r.top);
     r.right = std::min<LONG>((LONG)W, r.right); r.bottom = std::min<LONG>((LONG)H, r.bottom);
+    if (s->img->format == D3DFMT_R32F && getenv("MBG_DUMP_F32")) {    // diagnosis: the raw floats beside the clamped image
+        std::string fp = std::string(file) + ".f32";
+        if (FILE* f = fopen(fp.c_str(), "wb")) {
+            for (UINT y = 0; y < H; y++) fwrite((const uint8_t*)lr.pBits + (size_t)y * lr.Pitch, 4, W, f);
+            fclose(f);
+        }
+    }
     std::vector<uint8_t> full((size_t)W * H * 4);
     bool ok = decode_to_bgra(s->img->format, (const uint8_t*)lr.pBits, (UINT)lr.Pitch, W, H, full.data(), W * 4);
     s->UnlockRect();

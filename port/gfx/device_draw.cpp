@@ -1,3 +1,4 @@
+#include <algorithm>
 // port/gfx/device_draw.cpp: the draw path of the D3D9 device over SDL_GPU: batches, render passes, uploads, readback,
 // pipeline / sampler caches, Clear and the Draw* calls.
 #include "gfx_internal.h"
@@ -714,6 +715,17 @@ bool Device::prepare_inner(D3DPRIMITIVETYPE prim, const VertexDecl* decl, SDL_GP
         }
     }
     k.color_fmt = target_color_format();
+    // D3D9-era hardware cannot blend into 32-bit float targets (CheckDeviceFormat says so, d3d9_main.cpp), and the blend
+    // state is ignored there: the game leaves blending on while it writes the R32F sun shadow map, whose pixel shader puts
+    // alpha = texture alpha - 0.5 (0.5 for opaque texels). Blending that for real smeared every depth with the cleared 1.0,
+    // and the opaque meshes (terrain, trunks, houses, fences) cast no sun shadow
+    if (k.color_fmt == SDL_GPU_TEXTUREFORMAT_R32_FLOAT || k.color_fmt == SDL_GPU_TEXTUREFORMAT_R32G32_FLOAT ||
+        k.color_fmt == SDL_GPU_TEXTUREFORMAT_R32G32B32A32_FLOAT) {
+        k.blend = false;
+        k.src = k.dst = k.op = 0;
+        k.sep = false;
+        k.srca = k.dsta = k.opa = 0;
+    }
     if (prim == D3DPT_TRIANGLEFAN) k.prim = D3DPT_TRIANGLELIST;
     SDL_GPUGraphicsPipeline* p = pipeline_for(k, *vv, decl, strides);
     if (!p) return false;

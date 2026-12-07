@@ -9,6 +9,7 @@
 //       <vector> / <algorithm> instantiations of the object's records, and the id pools. Names provisional.
 //       Functions in ascending address order. Flags: /O2 /MT /Gy /TP.
 //-----------------------------------------------------------------------------
+#include <algorithm>
 #include "game/terrain/terrain_scene_renderer.h"
 #include "engine/render/d3dx_xform.h"
 #include "game/config/options.h"   // g_options
@@ -513,6 +514,19 @@ void render_batch::render_scene(scene* sc)
                         mat = sh0;
                 }
                 texture* t = part->tex[0];
+#if !(defined(_MSC_VER) && !defined(__clang__))
+                {   // port diagnosis: MB_DEPTH_LOG lists each material drawn into a depth / mask pass, once
+                    static const bool want = getenv("MB_DEPTH_LOG") != 0;
+                    static std::vector<const void*> seen;
+                    if (want && seen.size() < 200 && std::find(seen.begin(), seen.end(), (const void*)part) == seen.end()) {
+                        seen.push_back(part);
+                        fprintf(stderr, "MBDEPTH %s mat %s shader %s flags20 %08x skinflags %08x tex %s loaded %d tech %s\n",
+                                sc->mask_pass ? "mask" : "depth", part->name.c_str(), part->shader->name.c_str(), part->shader->flags20,
+                                part->flags, t ? t->name.c_str() : "-", t ? (int)t->loaded : -1,
+                                mat == sh0 ? "sh0" : mat == sh1 ? "sh1" : mat == sh2 ? "sh2" : "sh3");
+                    }
+                }
+#endif
                 if (t) {
                     IDirect3DBaseTexture9* cur = tex_current(t, 0.0f);
                     if (g_render.tex_cache[0] != cur) {
