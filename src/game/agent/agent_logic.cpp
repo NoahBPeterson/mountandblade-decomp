@@ -11229,8 +11229,8 @@ void Agent::move_step(float dt)
         g_mission->scene->collect_boxed(&bmin, &bmax, &ents);
         for (std::vector<rgl::entity*>::iterator it = ents.begin(); it < ents.end(); ++it) {
             rgl::entity* e = *it;
-            unsigned eid = e->game_id;
-            if (e->shape != 0 && e->game_kind == 0xb && eid != pool_id && eid != (unsigned)horse && eid != (unsigned)rider) {
+            if (e->shape != 0 && e->game_kind == 0xb && e->game_id != pool_id && e->game_id != (unsigned)horse && e->game_id != (unsigned)rider) {
+                unsigned eid = e->game_id;
                 Agent* o = &g_mission->agents.pages[eid >> 4][eid & 0xf];
                 if (o->state == 1 && shape_contact_count(&cap, e->shape, 1, &contact) != 0) {
                     vector4 old = np;
