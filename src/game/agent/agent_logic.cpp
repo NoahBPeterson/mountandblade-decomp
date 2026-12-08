@@ -11278,11 +11278,10 @@ void Agent::move_step(float dt)
                             b.init();
                             vector4 nn(-contact.normal.x, -contact.normal.y, -contact.normal.z);
                             b.bone = 7;
-                            int s2 = item.horse_charge() + 5;
-                            float dmg = (((nn.z * v56a4.z + nn.y * v56a4.y + nn.x * v56a4.x) + 0.1f) * (float)s2 * g_module_settings.horse_charge_damage_multiplier) * vel_xy.y * 0.015f;
-                            if (dmg < 0.0f)
-                                dmg = 0.0f;
-                            b.dmg_in = dmg;
+                            float s2 = (float)(item.horse_charge() + 5);
+                            b.dmg_in = (((nn.z * v56a4.z + nn.y * v56a4.y + nn.x * v56a4.x) + 0.1f) * s2 * g_module_settings.horse_charge_damage_multiplier) * vel_xy.y * 0.015f;
+                            if (b.dmg_in < 0.0f)
+                                b.dmg_in = 0.0f;
                             b.dir = nn;
                             b.dir2 = nn;
                             b.attacker = pool_id;
