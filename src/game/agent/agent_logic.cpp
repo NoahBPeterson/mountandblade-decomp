@@ -11195,12 +11195,14 @@ void Agent::move_step(float dt)
             gv = mv_vscale(inv, ((const ::pos&)body->local).rot(p->displacement));
         }
     }
-    vector4 nv(v.x + push.x, v.y + push.y, v.z + push.z);
-    v56a4 = nv;
+    float nvx = v.x + push.x;
+    float nvy = v.y + push.y;
+    float nvz = v.z + push.z;
+    v56a4 = vector4(nvx, nvy, nvz);
     push.x = 0.0f;
     push.y = 0.0f;
     push.z = 0.0f;
-    gv = vector4(nv.x + gv.x, nv.y + gv.y, nv.z + gv.z);
+    gv = vector4(nvx + gv.x, nvy + gv.y, nvz + gv.z);
     np.x = gv.x * dt;
     np.y = gv.y * dt;
     np.z = gv.z * dt;
@@ -11554,7 +11556,7 @@ reset_pos:
         float inv = 1.0f / dt;
         v = vector4(gv.x * inv, gv.y * inv, gv.z * inv);
         float om = 1.0f - k5;
-        v56b4 = vector4(om * v56b4.x + v.x * k5, om * v56b4.y + v.y * k5, om * v56b4.z + v.z * k5);
+        v56b4 = mv_vadd(mv_vscale(om, v56b4), mv_vscale(k5, v));
         vec2 pp;
         pp.x = push.x;
         pp.y = push.y;
