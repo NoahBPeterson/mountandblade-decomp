@@ -11282,8 +11282,8 @@ void Agent::move_step(float dt)
                             b.dmg_in = (((nn.z * v56a4.z + nn.y * v56a4.y + nn.x * v56a4.x) + 0.1f) * s2 * g_module_settings.horse_charge_damage_multiplier) * vel_xy.y * 0.015f;
                             if (b.dmg_in < 0.0f)
                                 b.dmg_in = 0.0f;
-                            b.dir = nn;
-                            b.dir2 = nn;
+                            b.dir = vector4(nn.x, nn.y, nn.z);
+                            b.dir2 = b.dir;
                             b.attacker = pool_id;
                             b.pos = contact.point;
                             b.kind = 2;
