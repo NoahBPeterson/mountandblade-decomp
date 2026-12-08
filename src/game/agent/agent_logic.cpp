@@ -11508,7 +11508,7 @@ reset_pos:
                 play_sound_var(&snd, &var);
             }
         }
-        vector4 vn = v56a4;
+        vector4 vn = v;
         float len2 = (float)sqrt(vn.x * vn.x + vn.z * vn.z + vn.y * vn.y);
         if (len2 > 1e-10f) {
             float inv = 1.0f / len2;
