@@ -11167,7 +11167,7 @@ void Agent::move_step(float dt)
         int fid = floor_face->mc;
         if (fid >= 0) {
             rgl::entity* ent = g_mission->scene->find_entity(fid);
-            if (ent && ent->is_dirty()) {                  // the floor moved this frame: carry the agent with it
+            if (ent && (char)ent->is_dirty()) {                  // the floor moved this frame: carry the agent with it
                 vector4 loc = ent->prev.transform_point_to_local(pos);
                 vector4 wp = ((::pos*)&ent->local)->transform_point(loc);
                 vector4 d = mv_vsub(wp, pos);
@@ -11446,13 +11446,13 @@ void Agent::move_step(float dt)
             face* tf;
             ((rgl::world*)g_mission->scene)->floor_at(&probe, &fz2, &tf);
             float dz2 = pos.z - fz2;
-            bool up = false;
+            int up = 0;
             if (nh > 0) {
                 int jj = nh;
                 vector4* hq = hits;
                 do {
                     if (hq->z > 0.0f)
-                        up = true;
+                        up = 1;
                     hq++;
                 } while (--jj != 0);
             }
