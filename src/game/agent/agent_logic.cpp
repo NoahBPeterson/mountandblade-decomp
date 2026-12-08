@@ -11111,7 +11111,7 @@ done:
 }
 
 // ---- Agent::move_step: the movement / collision step ----------------------------------------------------------------------------------
-void __cdecl bounce(vector4* out, vector4* v, const vector4* n);                    // 0x432e30 (the result is *out)
+vector4* __cdecl bounce(vector4* out, vector4* v, const vector4* n);                  // 0x432e30 (returns out)
 static __forceinline float elapsed_inl(const Timer& t) { return (float)(g_ticks[t.clock] - t.start) * 1e-5f; }
 static __forceinline void mv_vadd_to(vector4& a, const vector4& b) { a.x = a.x + b.x; a.y = a.y + b.y; a.z = a.z + b.z; }
 struct MV3 { float x, y, z; MV3() {} MV3(float a, float b, float c) : x(a), y(b), z(c) {} };
@@ -11236,8 +11236,7 @@ void Agent::move_step(float dt)
                 Agent* o = &g_mission->agents.pages[eid >> 4][eid & 0xf];
                 if (o->state == 1 && shape_contact_count(&cap, e->shape, 1, &contact) != 0) {
                     vector4 old = np;
-                    bounce(&t, &np, &contact.normal);
-                    vector4 rv = t;
+                    vector4 rv = *bounce(&t, &np, &contact.normal);
                     if (this->kind == 1 && vel_xy.y > 4.0f && o->kind == 0 && o->horse == -1) {
                         int st = item.horse_charge();
                         float f = (float)st * 0.03f + 0.1f;
@@ -11263,7 +11262,8 @@ void Agent::move_step(float dt)
                         float len = d2.normalize();
                         if (len < 0.7f) {
                             float pen = (0.7f - len) * -0.6f;
-                            a_v2 tt = ((a_v2&)d2) * pen;
+                            a_v2 tt;
+                            tt = ((a_v2&)d2) * pen;
                             np.x = tt.x + np.x;
                             np.y = tt.y + np.y;
                         }
@@ -11401,7 +11401,6 @@ void Agent::move_step(float dt)
     face* nf;
     int tries;
     float fz;
-    rgl::world* scene = g_mission->scene;
     if (gv.y * gv.y + gv.z * gv.z + gv.x * gv.x == 0.0f) {
         np = pos;
         nf = 0;
@@ -11423,7 +11422,7 @@ void Agent::move_step(float dt)
         tries = 0;
     }
     do {
-        ((rgl::world*)scene)->floor_at(&np, &fz, &nf);
+        ((rgl::world*)g_mission->scene)->floor_at(&np, &fz, &nf);
         face* cur = floor_face;
         if (cur == 0) {
             np = mv_vadd(mv_vscale(0.95f, mv_vsub(np, pos)), pos);
@@ -11434,7 +11433,7 @@ void Agent::move_step(float dt)
                 break;
             nf = cur;
             if (nf == 0)
-                nf = as_face(scene->objs[0]);
+                nf = as_face(g_mission->scene->objs[0]);
             np = pos;
             fz = pos.z;
         }
@@ -11445,7 +11444,7 @@ void Agent::move_step(float dt)
             vector4 probe = mv_vadd(mv_vscale(0.4f, mv_unit_up(mv_vsub(np, pos))), pos);
             float fz2;
             face* tf;
-            ((rgl::world*)scene)->floor_at(&probe, &fz2, &tf);
+            ((rgl::world*)g_mission->scene)->floor_at(&probe, &fz2, &tf);
             float dz2 = pos.z - fz2;
             bool up = false;
             if (nh > 0) {

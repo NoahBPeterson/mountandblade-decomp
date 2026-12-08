@@ -313,7 +313,7 @@ bool ActiveTimer::expired()
 // ---- collision response: removes the approaching component of v along n, with friction ------------------
 // The vectors of 0x432e30 are 16 bytes on its frame (x, y, z and the unused lane: rgl::vector4). The moved velocity is three float locals.
 // @ 0x432e30
-void __cdecl bounce(vector4* out, vector4* v, const vector4* n)
+vector4* __cdecl bounce(vector4* out, vector4* v, const vector4* n)
 {
     vector4 nn(vector4(-n->x, -n->y, -n->z));
     float d = nn.x * v->x + nn.y * v->y + nn.z * v->z;
@@ -328,6 +328,7 @@ void __cdecl bounce(vector4* out, vector4* v, const vector4* n)
         t.x -= f.x; t.y -= f.y; t.z -= f.z;
     }
     out->x = -t.x; out->y = -t.y; out->z = -t.z;
+    return out;
 }
 
 // ---- weighted random pick among an actor's item records -------------------------------------------------
