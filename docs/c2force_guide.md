@@ -73,6 +73,14 @@ moves the rotation cursor, so later picks only line up after a second look. It s
 closer. 0x4db660 `Rec3c::init_screen` went 118 -> 2 bytes in round 1 (9 scratch picks) and matched in round 2 (one
 more pick).
 
+Big functions (hundreds of instructions; Agent::move_step took 55 minutes serial): `--jobs 4` compiles the pair trials and
+the per-kind searches four at a time, `--cheap auto` (default in c2force) uses a precompiled-header unit when it reproduces
+the full unit's bytes and names, `--score regions` (auto from 500 original instructions) judges trials per basic block
+and reports the structural ones with their original address ranges, and `--follow` runs slotwant / icount on a STUCK end.
+All four are passed through only when given, so an older ../vs2005-cpp still works. Needs the c2scope branch
+`c2force-big-functions` (docs/c2/c2force.md "Big functions"). Watch the disk: each traced compile of a big function leaves
+a ~90 MB trace log in c2scope's work/cache (`CCACHE_MAX_GB=3` caps it).
+
 When the final line is `best: MATCH`, land it:
 ```sh
 .venv/bin/python tools/matching/c2force_derive.py src/<module>.cpp <va> --land "what differs, in one line"

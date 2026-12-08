@@ -3,6 +3,7 @@
 --land) record it as c2force-equivalent. Doc: docs/c2force_guide.md, docs/matching.md "c2force-equivalent".
 
 usage: c2force_derive.py SRC VA [--func SYM] [--rounds N] [--directives FILE] [--land "why"] [--keep DIR] [-v]
+                        [--jobs N] [--cheap auto|full|pch|trim|pch+trim] [--score auto|whole|regions] [--follow auto|on|off]
 
 Round 1 runs `c2force.py --asm-vs` (every kind derived from the original's instructions: registers by regmap, slots
 by c2slots, scratch picks by c2scratch, issue orders by schedwant). Each later round drops the directives the last
@@ -25,6 +26,8 @@ import c2force_chk as K   # noqa: E402
 
 
 FLOW_ARGS = []        # --flow-cap N / --flow-time SEC, passed to c2force
+EXTRA_ARGS = []       # --jobs N / --cheap MODE / --score MODE / --follow MODE: passed to c2force only when given (an
+#                       older c2scope without the option would refuse it)
 
 
 def run(src, sym, va, keep, dfile=None, derive=None, write=None, minimize=False):
@@ -42,6 +45,7 @@ def run(src, sym, va, keep, dfile=None, derive=None, write=None, minimize=False)
         cmd += ["--directives", dfile]
     if derive:
         cmd += ["--derive", derive] + FLOW_ARGS
+    cmd += EXTRA_ARGS
     if write:
         cmd += ["--write-directives", write]
     if minimize and write:
@@ -146,12 +150,25 @@ def main():
                     "swap,reg,slot,colour,scratch,flow,order,fpreg,spill; later rounds then derive scratch,flow,order")
     ap.add_argument("--flow-cap", type=int, help="the flow derive's trial compile cap (c2force --flow-cap)")
     ap.add_argument("--flow-time", type=int, help="the flow derive stops starting trials after SEC (c2force --flow-time)")
+    ap.add_argument("--jobs", type=int, metavar="N", help="traced compiles at once inside each c2force run (pair trials "
+                    "and the per-kind searches run in parallel; c2force's default is 2)")
+    ap.add_argument("--cheap", metavar="MODE", help="how c2force's trial compiles are made: auto (its default: a "
+                    "precompiled header of the text before the function when it reproduces the full unit's bytes), "
+                    "full, pch, trim, pch+trim")
+    ap.add_argument("--score", metavar="MODE", choices=("auto", "whole", "regions"), help="c2force --score: judge "
+                    "trials on the shape-equal regions of a big function (regions), the whole function (whole) or by size "
+                    "(auto)")
+    ap.add_argument("--follow", metavar="MODE", choices=("auto", "on", "off"), help="c2force --follow: slotwant / icount "
+                    "on a dead end")
     ap.add_argument("--land", metavar="WHY")
     ap.add_argument("--keep")
     ap.add_argument("-v", action="store_true")
     a = ap.parse_args()
     global VERBOSE
     VERBOSE = a.v
+    for opt in ("jobs", "cheap", "score", "follow"):
+        if getattr(a, opt) is not None:
+            EXTRA_ARGS.extend(["--" + opt, str(getattr(a, opt))])
     if a.flow_cap:
         FLOW_ARGS.extend(["--flow-cap", str(a.flow_cap)])
     if a.flow_time:
