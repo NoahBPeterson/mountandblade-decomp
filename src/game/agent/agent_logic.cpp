@@ -11190,9 +11190,8 @@ void Agent::move_step(float dt)
     if (body && anim[0].cur != -1 && anim[0].sub != -1) {
         AnimDef* r = &defs->data[anim[0].cur];
         if (r->flags & 0x4000) {
-            SubAnim* p = &r->subs[anim[0].sub];
-            float inv = 1.0f / p->scale;
-            gv = mv_vscale(inv, ((const ::pos&)body->local).rot(p->displacement));
+            float inv = 1.0f / r->subs[anim[0].sub].scale;
+            gv = mv_vscale(inv, ((const ::pos&)body->local).rot(r->subs[anim[0].sub].displacement));
         }
     }
     float nvx = v.x + push.x;
