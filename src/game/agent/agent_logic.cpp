@@ -11147,6 +11147,33 @@ inline __declspec(noinline) Blow* Blow::init()      // 0x4353a0
     return this;
 }
 
+#if !(defined(_MSC_VER) && !defined(__clang__))
+// port (Agent::move_step): the contact normal between two agents without its vertical part. A normal that is nearly
+// vertical (one capsule's axis over the other's) has no direction of its own: away from the other agent, or backwards.
+static void port_flat_normal(vector4* n, float dx, float dy, const vector4& fwd)
+{
+    float x = n->x, y = n->y;
+    float l = (float)sqrt(x * x + y * y);
+    if (l < 0.05f) {
+        x = dx;
+        y = dy;
+        l = (float)sqrt(x * x + y * y);
+        if (l < 1e-4f) {
+            x = -fwd.x;
+            y = -fwd.y;
+            l = (float)sqrt(x * x + y * y);
+            if (l < 1e-4f) {
+                x = 1.0f;
+                y = 0.0f;
+                l = 1.0f;
+            }
+        }
+    }
+    n->x = x / l;
+    n->y = y / l;
+    n->z = 0.0f;
+}
+#endif
 // @ 0x45d820
 void Agent::move_step(float dt)
 {
@@ -11157,6 +11184,9 @@ void Agent::move_step(float dt)
     bool hit_ok;
     vector4 hits[16];
     shape_base* shapes[8188];
+#if !(defined(_MSC_VER) && !defined(__clang__))
+    bool port_pushed = false;           // port: pushed out of another agent this step (the contact loop below)
+#endif
     int nh;
     {
     ::pos m = *(::pos*)&body->local;
@@ -11225,7 +11255,16 @@ void Agent::move_step(float dt)
     }
     hit_ok = true;
     contact contact;
+#if !(defined(_MSC_VER) && !defined(__clang__))
+    // port: agents never end a step inside one another (the original's rules leak: a turn is not collision-tested, a
+    // contact normal that is mostly vertical blocks nothing once the floor snap drops the vertical part, and a standing
+    // agent never tests at all). The loop runs for a standing agent too; the original's response stays inside
+    // port_moving, and each agent-agent contact is followed by a horizontal push out of what overlap is left.
+    const bool port_moving = (float)sqrt(np.y * np.y + np.x * np.x + np.z * np.z) > 0.0f;
+    {
+#else
     if ((float)sqrt(np.y * np.y + np.x * np.x + np.z * np.z) > 0.0f) {
+#endif
         std::vector<rgl::entity*> ents;
         g_mission->scene->collect_boxed(&bmin, &bmax, &ents);
         for (std::vector<rgl::entity*>::iterator it = ents.begin(); it < ents.end(); ++it) {
@@ -11233,7 +11272,14 @@ void Agent::move_step(float dt)
             if (e->shape != 0 && e->game_kind == 0xb && e->game_id != pool_id && e->game_id != (unsigned)horse && e->game_id != (unsigned)rider) {
                 unsigned eid = e->game_id;
                 Agent* o = &g_mission->agents.pages[eid >> 4][eid & 0xf];
+#if !(defined(_MSC_VER) && !defined(__clang__))
+                const bool port_hit = o->state == 1 && shape_contact_count(&cap, e->shape, 1, &contact) != 0;
+                if (port_hit)
+                    port_flat_normal(&contact.normal, np.x + pos.x - o->pos.x, np.y + pos.y - o->pos.y, body->local.f);
+                if (port_hit && port_moving) {
+#else
                 if (o->state == 1 && shape_contact_count(&cap, e->shape, 1, &contact) != 0) {
+#endif
                     vector4 old = np;
                     vector4 rv = *bounce(&t, &np, &contact.normal);
                     if (this->kind == 1 && vel_xy.y > 4.0f && o->kind == 0 && o->horse == -1) {
@@ -11291,8 +11337,43 @@ void Agent::move_step(float dt)
                         }
                     }
                 }
+#if !(defined(_MSC_VER) && !defined(__clang__))
+                // A horse breaking through a man on foot (the charge rule above) keeps its way: the man steps out of it
+                // in his own step, by the whole overlap. Every other pair shares the overlap, half each per step.
+                if (port_hit && !(this->kind == 1 && vel_xy.y > 4.0f && o->kind == 0 && o->horse == -1)) {
+                    struct contact c2;
+                    if (shape_contact_count(&cap, e->shape, 1, &c2) != 0) {
+                        float hl = (float)sqrt(c2.normal.x * c2.normal.x + c2.normal.y * c2.normal.y);
+                        port_flat_normal(&c2.normal, np.x + pos.x - o->pos.x, np.y + pos.y - o->pos.y, body->local.f);
+                        // a rider is carried by his horse and never steps himself: all of the overlap with him is ours
+                        const bool port_run_down = this->kind == 0 && horse == -1 && o->kind == 1 && o->vel_xy.y > 4.0f;
+                        float share = (port_run_down || (o->kind == 0 && o->horse != -1)) ? 1.0f : 0.5f;
+                        // two men on foot keep the original's give (they close to ~0.6 m in a press: the 0.7 m rule above)
+                        float slack = (this->kind == 0 && horse == -1 && o->kind == 0 && o->horse == -1) ? 0.15f : -0.002f;
+                        float d = (c2.depth - slack) * share / (hl < 0.4f ? 0.4f : hl);
+                        // no faster than 3 m/s (a man run down: than the horse), so an agent that cannot give way (a wall
+                        // behind it) does not shake
+                        float lim = (port_run_down ? o->vel_xy.y * 1.5f : 3.0f) * dt;
+                        if (lim > 0.25f)
+                            lim = 0.25f;
+                        if (d > lim)
+                            d = lim;
+                        if (d > 0.0f) {
+                            np.x = np.x + c2.normal.x * d;
+                            np.y = np.y + c2.normal.y * d;
+                            m.o = vector4(np.x + pos.x, np.y + pos.y, np.z + pos.z);
+                            cap.transform(&m);
+                            port_pushed = true;
+                        }
+                    }
+                }
+#endif
             } else if (e->shape != 0 && e->game_kind == 0) {
+#if !(defined(_MSC_VER) && !defined(__clang__))
+                if (port_moving && shape_contact_count(&cap, e->shape, 1, &contact) != 0) {
+#else
                 if (shape_contact_count(&cap, e->shape, 1, &contact) != 0) {
+#endif
                     vector4 fv;
                     fv.x = contact.normal.x * contact.depth;
                     fv.y = contact.depth * contact.normal.y;
@@ -11399,7 +11480,11 @@ void Agent::move_step(float dt)
     face* nf;
     int tries;
     float fz;
+#if !(defined(_MSC_VER) && !defined(__clang__))
+    if (gv.y * gv.y + gv.z * gv.z + gv.x * gv.x == 0.0f && !port_pushed) {      // a standing agent pushed out of another moves
+#else
     if (gv.y * gv.y + gv.z * gv.z + gv.x * gv.x == 0.0f) {
+#endif
         np = pos;
         nf = 0;
         tries = 0;
