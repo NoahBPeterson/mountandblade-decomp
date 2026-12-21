@@ -86,7 +86,7 @@ struct Mission {
     rgl::psys* layer0;                               // +0x01b0
     rgl::psys* layer1;                               // +0x01b4
     rgl::psys* layer2;                               // +0x01b8
-    char pad1bc[0x670 - 0x1bc];                 // +0x01bc (0x4b4 bytes; evidence: the same capstone scan finds no access in +0x1bc..+0x66f; its one hit, MissionBlocker::update_ui_continue 0x52ba1d at +0x2b8..+0x2cc, works on a MissionBlocker)
+    char pad1bc[0x670 - 0x1bc];                 // +0x01bc (0x4b4 bytes; evidence: the same capstone scan finds no access in +0x1bc..+0x66f; its one hit, MissionBlocker::update_ui 0x52ba10 at +0x2b8..+0x2cc, works on a MissionBlocker)
     MarkRec recs[64];                           // +0x0670 the entry points (0x472160, 0x484590)
     int scene_counter;                          // +0x5270 (MissionV::init 0x5143f0; start_setup: % 3 salts the weather seeds)
     int unused_after_scene_counter;                                  // +0x5274 (start_setup clears it)

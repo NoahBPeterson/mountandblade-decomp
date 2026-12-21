@@ -1248,114 +1248,23 @@ void MissionBlocker::update_ui()
 
     int m = g_game->editor.game_mode;
     if (m == 0) {
-    if (g_game->ui_hidden != 0)
-        return;
-
-    if (g_keyboard.down[57] == 0 || g_keyboard.prev[57] != 0)
-        goto L_bb21;
-
-    g_game->editor.rt_flag = 1 - g_game->editor.rt_flag;
-    {
-        vector4 v;
-        v.x = 1.0f;
-        v.y = 1.0f;
-        v.z = 1.0f;
-        g_game->editor.rt = v;
-    }
-    g_game->editor.rt_extra = 0;
-    g_app_obj.update_editor_checks();
-    if (g_game->editor.rt_flag == 0) {
-        g_app_obj.refresh_editor_dialog();
-    } else {
-        goto L_bb4b;
-    }
-
-L_bb21:
-    if (g_game->editor.rt_flag == 0 && g_game->editor.flag_c8 == 0) {
-        g_mission->edit_obj->visible = 0;
-        update_editor();      // 0x5305b0 (map_editor_update.cpp)
-        goto L_bbc5;
-    }
-
-L_bb4b:
-    g_mission->sel_marker->visible = 0;
-    update_placement();                      // 0x52f250 (poly_mesh_poly_ray_edit.cpp)
-    goto L_bbc5;
-    } else if (m == 1 || m == 3 || m == 2) {
-        g_mission->sel_marker->visible = 0;
-        g_mission->edit_obj->visible = 0;
-        this->update_cursor();
-    } else if (m == 4) {
-        g_mission->marker_entity->visible = 1;
-        update_mesh_edit();                      // 0x52cf60 (poly_mesh_pick.cpp)
-    }
-
-L_bbc5:
-    if (g_game->editor.game_mode == 0 && g_game->editor.rt_flag == 0) {
-        if ((float)(g_ticks[this->timer_b.clock] - this->timer_b.start) * 1e-05f > 0.05f) {
-            pick_entity();                          // 0x4ed8d0
-            this->timer_b.start = g_ticks[this->timer_b.clock];
+        if (g_game->ui_hidden != 0)
+            return;
+        if (g_keyboard.down[57] != 0 && g_keyboard.prev[57] == 0) {
+            g_game->editor.rt_flag = 1 - g_game->editor.rt_flag;
+            g_game->editor.rt = vector4(1.0f, 1.0f, 1.0f);
+            g_game->editor.rt_extra = 0;
+            g_app_obj.update_editor_checks();
+            if (g_game->editor.rt_flag == 0)
+                g_app_obj.refresh_editor_dialog();
         }
-    }
-    if (this->sel_target == -1) {
-        g_gui.set_overlay(0, 1);
-        float v[2] = { 0.5f, 0.5f };
-        g_gui.set_view(v);
-    }
-}
-
-// @ 0x52ba1d
-// The original 0x52ba1d is the 601-byte interior continuation of update_ui: it begins
-// at `push esi` with EBX=0 and the ZF from the `cmp eax,ebx` in the 13-byte prologue at
-// 0x52ba10, and returns through the caller's epilogue -- it is not a callable function
-// on its own.  A standalone C definition cannot reproduce an interior entry point, so
-// this is the continuation body translated in full as its own function (own prologue /
-// epilogue); the whole state machine is emitted once at 0x52ba10 in MissionBlocker::update_ui.
-void MissionBlocker::update_ui_continue()
-{
-    if (g_keyboard.down[35] != 0 && g_keyboard.prev[35] == 0)
-        g_game->ui_hidden = (g_game->ui_hidden == 0);
-
-    g_mission->cursor->visible = 0;
-    g_mission->marker_entity->visible = 0;
-
-    int m = g_game->editor.game_mode;
-    if (m == 0) {
-    L_bmode0:
-    if (g_game->ui_hidden != 0)
-        return;
-
-    if (g_keyboard.down[57] == 0 || g_keyboard.prev[57] != 0)
-        goto L_bb21;
-
-    g_game->editor.rt_flag = 1 - g_game->editor.rt_flag;
-    {
-        vector4 v;
-        v.x = 1.0f;
-        v.y = 1.0f;
-        v.z = 1.0f;
-        g_game->editor.rt = v;
-    }
-    g_game->editor.rt_extra = 0;
-    g_app_obj.update_editor_checks();
-    if (g_game->editor.rt_flag == 0) {
-        g_app_obj.refresh_editor_dialog();
-    } else {
-        goto L_bb4b;
-    }
-
-L_bb21:
-    if (g_game->editor.rt_flag == 0 && g_game->editor.flag_c8 == 0) {
-        g_mission->edit_obj->visible = 0;
-        update_editor();      // 0x5305b0 (map_editor_update.cpp)
-        goto L_bbc5;
-    }
-
-L_bb4b:
-    g_mission->sel_marker->visible = 0;
-    update_placement();                      // 0x52f250 (poly_mesh_poly_ray_edit.cpp)
-    goto L_bbc5;
-
+        if (g_game->editor.rt_flag == 0 && g_game->editor.flag_c8 == 0) {
+            g_mission->edit_obj->visible = 0;
+            update_editor();                         // 0x5305b0 (map_editor_update.cpp)
+        } else {
+            g_mission->sel_marker->visible = 0;
+            update_placement();                      // 0x52f250 (poly_mesh_poly_ray_edit.cpp)
+        }
     } else if (m == 1 || m == 3 || m == 2) {
         g_mission->sel_marker->visible = 0;
         g_mission->edit_obj->visible = 0;
@@ -1365,7 +1274,6 @@ L_bb4b:
         update_mesh_edit();                      // 0x52cf60 (poly_mesh_pick.cpp)
     }
 
-L_bbc5:
     if (g_game->editor.game_mode == 0 && g_game->editor.rt_flag == 0) {
         if ((float)(g_ticks[this->timer_b.clock] - this->timer_b.start) * 1e-05f > 0.05f) {
             pick_entity();                          // 0x4ed8d0

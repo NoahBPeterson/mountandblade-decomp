@@ -109,7 +109,6 @@ struct MissionBlocker : item_base {
     void draw_order_menu();                                     // 0x52b3c0 (mission_5.cpp)
     // ---- the map editor's per-frame state machine (mission_5.cpp) ----
     __declspec(noinline) void update_ui();                      // 0x52ba10
-    __declspec(noinline) void update_ui_continue();             // 0x52ba1d (interior continuation of update_ui)
     void update_cursor();                                       // 0x52bc80 ray-pick the ground and drive the terrain brush
     __declspec(noinline) void find_position(char* ok, vector4* pos);   // 0x52bdb0 the ground point under the cursor
     void update_mesh_edit();                                    // 0x52cf60 (game/editor/poly_mesh_pick.cpp) the nav mesh editor: pick, move, rotate, scale, copy

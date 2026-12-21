@@ -256,7 +256,6 @@ __declspec(noinline) void __stdcall remove_from_stack(Agent* a, int killed); // 
 // Slice s0052b5c0: the mission order and cursor/terrain helpers.
 //   0x52b5c0  Mission::order_agent          -- give an item/order to one of an agent's four order slots
 //   0x52ba10  MissionBlocker::update_ui     -- per-frame UI/cursor state machine of the map editor
-//   0x52ba1d  interior continuation of 0x52ba10 (EBX/ZF preset) -- translated in full
 //   0x52bc80  MissionBlocker::update_cursor -- ray-pick the ground and drive the terrain brush
 //   0x52bdb0  MissionBlocker::find_position -- screen ray -> world position through the collision world
 // Layouts and callee signatures are the ones verified in the neighbouring slices
