@@ -361,13 +361,15 @@ V2 MissionUi::get_xy()
     {
         vec2 r;
         vector4 pos;
-        Font* font = this->font ? this->font : g_font;
-        pos.z = 0.0f;
-        int arg = -1;
+        Font* font = this->font;
         rgl::mesh* m = tracks[4];
-        pos.x = text_offset.x;
         unsigned flags = text_layout_flags;
         pos.y = text_offset.y;
+        pos.z = 0.0f;
+        int arg = -1;
+        pos.x = text_offset.x;
+        if (font == 0)
+            font = g_font;
         m->clear_geometry();
         font->layout_text(&r.x, &name, &pos, &text_scale.x, m, (const unsigned*)&arg, &rect_min.x, &rect_max.x, flags);
         vec2 rr = r;
