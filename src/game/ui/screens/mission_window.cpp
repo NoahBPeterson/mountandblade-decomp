@@ -215,23 +215,21 @@ void Rec3c::init_screen()
     overlay->set_xy(V2(1.0f, 0.75f));
     {
         tstring n("ui_done");
-        const tstring& t = *g_strtable_c.lookup(n);     // 0x4db6f0: lookup (a fallback string when absent), not find
-        row[0] = new_button(overlay, t, 0.65f, 0.03f, 0.15f, 0.05f);
+        const tstring* t = g_strtable_c.lookup(n);     // 0x4db6f0: lookup (a fallback string when absent), not find
+        ContainerBase* o0 = overlay;                    // overlay read after the lookup, held in a local (the scratch rotation)
+        row[0] = new_button(o0, *t, 0.65f, 0.03f, 0.15f, 0.05f);
     }
     {
         tstring none("");
-        row[2] = new_button(overlay, none, 0.65f, 0.6f, 0.15f, 0.05f);
+        ContainerBase* o = overlay;                     // a local: without it the flag's `or` below splits into load/or/store
+        row[2] = new_button(o, none, 0.65f, 0.6f, 0.15f, 0.05f);
     }
     {
         ((UiA*)row[2])->toggle_flags |= 1;      // original: `or [eax+0x184],1` (a flag bit set, not a plain store)
         tstring n("ui_factions");
         row[2]->set_text(*g_strtable_c.lookup(n));
     }
-    {
-        NodeA* self = static_cast<NodeA*>(overlay);
-        g_gui.dirty = 1;
-        g_gui.objs.push_back(self);
-    }
+    g_gui.add_root(static_cast<NodeA*>(overlay));
     {
         tstring none("");
         overlay->set_text(none);

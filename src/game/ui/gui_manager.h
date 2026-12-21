@@ -138,6 +138,9 @@ struct gui_manager {
     gui_manager();                  // 0x42d5c0
     ~gui_manager();                 // 0x42d3e0
     void reset();                   // 0x42d1b0
+    // install a root window: always inlined (dirty, then push_back of the caller's pointer). Taken by reference: the caller's
+    // pointer is a temporary in a frame slot, stored before the dirty flag (Rec3c::init_screen 0x4db660)
+    void add_root(NodeA* const& w) { dirty = 1; objs.push_back(w); }
     void set_drag(rgl::mesh* p);    // 0x42cd80
     void set_overlay(rgl::mesh* p, bool clear_lines);   // 0x42cdb0
     void draw_string(tstring* s, float height, int arg, char wrap);   // 0x4e43e0 (ret 0x10; src/game/ui/screens/progress_bar_and_load_screens.cpp)

@@ -3,3 +3,4 @@
 ../src/game/ui/screens/mission_window.cpp  ?init_screen@Rec44@@UAEXXZ  004dae40  /O2 /MT /Gy /TP
 ../src/game/ui/screens/mission_window.cpp  ?fill_mission_grid@Rec44@@QAEXXZ  004db090  /O2 /MT /Gy /TP
 ../src/game/ui/screens/mission_window.cpp  ?fill_mission_row@Rec118@@QAEXH@Z  004db440  /O2 /MT /Gy /TP
+../src/game/ui/screens/mission_window.cpp  ?init_screen@Rec3c@@UAEXXZ  004db660  /O2 /MT /Gy /TP
