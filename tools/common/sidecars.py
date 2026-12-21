@@ -3,7 +3,7 @@
 Every decompiled source src/<path>/<stem>.cpp has up to three sidecars, kept in a mirror tree outside src/:
 
     match/manifests/<path>/<stem>.manifest.txt      rows that are byte-exact (run_all.py checks them)
-    match/manifests/<path>/<stem>.nonmatching.txt   rows still open, with the chk.py aligned figure and the notes
+    match/manifests/<path>/<stem>.nonmatching.txt   rows still open, with the chk.py lev figure (Levenshtein distance) and the notes
     match/manifests/<path>/<stem>.partial.txt       rows that are not decompiled yet (assembly transcriptions)
 
 <path>/<stem> is the source's path under src/ without the extension: src/game/agent/ai/agent_ai.cpp ->

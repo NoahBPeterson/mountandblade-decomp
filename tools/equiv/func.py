@@ -3,7 +3,7 @@
 
 Ported from spore-decomp tools/equiv/func.py (commit aaaf5c79f), adapted to M&B: the unpacked exe has no .reloc, so
 the original's relocated fields are recognised by value (a 4-byte displacement/immediate holding an image address, as
-chk.aligned_diff masks them), and the rel32 branches that leave the function.
+chk.insn_keys masks them), and the rel32 branches that leave the function.
 
 Func.relocs maps the offset of each 4-byte relocated field to a token:
   original:  ("abs", value)                     value = the absolute address, or the destination of a rel32 call/jmp

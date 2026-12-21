@@ -2,7 +2,7 @@
 """Variant search: mechanically rewrite one function's source, compile every variant, keep what scores closer.
 
 usage: vsearch.py <file.cpp> <va-hex> [--rounds N] [--jobs J] [--apply] [--keep-unsafe]
-       vsearch.py --batch [--max-aligned 64] [--limit N] [--jobs J] [--apply]   (rows from every *.nonmatching.txt)
+       vsearch.py --batch [--max-lev 64] [--limit N] [--jobs J] [--apply]   (rows from every *.nonmatching.txt)
 
 No model in the loop. The levers a byte-matching lane tries by hand, applied to the text of the function after its
 `// @ 0x<va>` marker:
@@ -12,14 +12,14 @@ No model in the loop. The levers a byte-matching lane tries by hand, applied to 
   zero-test     if (x)  ->  if (x != 0);   if (!x) -> if (x == 0)   (and back)
   stmt-swap     two adjacent one-line statements that share no identifier (decl order moves stack slots)
   decl-hoist    a declaration without initialiser moved to the top of the function body
-Every variant is a whole-TU compile (cl.sh: the laptop's compile server first) scored like chk.py: the aligned figure
-(the .nonmatching.txt column), positional diff as the tie-break. Greedy hill climb: each round tries every single
+Every variant is a whole-TU compile (cl.sh: the laptop's compile server first) scored like chk.py: the lev figure
+(the .nonmatching.txt column). Greedy hill climb: each round tries every single
 rewrite of the current best and takes the best strict improvement, until none improves or it MATCHes.
 
 Safety: every rewrite except stmt-swap and decl-hoist is meaning-preserving by construction. stmt-swap/stmt-move are
 guarded by the shared-identifier check and by _order_safe (no call moves past a statement touching memory, no store
 through a pointer/index past another pointer access), but a non-MATCH result using them is still only reported (marked
-UNVERIFIED), never applied, unless --keep-unsafe. A MATCH is correct by definition. A lower aligned figure is no proof
+UNVERIFIED), never applied, unless --keep-unsafe. A MATCH is correct by definition. A lower lev figure is no proof
 of the original order: 11 of 14 call-crossing reorders reviewed on 2026-11-09 went AGAINST the original's order, and one
 (game_tick 0x5179f0) broke script trigger results. The difftest harness stubs callees, so it cannot catch such moves.
 --apply writes the best variant back to the source only when it is strictly better; re-run chk.py / run_all after.
@@ -589,7 +589,7 @@ class Scorer:
         self.cache = {}
 
     def score(self, text):
-        """(aligned, positional, symbol) for this whole-file text, or None when it does not compile / has no symbol."""
+        """(Levenshtein distance, 0 if byte-exact else 1, symbol) for this whole-file text, or None when it does not compile / has no symbol."""
         h = hashlib.md5(text.encode()).hexdigest()[:12]
         if h in self.cache:
             return self.cache[h]
@@ -636,7 +636,8 @@ class Scorer:
             theirs, omask = self.orig.bytes_and_mask(self.va, n)
             d = sum(1 for i in range(n) if i not in rmask and i not in omask and theirs[i] != mine[i]) + abs(n - self.n0)
             d += len(constant_diffs(consts, sec["relocs"], off, theirs, self.orig.read, mine))
-            al = 0 if d == 0 else chk.aligned_diff(self.theirs0, self.omask0, mine, rmask)
+            al = 0 if d == 0 else chk.lev_diff(self.theirs0, self.omask0, mine, rmask)[0]
+            d = min(d, 1)                          # 0 = byte-exact; no positional count ranks anything
             if best is None or (al, d) < best[:2]:
                 best = (al, d, name)
         return best
@@ -679,7 +680,7 @@ def _beam(sc, text, base, va, rounds, jobs, width, log, t0, src):
             states = scored[:width]
             if scored and scored[0][0] < best[0]:
                 best = scored[0]
-            log("  round %d: %d variants, beam %s, best so far aligned %d diff %d" % (
+            log("  round %d: %d variants, beam %s, best so far lev %d diff %d" % (
                 rnd + 1, len(cands), "/".join(str(s[0][0]) for s in states[:6]), best[0][0], best[0][1]))
             if best[0][1] == 0:
                 break
@@ -702,7 +703,7 @@ def search(src, va, rounds=8, jobs=24, keep_unsafe=False, log=print, beam=1):
     if base is None:
         log("  the source does not compile or the symbol is missing")
         return None
-    log("  start: aligned %d, diff %d  (%s)" % (base[0], base[1], base[2][:70]))
+    log("  start: lev %d, diff %d  (%s)" % (base[0], base[1], base[2][:70]))
     cur_text, cur, applied, tried = text, base, [], 0
     if beam > 1:
         return _beam(sc, text, base, va, rounds, jobs, beam, log, t0, src)
@@ -729,7 +730,7 @@ def search(src, va, rounds=8, jobs=24, keep_unsafe=False, log=print, beam=1):
                 log("  round %d: %d variants, none closer" % (rnd + 1, len(cands)))
                 break
             (al, d), (desc, t, s) = results[0]
-            log("  round %d: %d variants, best aligned %d diff %d  <- %s%s" % (rnd + 1, len(cands), al, d, desc[:110],
+            log("  round %d: %d variants, best lev %d diff %d  <- %s%s" % (rnd + 1, len(cands), al, d, desc[:110],
                                                                              "" if s else "  [unsafe]"))
             cur_text, cur = t, (al, d, cur[2])
             applied.append((desc, s))
@@ -753,7 +754,7 @@ def report(r, apply=False, keep_unsafe=False, log=print):
         return
     gain = r["start"][0] - r["end"][0]
     tag = "MATCH" if r["match"] else ("UNVERIFIED (stmt-swap/decl-hoist: run equiv)" if r["unsafe"] else "")
-    log("  result: aligned %d -> %d, diff %d -> %d, %d variants in %.0f s  %s" %
+    log("  result: lev %d -> %d, diff %d -> %d, %d variants in %.0f s  %s" %
         (r["start"][0], r["end"][0], r["start"][1], r["end"][1], r["tried"], r["secs"], tag))
     if not r["applied"]:
         return
@@ -770,7 +771,7 @@ def report(r, apply=False, keep_unsafe=False, log=print):
         log("  applied to %s" % os.path.relpath(r["src"], ROOT))
 
 
-def nonmatching_rows(max_aligned):
+def nonmatching_rows(max_lev):
     rows = []
     for nm in SC.all_nonmatching():
         src = SC.source_for(nm)
@@ -785,7 +786,7 @@ def nonmatching_rows(max_aligned):
                 va, al = int(p[0], 16), int(p[1])
             except ValueError:
                 continue
-            if 0 < al <= max_aligned and re.search(r"//.*@\s*0x0*%x\b" % va, text, re.I):
+            if 0 < al <= max_lev and re.search(r"//.*@\s*0x0*%x\b" % va, text, re.I):
                 rows.append((al, src, va))
     return sorted(rows, key=lambda r: (r[0], r[1], r[2]))
 
@@ -793,8 +794,8 @@ def nonmatching_rows(max_aligned):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("src", nargs="?"); ap.add_argument("va", nargs="?")
-    ap.add_argument("--batch", action="store_true"); ap.add_argument("--max-aligned", type=int, default=64)
-    ap.add_argument("--min-aligned", type=int, default=1)
+    ap.add_argument("--batch", action="store_true"); ap.add_argument("--max-lev", type=int, default=64)
+    ap.add_argument("--min-lev", type=int, default=1)
     ap.add_argument("--limit", type=int, default=0); ap.add_argument("--rounds", type=int, default=8)
     ap.add_argument("--jobs", type=int, default=24); ap.add_argument("--apply", action="store_true")
     ap.add_argument("--keep-unsafe", action="store_true")
@@ -804,7 +805,7 @@ def main():
     ap.add_argument("--shard", default="", help="K/N: only every N-th row starting at K (run N shards side by side)")
     a = ap.parse_args()
     if a.batch:
-        rows = [r for r in nonmatching_rows(a.max_aligned) if r[0] >= a.min_aligned]
+        rows = [r for r in nonmatching_rows(a.max_lev) if r[0] >= a.min_lev]
         if a.limit:
             rows = rows[:a.limit]
         if a.shard:
@@ -812,7 +813,7 @@ def main():
             rows = rows[k::n]
         tot = dict(rows=0, closer=0, match=0, saved=0)
         for al, src, va in rows:
-            print("%s %08x  (aligned %d)" % (os.path.relpath(src, ROOT), va, al), flush=True)
+            print("%s %08x  (lev %d)" % (os.path.relpath(src, ROOT), va, al), flush=True)
             try:
                 r = search(src, va, a.rounds, a.jobs, a.keep_unsafe, log=lambda s: print(s, flush=True), beam=a.beam)
             except Exception:
@@ -824,7 +825,7 @@ def main():
                 tot["closer"] += 1; tot["saved"] += r["start"][0] - r["end"][0]
             if r and r["match"]:
                 tot["match"] += 1
-        print("== %(rows)d rows: %(closer)d closer, %(match)d MATCH, %(saved)d aligned bytes saved" % tot)
+        print("== %(rows)d rows: %(closer)d closer, %(match)d MATCH, %(saved)d edits saved" % tot)
         return 0
     if not (a.src and a.va):
         ap.error("src and va, or --batch")

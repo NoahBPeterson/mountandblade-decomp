@@ -14,7 +14,7 @@ source wrong (angr's counterexample in words, replayed concretely), or does it o
 
 --fast (one target VA): iterate on a cheap unit (tools/matching/chk_fast.py, c2scope's cheapunit: a cached precompiled
 header of the text before the function, definitions it does not reach removed) instead of the whole translation unit:
-~1-4 s instead of 10-20 s. Use it while editing a function to read aligned figures; they are labelled
+~1-4 s instead of 10-20 s. Use it while editing a function to read its figure; they are labelled
 "(fast unit)". The first use of a (source, va, text before the function) also compiles the full unit and refuses the cheap
 one if the target's code bytes or relocations differ, or if it is not clearly faster (verdict cached in work/chk_fast/).
 A MATCH is NEVER reported from a cheap unit: a 0-diff cheap compile is redone on the full unit, which decides.
@@ -24,8 +24,8 @@ Figures per row: "lev K/N" is THE measure of how far a row is from matching: the
 between the original's N instructions and ours (one inserted, deleted or changed instruction costs 1; relocated fields are
 masked, a jump or call compares by its kind). Rank, compare variants and report by it. No positional byte count is printed:
 one shifted instruction made everything after it count. MATCH is still decided byte by byte (0 differing bytes), so a row
-can read lev 0 and not MATCH: a branch to another place, or a masked constant that differs. "aligned" (difflib, in bytes)
-is kept for the tools that read the .nonmatching.txt column.
+whose instructions all agree but which does not MATCH (a branch to another place, a masked constant that differs) reads 1.
+The .nonmatching.txt column records this figure (check.py, task.py, vsearch.py and wave_audit.py use it too).
 """
 import argparse, atexit, glob, hashlib, json, os, subprocess, sys, time
 
@@ -113,24 +113,10 @@ def insn_keys(theirs, omask, mine, rmask):
 
 
 def lev_diff(theirs, omask, mine, rmask):
-    """(Levenshtein distance in instructions, the original's instruction count)."""
+    """(Levenshtein distance in instructions, the original's instruction count), for a function that does not MATCH: at
+    least 1 (see the module's doc)."""
     a, b = insn_keys(theirs, omask, mine, rmask)
-    return levenshtein([t[0] for t in a], [t[0] for t in b], lambda x, y: y in x), len(a)
-
-
-def aligned_diff(theirs, omask, mine, rmask):
-    """Bytes of the instructions that differ once the two instruction lists are aligned: a changed run costs the larger
-    of its two byte spans, an orig-only or ours-only run its own bytes. Relocated bytes are masked on each side."""
-    import difflib
-    a, b = insn_keys(theirs, omask, mine, rmask)
-    have = {t[0] for t in b}                   # difflib wants one key per instruction: the one our side has, if any
-    a = [(next((k for k in t[0] if k in have), min(t[0])), t[1]) for t in a]
-    sm = difflib.SequenceMatcher(None, [t[0] for t in a], [t[0] for t in b], autojunk=False)
-    d = 0
-    for t, i1, i2, j1, j2 in sm.get_opcodes():
-        if t != "equal":
-            d += max(sum(x[1] for x in a[i1:i2]), sum(x[1] for x in b[j1:j2]))
-    return d
+    return max(1, levenshtein([t[0] for t in a], [t[0] for t in b], lambda x, y: y in x)), len(a)
 
 
 def slice_vas(sid):
@@ -333,12 +319,11 @@ def main():
             how_of[va] = how
             b = best.get(va)
             if b:
-                al, lev = "", "lev 0"
+                lev = "lev 0"
                 if b[0]:
                     theirs0, omask0 = orig.bytes_and_mask(va, n0)
-                    lev = "lev %d/%d" % lev_diff(theirs0, omask0, b[3], b[4])
-                    al = "  aligned %d%s" % (aligned_diff(theirs0, omask0, b[3], b[4]), label)
-                lines.append("%08x %5d  %s%s  %-6s %s%s" % (va, n0, lev, al, how, b[2], "  MATCH" if b[0] == 0 else
+                    lev = "lev %d/%d%s" % (lev_diff(theirs0, omask0, b[3], b[4]) + (label,))
+                lines.append("%08x %5d  %s  %-6s %s%s" % (va, n0, lev, how, b[2], "  MATCH" if b[0] == 0 else
                                                          ("  (size %d vs %d)" % (b[1], n0) if b[1] != n0 else "")))
             else:
                 lines.append("%08x %5d     -  (no marker symbol and no symbol of similar size)" % (va, n0))

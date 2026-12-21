@@ -57,11 +57,11 @@ def score(path, va):
     env = dict(os.environ, MB_RC_ALLOW_LOCAL="1")
     r = subprocess.run([PY, "tools/matching/chk.py", path, "0x%x" % va], cwd=ROOT, capture_output=True, text=True, env=env)
     out = r.stdout + r.stderr
-    m = re.search(r"^%08x\s+\d+\s+lev (\d+)(?:/\d+)?(?:\s+aligned (\d+))?" % va, out, re.M)
+    m = re.search(r"^%08x\s+\d+\s+lev (\d+)" % va, out, re.M)
     if re.search(r"^%08x .* MATCH\s*$" % va, out, re.M):
         return "MATCH", 0
     if m:
-        return "diff", int(m.group(2) or m.group(1))
+        return "diff", int(m.group(1))
     return "compile fail", None
 
 

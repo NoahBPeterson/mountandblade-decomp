@@ -111,7 +111,7 @@ def run_chk(cheap_bytes, full_bytes, verdict_ok=True):
             mock.patch.object(chk, "parse_coff", fake_coff), mock.patch.object(chk, "Original", FakeOrig), \
             mock.patch.object(chk, "load_funcs", lambda: ([0x401000, 0x401008], None)), \
             mock.patch.object(chk, "coff_constants", lambda o: {}), mock.patch.object(chk, "constant_diffs", lambda *a: []), \
-            mock.patch.object(chk, "aligned_diff", lambda *a: 5), mock.patch.object(chk.subprocess, "run", fake_run), \
+            mock.patch.object(chk, "lev_diff", lambda *a: (5, 9)), mock.patch.object(chk.subprocess, "run", fake_run), \
             mock.patch.object(CF, "plan", lambda *a: ([(FakeUnit(), "key")], None)), \
             mock.patch.object(CF, "verdict", lambda k: {"ok": True, "why": ""} if verdict_ok else None), \
             mock.patch.object(CF, "record", lambda *a, **k: {}), mock.patch.object(CF, "CACHE", d), \

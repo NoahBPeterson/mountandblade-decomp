@@ -6,7 +6,7 @@
 Compiles the function's source file (the laptop compile server first, see tools/matching/cl.sh) and compares the
 function with the original (tools/matching/chk.py):
   MATCH      records it: adds the function's .manifest.txt line and removes its .nonmatching.txt line.
-  closer     the aligned figure (bytes of the instructions that still differ) went down: records the new figure in
+  closer     the Levenshtein distance (instructions to change, chk.py's lev) went down: records the new figure in
              the .nonmatching.txt row. Closer is progress.
   further    the figure went up: says so, records nothing (undo the edit or keep working).
 Without a match it prints the instruction diff (original | yours, tools/matching/insn_align.py --show).
@@ -101,11 +101,11 @@ def main():
         f = run([os.path.join(ROOT, "tools", "matching", "chk.py"), src, "%x" % va, "--fast"])
         fout = f.stdout + f.stderr
         fl = next((l for l in fout.splitlines() if l.startswith("%08x" % va)), "")
-        fm = re.search(r"aligned (\d+)", fl)
+        fm = re.search(r"\blev (\d+)", fl)
         tm = next((l for l in fout.splitlines() if l.startswith("fast:")), "")
         if fl and not fl.rstrip().endswith("MATCH") and fm and int(fm.group(1)) >= old:
             fig = int(fm.group(1))
-            print("NO MATCH  0x%08x  aligned %d (fast unit; recorded %d): %s; nothing recorded\n%s" % (
+            print("NO MATCH  0x%08x  lev %d (fast unit; recorded %d): %s; nothing recorded\n%s" % (
                 va, fig, old, "same" if fig == old else "further", tm))
             ledger(va, "same" if fig == old else "further", fig, "recorded %d (fast unit)" % old)
             return 1
@@ -118,11 +118,11 @@ def main():
         return 1
     worse = []
     for l in out.splitlines():
-        mm = re.match(r"([0-9a-f]{8})\s.*aligned (\d+)(?: \(fast unit\))?\s+(\S+)", l)
+        mm = re.match(r"([0-9a-f]{8})\s.*lev (\d+)(?:/\d+)?(?: \(fast unit\))?\s+(\S+)", l)
         if mm and int(mm.group(1), 16) in others and mm.group(3) != "~size":
             o = int(mm.group(1), 16)
             if int(mm.group(2)) > others[o]:
-                worse.append("0x%08x aligned %s (recorded %d)" % (o, mm.group(2), others[o]))
+                worse.append("0x%08x lev %s (recorded %d)" % (o, mm.group(2), others[o]))
     if worse:
         print("WORSE  your edit makes other rows of %s further from the original; nothing recorded. Undo that part "
               "(or, if the change is the idiomatic one, record their new figures by hand and say why):\n  %s"
@@ -130,7 +130,7 @@ def main():
         return 1
     line = next((l for l in out.splitlines() if l.startswith("%08x" % va)), "")
     match = line.rstrip().endswith("MATCH")
-    m = re.search(r"aligned (\d+)", line)
+    m = re.search(r"\blev (\d+)", line)
     new = 0 if match else (int(m.group(1)) if m else None)
     ok, why = module_ok(src)
     if not ok:
@@ -168,7 +168,7 @@ def main():
         print("NO MATCH  0x%08x: chk.py gave no figure:\n%s" % (va, out[-1500:]))
         return 1
     verdict = "closer" if new < old else "further" if new > old else "same"
-    print("NO MATCH  0x%08x  aligned %d (recorded %d): %s" % (va, new, old, verdict))
+    print("NO MATCH  0x%08x  lev %d (recorded %d): %s" % (va, new, old, verdict))
     ledger(va, verdict, new, "recorded %d" % old)
     if verdict == "closer" and not a.dry_run:
         set_row(nm, va, lambda l: re.sub(r"^(\S+)([ \t]+)\d+", lambda mm: "%s%s%d" % (mm.group(1), mm.group(2), new), l, 1))

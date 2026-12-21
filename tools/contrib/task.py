@@ -2,15 +2,15 @@
 """task: everything needed to work on one function (a "context pack", printed). Ported from spore-decomp.
 
   .venv/bin/python tools/contrib/task.py 0x004e3eb0
-  .venv/bin/python tools/contrib/task.py --list [--max-aligned 16] [--max-size 1500] [--max-tries 2]
+  .venv/bin/python tools/contrib/task.py --list [--max-lev 16] [--max-size 1500] [--max-tries 2]
 
 One function: its source file, status (byte-exact / complete but not byte-exact yet), the row's note, compiler flags,
 the original's size, the file's includes, the function's current source, and what to do next.
 
---list: open work, closest to a match first (the aligned figure of its .nonmatching.txt row: bytes of the instructions
+--list: open work, closest to a match first (the lev figure of its .nonmatching.txt row: bytes of the instructions
 that still differ), then smallest. "tries" counts commits that rewrote the row's note (one per earlier attempt that
 did not reach a match; bulk commits touching more than 30 rows are not counted): a row many have tried is a poor
-first pick. Rows whose aligned figure is 0 are symbol-less fragments, not work, and are left out.
+first pick. Rows whose lev figure is 0 are symbol-less fragments, not work, and are left out.
 """
 import argparse, collections, glob, os, re, subprocess, sys
 
@@ -21,7 +21,7 @@ sys.path[:0] = [os.path.join(ROOT, "tools", "matching"), os.path.join(ROOT, "too
 
 
 def rows():
-    """[(va, aligned, note, src, nonmatching file)] from every match/manifests/**/*.nonmatching.txt."""
+    """[(va, lev, note, src, nonmatching file)] from every match/manifests/**/*.nonmatching.txt."""
     out = []
     for nm in SC.all_nonmatching():
         src = SC.source_for(nm)
@@ -109,7 +109,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("va", nargs="?")
     ap.add_argument("--list", action="store_true")
-    ap.add_argument("--max-aligned", type=int, default=64)
+    ap.add_argument("--max-lev", type=int, default=64)
     ap.add_argument("--max-size", type=int, default=1500)
     ap.add_argument("--max-tries", type=int, default=99)
     a = ap.parse_args()
@@ -118,7 +118,7 @@ def main():
         sizes = {}
         out = []
         for va, al, note, src, _nm in rows():
-            if not (0 < al <= a.max_aligned) or t.get(va, 0) > a.max_tries:
+            if not (0 < al <= a.max_lev) or t.get(va, 0) > a.max_tries:
                 continue
             if body(src, va) is None:
                 continue
@@ -127,9 +127,9 @@ def main():
                 continue
             out.append((al, sizes[va], va, t.get(va, 0), os.path.relpath(src, ROOT), note))
         out.sort()
-        print("%d functions with complete source that are not byte-exact yet (aligned <= %d, size <= %d), closest first:"
-              % (len(out), a.max_aligned, a.max_size))
-        print("  %-10s  %7s  %5s  %5s  %s" % ("function", "aligned", "size", "tries", "source / last note"))
+        print("%d functions with complete source that are not byte-exact yet (lev <= %d, size <= %d), closest first:"
+              % (len(out), a.max_lev, a.max_size))
+        print("  %-10s  %7s  %5s  %5s  %s" % ("function", "lev", "size", "tries", "source / last note"))
         for al, size, va, n, src, note in out:
             print("  0x%08x  %7d  %5d  %5d  %s  %s" % (va, al, size, n, src, note[:80]))
         return 0
@@ -147,7 +147,7 @@ def main():
         return 0
     _va, al, note, src, nm = hit[0]
     print("source     %s" % os.path.relpath(src, ROOT))
-    print("status     complete, not byte-exact yet: %d aligned bytes differ (%s)" % (al, os.path.relpath(nm, ROOT)))
+    print("status     complete, not byte-exact yet: Levenshtein distance %d (%s)" % (al, os.path.relpath(nm, ROOT)))
     print("tries      %d earlier attempt(s) rewrote its note" % tries().get(va, 0))
     print("note       %s" % note[:600])
     print("flags      %s" % " ".join(flags_for(src)))

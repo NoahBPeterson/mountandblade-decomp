@@ -6,7 +6,7 @@ usage: rows_after_split.py PART.cpp ...   (the parts of ONE old file)
 1. A row whose symbol the part's object no longer defines (a static the part does not call any more, an implicit /
    inline function that is emitted where it is used) moves to the part whose object defines it.
 2. A row whose bytes no longer match (chk.py) leaves the .manifest.txt for the part's .nonmatching.txt with the figure
-   chk.py measures (aligned bytes), so nothing is dropped silently.
+   chk.py measures (Levenshtein distance), so nothing is dropped silently.
 Prints what it did. Idempotent (a settled row is not in the manifest any more).
 """
 import os, re, subprocess, sys
@@ -70,8 +70,8 @@ def main(parts):
         r = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "matching", "chk.py"), p, ",".join(sorted(bad))],
                            cwd=ROOT, capture_output=True, text=True) if bad else None
         fig = {v: (1, 0) for v in bad}
-        for m in re.finditer(r"^([0-9a-f]{8})\s+\d+\s+lev (\d+)(?:/\d+)?\s+aligned (\d+)", r.stdout if r else "", re.M):
-            fig[m.group(1)] = (max(1, int(m.group(2))), int(m.group(3)))
+        for m in re.finditer(r"^([0-9a-f]{8})\s+\d+\s+lev (\d+)", r.stdout if r else "", re.M):
+            fig[m.group(1)] = (max(1, int(m.group(2))), int(m.group(2)))
         keep, drop = [], []
         for l in man[p]:
             va = l.split()[2].lower()
@@ -82,8 +82,8 @@ def main(parts):
         for l, al in drop:
             f = l.split()
             nm.append("%s\t%d\t%s: byte-exact before the file was split (tools/migrate/restructure.py b); the part no longer sees the "
-                      "callee bodies / statics of the old single object. Measured %d aligned bytes (chk.py)." % (f[2], al, f[1], al))
-            print("demote %s %s: aligned %d" % (f[2], f[1][:50], al))
+                      "callee bodies / statics of the old single object. Measured Levenshtein distance %d (chk.py)." % (f[2], al, f[1], al))
+            print("demote %s %s: lev %d" % (f[2], f[1][:50], al))
         nm.sort(key=lambda l: int(l.split()[0], 16))
         open(nmp, "w").write("\n".join(nm) + ("\n" if nm else ""))
         open(SC.manifest_for(p), "w").write("\n".join(l for l, _ in keep) + ("\n" if keep else ""))

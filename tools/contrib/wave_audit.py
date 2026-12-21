@@ -8,7 +8,7 @@ For the batches' modules (work/batches/<batch>.json), against HEAD:
              placeholder); restore it from git or work/opencode/src_backup/
   SCOPE      a diff hunk inside a function that is neither one of the batch's rows nor in --allow-vas (another
              session's or my own patches), or above the first function (shared helpers, includes)
-  FIGURE     a row whose recorded aligned figure differs from what it compiles to now (check.py records "closer"
+  FIGURE     a row whose recorded lev figure differs from what it compiles to now (check.py records "closer"
              mid-attempt and nothing resets it when the session puts the code back)
   NOTE       a .nonmatching.txt line that is not a row (a note written on its own line)
   LOST       a row of the module's .nonmatching.txt at HEAD that is now in no .nonmatching.txt and no manifest (a
@@ -46,7 +46,7 @@ def measure(src, va):
     line = next((l for l in out.splitlines() if l.startswith(va)), "")
     if line.rstrip().endswith("MATCH"):
         return 0
-    m = re.search(r"aligned (\d+)", line)
+    m = re.search(r"\blev (\d+)", line)
     return int(m.group(1)) if m else None
 
 

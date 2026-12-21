@@ -9,7 +9,7 @@
                                          function x tool table (X applied, ~ only mentioned, blank not applied), or
                                          the functions where TOOL was never applied
 
-Rows: every function in a match/manifests/**/*.nonmatching.txt: module, name, figure (the row's recorded aligned
+Rows: every function in a match/manifests/**/*.nonmatching.txt: module, name, figure (the row's recorded lev
 figure), verdict (docs/equiv_verdicts.json), tier, forced (match/c2force/forced.txt), and `applied`, a list of
 {tool, date, outcome, figure, source[, note]}. Outcomes: a real result (MATCH, PASS, closer, "best 10/6", ...), "ran"
 (the work dir exists, no result recorded), "measured", "configured" (row_opts.json), or "mentioned" (the tool's name
@@ -303,8 +303,8 @@ def seed_blockers(acc):
             fig = rowm.group(6)
             figv = int(fig) if fig.isdigit() else None
             src = "docs/c2force_blockers.md table"
-            # the doc's preamble: chk.py gave the aligned figure, insn_align.py --show the instruction counts
-            acc.add(va, "check", date, "measured", src, figure=figv, note="chk.py aligned figure (now)")
+            # the doc's preamble: chk.py gave the figure, insn_align.py --show the instruction counts
+            acc.add(va, "check", date, "measured", src, figure=figv, note="chk.py figure (now)")
             if not fig.startswith("n/a"):
                 acc.add(va, "insn_align", date, "measured", src, note="changed/only-orig/only-ours " + rowm.group(7))
             for t, hit in tools_in(strip_recs(rowm.group(9))).items():
