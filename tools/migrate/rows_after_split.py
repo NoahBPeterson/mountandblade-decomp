@@ -70,7 +70,7 @@ def main(parts):
         r = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "matching", "chk.py"), p, ",".join(sorted(bad))],
                            cwd=ROOT, capture_output=True, text=True) if bad else None
         fig = {v: (1, 0) for v in bad}
-        for m in re.finditer(r"^([0-9a-f]{8})\s+\d+\s+(\d+) diff\s+aligned (\d+)", r.stdout if r else "", re.M):
+        for m in re.finditer(r"^([0-9a-f]{8})\s+\d+\s+lev (\d+)(?:/\d+)?\s+aligned (\d+)", r.stdout if r else "", re.M):
             fig[m.group(1)] = (max(1, int(m.group(2))), int(m.group(3)))
         keep, drop = [], []
         for l in man[p]:

@@ -20,10 +20,12 @@ one if the target's code bytes or relocations differ, or if it is not clearly fa
 A MATCH is NEVER reported from a cheap unit: a 0-diff cheap compile is redone on the full unit, which decides.
 check.py --fast: the figure first on the cheap unit; a MATCH or a closer figure is redone and recorded from full compiles.
 
-Two counts per row: "diff" is positional (byte i against byte i, plus the size difference; 0 means MATCH), so one shifted
-instruction makes everything after it count. "aligned" first aligns the two instruction lists (difflib, as insn_align.py)
-and counts only the bytes of instructions that are changed or exist on one side: the figure to judge progress by and the
-one the .nonmatching.txt column records.
+Figures per row: "lev K/N" is THE measure of how far a row is from matching: the Levenshtein distance, in instructions,
+between the original's N instructions and ours (one inserted, deleted or changed instruction costs 1; relocated fields are
+masked, a jump or call compares by its kind). Rank, compare variants and report by it. No positional byte count is printed:
+one shifted instruction made everything after it count. MATCH is still decided byte by byte (0 differing bytes), so a row
+can read lev 0 and not MATCH: a branch to another place, or a masked constant that differs. "aligned" (difflib, in bytes)
+is kept for the tools that read the .nonmatching.txt column.
 """
 import argparse, atexit, glob, hashlib, json, os, subprocess, sys, time
 
@@ -37,42 +39,92 @@ from slice import marker_names, demangle_qual, base_ident  # noqa: E402
 SKIP = ("__ehhandler", "__unwindfunclet", "__catch", "__tryend", "$")
 
 
-def aligned_diff(theirs, omask, mine, rmask):
-    """Bytes of the instructions that differ once the two instruction lists are aligned: a changed run costs the larger
-    of its two byte spans, an orig-only or ours-only run its own bytes. Relocated bytes are masked on each side."""
-    import difflib
+def levenshtein(a, b, same=lambda x, y: x == y):
+    """Edit distance of two sequences (insert, delete, substitute: 1 each). Banded (Ukkonen): the band doubles until the
+    distance fits in it, so near rows cost O(n * distance)."""
+    i = 0
+    while i < len(a) and i < len(b) and same(a[i], b[i]):
+        i += 1
+    a, b = a[i:], b[i:]
+    while a and b and same(a[-1], b[-1]):
+        a, b = a[:-1], b[:-1]
+    if not a or not b:
+        return len(a) + len(b)
+    n, m, k = len(a), len(b), max(8, abs(len(a) - len(b)) + 1)
+    inf = n + m + 1
+    while True:
+        prev = [j if j <= k else inf for j in range(m + 1)]
+        for x in range(1, n + 1):
+            cur = [inf] * (m + 1)
+            if x <= k:
+                cur[0] = x
+            ax = a[x - 1]
+            for j in range(max(1, x - k), min(m, x + k) + 1):
+                c = prev[j - 1] if same(ax, b[j - 1]) else 1 + min(prev[j - 1], prev[j], cur[j - 1])
+                cur[j] = c
+            prev = cur
+        if prev[m] <= k or k >= max(n, m):
+            return prev[m]
+        k *= 2
+
+
+def insn_keys(theirs, omask, mine, rmask):
+    """([(accepted keys, size)] of the original, [(key, size)] of ours). A key is (bytes, has a relocated field). Our
+    relocated fields are masked; the original has no relocation table, so a 4-byte field of its that holds an image
+    address may be one: the instruction accepts our key with that field relocated, or with its exact bytes. A flag such
+    as 0x400000 also looks like an address; it equals ours by value and differs from another flag."""
     import capstone
     md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
     md.detail = True
 
-    def toks(data, mask):
-        out, pos = [], 0
+    def walk(data):
+        pos = 0
         while pos < len(data):
             i = next(md.disasm(bytes(data[pos:pos + 16]), pos, 1), None)
-            n = i.size if i is not None else 1
-            if i is not None and (i.mnemonic.startswith("j") or i.mnemonic in ("call", "loop")):
-                key = i.mnemonic.encode()      # relative targets move with any shift: compare the branch kind only
-            else:
-                key = bytes(0 if pos + k in mask else data[pos + k] for k in range(n))
-            out.append((key, n))
-            pos += n
-        return out
-    # the unpacked exe has no relocation table (omask is usually empty): mask the original's 4-byte operands that hold an
-    # image address, the fields our object leaves as relocations
-    om = set(omask)
-    pos = 0
-    while pos < len(theirs):
-        i = next(md.disasm(bytes(theirs[pos:pos + 16]), pos, 1), None)
-        n = i.size if i is not None else 1
-        if i is not None:
-            # exactly the displacement and immediate fields (capstone's offsets), not any 4 bytes that look like one
-            for at, size in ((i.disp_offset, i.disp_size), (i.imm_offset, i.imm_size)):
-                if at and size == 4:
-                    v = int.from_bytes(bytes(theirs[pos + at:pos + at + 4]), "little")
-                    if 0x400000 <= v < 0x10000000:
-                        om.update(range(pos + at, pos + at + 4))
-        pos += n
-    a, b = toks(theirs, om), toks(mine, rmask)
+            yield pos, i, (i.size if i is not None else 1)
+            pos += i.size if i is not None else 1
+
+    def kind(i):                               # relative targets move with any shift: compare the branch kind only
+        if i is not None and (i.mnemonic.startswith("j") or i.mnemonic in ("call", "loop")):
+            return i.mnemonic.encode()
+
+    ours = []
+    for pos, i, n in walk(mine):
+        rel = any(pos + k in rmask for k in range(n))
+        ours.append((kind(i) and (kind(i), False) or
+                     (bytes(0 if pos + k in rmask else mine[pos + k] for k in range(n)), rel), n))
+    orig = []
+    for pos, i, n in walk(theirs):
+        if kind(i):
+            orig.append((frozenset([(kind(i), False)]), n))
+            continue
+        raw = bytes(theirs[pos:pos + n])
+        acc, fields = {(raw, False)}, []
+        for at, size in ((i.disp_offset, i.disp_size), (i.imm_offset, i.imm_size)) if i is not None else ():
+            if at and size == 4 and (0x400000 <= int.from_bytes(raw[at:at + 4], "little") < 0x10000000 or pos + at in omask):
+                fields.append(at)
+        for pick in ([[f] for f in fields] + ([fields] if len(fields) > 1 else [])):
+            b = bytearray(raw)
+            for f in pick:
+                b[f:f + 4] = bytes(4)
+            acc.add((bytes(b), True))
+        orig.append((frozenset(acc), n))
+    return orig, ours
+
+
+def lev_diff(theirs, omask, mine, rmask):
+    """(Levenshtein distance in instructions, the original's instruction count)."""
+    a, b = insn_keys(theirs, omask, mine, rmask)
+    return levenshtein([t[0] for t in a], [t[0] for t in b], lambda x, y: y in x), len(a)
+
+
+def aligned_diff(theirs, omask, mine, rmask):
+    """Bytes of the instructions that differ once the two instruction lists are aligned: a changed run costs the larger
+    of its two byte spans, an orig-only or ours-only run its own bytes. Relocated bytes are masked on each side."""
+    import difflib
+    a, b = insn_keys(theirs, omask, mine, rmask)
+    have = {t[0] for t in b}                   # difflib wants one key per instruction: the one our side has, if any
+    a = [(next((k for k in t[0] if k in have), min(t[0])), t[1]) for t in a]
     sm = difflib.SequenceMatcher(None, [t[0] for t in a], [t[0] for t in b], autojunk=False)
     d = 0
     for t, i1, i2, j1, j2 in sm.get_opcodes():
@@ -281,11 +333,12 @@ def main():
             how_of[va] = how
             b = best.get(va)
             if b:
-                al = ""
+                al, lev = "", "lev 0"
                 if b[0]:
                     theirs0, omask0 = orig.bytes_and_mask(va, n0)
+                    lev = "lev %d/%d" % lev_diff(theirs0, omask0, b[3], b[4])
                     al = "  aligned %d%s" % (aligned_diff(theirs0, omask0, b[3], b[4]), label)
-                lines.append("%08x %5d  %4d diff%s  %-6s %s%s" % (va, n0, b[0], al, how, b[2], "  MATCH" if b[0] == 0 else
+                lines.append("%08x %5d  %s%s  %-6s %s%s" % (va, n0, lev, al, how, b[2], "  MATCH" if b[0] == 0 else
                                                          ("  (size %d vs %d)" % (b[1], n0) if b[1] != n0 else "")))
             else:
                 lines.append("%08x %5d     -  (no marker symbol and no symbol of similar size)" % (va, n0))
