@@ -172,7 +172,7 @@ def main():
     # background: the trace takes minutes on a large row), then run sites / levers / whatif / compare with --from.
     fromx = tool == "symkeys" and "--from" in rest
     cmd = [os.path.join(VS, ".venv", "bin", "python")] + TOOLS[tool] + sub + ([] if fromx else [os.path.join(ROOT, src)])
-    cmd += ["--func", func] + ([] if tool in ("inline", "x87round") else ["--c2", "13.10.3052" if tool == "tsweep" else "13.10"])
+    cmd += ["--func", func] + ([] if tool in ("inline", "x87round") else ["--c2", "13.10.3052"])   # mount&blade.exe is 13.10.3052 (bare "13.10" picks 3077)
     if tool == "slotwant" and "--image" not in rest and "--asm-vs" not in rest:
         # the original's slots are read from the image (callee `ret N` for the push depth), as slotwant.md says for M&B
         cmd += ["--image", os.path.join(ROOT, "work", "mb.analysis.bin"), "--va", "0x%x" % va]
@@ -194,7 +194,7 @@ def main():
     sys.stdout.flush()
     env = dict(os.environ)
     if tool in ("inline", "x87round"):
-        env.setdefault("C2_BUILD", "13.10.3077")   # c2inline takes the build from the environment, not --c2
+        env.setdefault("C2_BUILD", "13.10.3052")   # c2inline takes the build from the environment, not --c2
     if os.path.exists(os.path.join(ROOT, "work", "locks", "laptop_off")):
         env["C2S_OFF"] = "1"              # the laptop is off: every traced compile goes to wine at once (no server timeout)
     sys.exit(subprocess.run(cmd, cwd=VS, env=env).returncode)
