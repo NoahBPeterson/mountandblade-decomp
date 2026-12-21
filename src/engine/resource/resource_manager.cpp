@@ -560,9 +560,8 @@ std::vector<mesh*> resmgr::find_meshes(const rgl::string* prefix)
     int to = prefix->len;
     int from;
     for (std::vector<mesh*>::iterator it = meshes.begin(); it != meshes.end(); ++it) {
-        rgl::string& nm = (*it)->name;
         from = 0;
-        if (!nm.range_equals(from, to, *prefix))
+        if (!(*it)->name.range_equals(from, to, *prefix))
             continue;
         if (to != (*it)->name.len) {
             const char* p = (*it)->name.buf + to;
