@@ -735,6 +735,7 @@ void PolyMesh::compute_edge_creases()
         MVert& a = verts.begin()[e->v0];
         MVert& b = verts.begin()[e->v1];
         vector4 d = b.pos - a.pos;         // direction of the edge (a loop-scoped temporary: the x87 order of its normalisation)
+        float k = 0.0f;                    // set before the inner loop: inferred from the x87 order (cl drops the store)
         float mz = e->mid.z;
         float len = d.length();
         if (len > 1e-10f) {
@@ -747,7 +748,7 @@ void PolyMesh::compute_edge_creases()
             MPoly& f = faces.begin()[e->face[j]];
             const vector4& fn = f.normal;
             if (f.centroid.z > mz) {
-                float k = (d.x * fn.x + (d.y * fn.y + d.z * fn.z)) * 0.2f;
+                k = (d.x * fn.x + (d.y * fn.y + d.z * fn.z)) * 0.2f;
                 s.x = k * d.x; s.y = k * d.y; s.z = k * d.z;
                 n.x = fn.x - s.x; n.y = fn.y - s.y; n.z = fn.z - s.z;
                 float l2 = (float)sqrt((n.y * n.y + n.x * n.x) + n.z * n.z);

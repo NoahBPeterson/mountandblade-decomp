@@ -39,7 +39,7 @@ TOOLS = {"regs": ["tools/c2trace.py", "regs"], "regmap": ["tools/c2trace.py", "r
          "icount": ["tools/icount.py"], "sched": ["tools/c2sched.py"], "il": ["tools/c2trace.py", "il"],
          "tsweep": ["tools/tsweep.py"],
          "helpersweep": ["tools/helpersweep.py"], "effectmine": ["tools/effectmine.py", "mine"],
-         "schedwant": ["tools/schedwant.py"], "symkeys": ["tools/symkeys.py"],
+         "schedwant": ["tools/schedwant.py"], "symkeys": ["tools/symkeys.py"], "sulever": ["tools/sulever.py"],
          "slotwant": ["tools/slotwant.py"],   # frame layout inverse (docs/c2/slotwant.md); gets --image/--va below
          "realize": ["tools/realize.py"],
          "inline": ["tools/c2inline.py"],
