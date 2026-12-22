@@ -1103,17 +1103,19 @@ void Terrain::init_map(TerrainDesc* desc)
         int i;
         for (i = 0; i <= w; i++) {
             cell[i][r].elevation_offset = 0.0f;      // stored through cell[], read back through c: cl keeps the reload (fld elevation_offset; fadd h2)
+            cell[i][r].leveling_value = -1;
             terrain_cell& c = cell[i][r];
             c.pos.z = c.elevation_offset + c.h2;
-            c.leveling_value = -1;
             int k;
             for (k = 0; k < 11; k++)
                 c.layer[k] = 0;
         }
     }
     rgl::vector4 box = world->ambient;
-    float f = box.y + box.z;
-    f = (f + box.x) * g_chunk_scale;
+    float f = box.y;
+    f += box.z;
+    f += box.x;
+    f *= g_chunk_scale;
     int row;
     for (row = 0; row < nx; row++) {
         int col;
@@ -1317,7 +1319,8 @@ void Skin::read(MsStream* s)
             unsigned argb;
             stream_u(s, &argb);
             const rgl::vector4* t = &rgl::unpack_color(&argb);
-            face_textures[i].hair_colors[j] = *t;
+            std::vector<FaceTexture>& textures = face_textures;
+            textures[i].hair_colors[j] = *t;
         }
     }
 
