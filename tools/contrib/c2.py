@@ -79,6 +79,8 @@ def main():
         sys.exit(subprocess.call([os.path.join(VS, ".venv", "bin", "python")] + TOOLS[tool] + ["-h"], cwd=VS))
     if tool not in TOOLS or len(a) < 2:
         die("usage: c2.py {%s|doc} 0x<va> [--src work/match/F.cpp] [args]" % "|".join(TOOLS))
+    if not re.fullmatch(r"(0x)?[0-9a-fA-F]+", a[1]):
+        die("the function's address comes right after the tool name: c2.py %s 0x<va> [args], not %r" % (a[0], a[1]))
     va = int(a[1], 16)
     rest = a[2:]
     src = None
