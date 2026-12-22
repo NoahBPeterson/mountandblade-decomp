@@ -495,11 +495,11 @@ mesh::mesh()
 mesh* scene::get_mesh(skin* r)
 {
     unsigned found = (unsigned)-1;
-    for (unsigned i = 0; i < cache.size(); ) {
-        if (vat(cache, i)->res == r) found = i;
-        i++;
-        if (found != (unsigned)-1) return vat(cache, found);
-    }
+    for (unsigned i = 0; found == (unsigned)-1 && i < cache.size(); i++)
+        if (cache[i]->res == r)
+            found = i;
+    if (found != (unsigned)-1)
+        return cache[found];
     unsigned n = (unsigned)cache.size();
     mesh* m = new mesh;
     m->res = r;
@@ -509,7 +509,7 @@ mesh* scene::get_mesh(skin* r)
     m->radius = 10000.0f;
     m->force_alpha = true;
     cache.push_back(m);
-    return vat(cache, n);
+    return cache[n];
 }
 
 #if !(defined(_MSC_VER) && !defined(__clang__))
