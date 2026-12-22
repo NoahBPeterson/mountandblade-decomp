@@ -6570,6 +6570,15 @@ inline __declspec(noinline) unsigned pack_color(const vector4* c)      // 0x40e4
 }
 }
 
+// a point / a direction through a frame, as append_skinned and transform expand them
+static __forceinline vector4 point_by(const mat4& m, const vector4& p)
+{
+    return vector4(m.s.x * p.x + m.f.x * p.y + m.u.x * p.z + m.o.x, m.s.y * p.x + m.f.y * p.y + m.u.y * p.z + m.o.y, m.s.z * p.x + m.f.z * p.y + m.u.z * p.z + m.o.z);
+}
+static __forceinline vector4 normal_by(const mat4& m, const vector4& p)
+{
+    return vector4(m.s.x * p.x + m.f.x * p.y + m.u.x * p.z, m.s.y * p.x + m.f.y * p.y + m.u.y * p.z, m.s.z * p.x + m.f.z * p.y + m.u.z * p.z);
+}
 // @ 0x44eb00
 void rgl::mesh::append_skinned(mesh* other, const mat4* m, int bone, unsigned col, char flip)
 {
@@ -6616,14 +6625,9 @@ void rgl::mesh::append_skinned(mesh* other, const mat4* m, int bone, unsigned co
     vector4& tint = p;
     new ((void*)&tint) vector4(rgl::unpack_color(&col));   // constructed in place: the hidden return pointer is &tint
     for (unsigned i = 0; i < vs.size(); i++) {
-        const vector4& n = vs[i].pos;
-        vector4 t;
-        t.x = n.x * m->s.x + (m->f.x * n.y + m->u.x * n.z);
         vertex60 v = vs[i];
-        t.y = m->f.y * n.y + (m->u.y * n.z + n.x * m->s.y);
-        t.z = m->f.z * n.y + (m->u.z * n.z + n.x * m->s.z);
-        v.pos = t;
-        v.normal = t;
+        v.pos = normal_by(*m, vs[i].pos);
+        v.normal = v.pos;
         v.index += npts;
         vector4 c;
         c = rgl::unpack_color(&v.color);
@@ -6711,14 +6715,6 @@ static __forceinline const Glyph* font_get(Font* f, int c)
     return &f->ascii[c];
 }
 
-static __forceinline vector4 point_by(const mat4& m, const vector4& p)
-{
-    return vector4(m.s.x * p.x + m.f.x * p.y + m.u.x * p.z + m.o.x, m.s.y * p.x + m.f.y * p.y + m.u.y * p.z + m.o.y, m.s.z * p.x + m.f.z * p.y + m.u.z * p.z + m.o.z);
-}
-static __forceinline vector4 normal_by(const mat4& m, const vector4& p)
-{
-    return vector4(m.s.x * p.x + m.f.x * p.y + m.u.x * p.z, m.s.y * p.x + m.f.y * p.y + m.u.y * p.z, m.s.z * p.x + m.f.z * p.y + m.u.z * p.z);
-}
 // @ 0x44f3c0
 void rgl::mesh::transform(mat4 m)
 {
