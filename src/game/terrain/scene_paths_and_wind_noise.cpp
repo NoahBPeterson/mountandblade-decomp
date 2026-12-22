@@ -217,15 +217,22 @@ vector4 ShadowMap::to_unit(const vector4& p)
     return l;
 }
 
+// a point through a frame, filled one field at a time (gives the original's order for the sums)
+static __forceinline vector4 to_world_inl(const matrix& m, const vector4& p)
+{
+    vector4 t;
+    t.x = m.s.x * p.x + m.f.x * p.y + m.u.x * p.z + m.o.x;
+    t.y = m.s.y * p.x + m.f.y * p.y + m.u.y * p.z + m.o.y;
+    t.z = m.s.z * p.x + m.f.z * p.y + m.u.z * p.z + m.o.z;
+    return t;
+}
 // @ 0x463cc0
 // (the original brackets this body with two inline-asm data markers: jmp +0x10; "WL  ", 12 resp. 13, 0, "WL  ")
 void ShadowMap::fit_bounds()
 {
     WL_MARKER(12)
     cam->view.center = (cam->view.vmin + cam->view.vmax) * 0.5f;
-    cam->view.wcenter = vector4((cam->view.world.u.x * cam->view.center.z + cam->view.world.f.x * cam->view.center.y) + cam->view.world.s.x * cam->view.center.x + cam->view.world.o.x,
-                           (cam->view.world.s.y * cam->view.center.x + cam->view.world.u.y * cam->view.center.z) + cam->view.world.f.y * cam->view.center.y + cam->view.world.o.y,
-                           (cam->view.world.s.z * cam->view.center.x + cam->view.world.u.z * cam->view.center.z) + cam->view.world.f.z * cam->view.center.y + cam->view.world.o.z);
+    cam->view.wcenter = to_world_inl(cam->view.world, cam->view.center);
     cam->view.size = cam->view.vmax - cam->view.vmin;
     WL_MARKER(13)
 }
