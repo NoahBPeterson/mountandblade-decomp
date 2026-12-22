@@ -99,14 +99,12 @@ void MissionBlocker::update_mesh_edit()
         rot2 basis;
         rot2_identity(&basis);
         basis.rotate_2x2(this->yaw);
-        float a = g_keyboard.axis[1] * 0.01;
-        float b = g_keyboard.axis[0] * 0.01;
-        a *= dt;
-        b *= dt;
-        rot2_row t = basis.r[0] * a;
-        rot2_row u = basis.r[1] * b;
-        rot2_row d = t - u;
-        g_mission->nav.update_terrain(g_mission->nav.mode, vector4(d.x, d.y, 0.0f));
+        int mode = g_mission->nav.mode;
+        float a = g_keyboard.axis[1] * dt * 0.01;
+        rot2_row d = basis.r[0] * a;
+        float b = g_keyboard.axis[0] * dt * 0.01;
+        d = d - basis.r[1] * b;
+        g_mission->nav.update_terrain(mode, vector4(d.x, d.y, 0.0f));
         g_mission->need_redraw[0] = 1;
         g_mission->need_redraw[1] = 1;
         g_mission->need_redraw[2] = 1;
@@ -115,12 +113,14 @@ void MissionBlocker::update_mesh_edit()
 
     // --- lift / lower (only while no modifier is held) ------------------------------------------
     if (g_keyboard.down[20] != 0) {
-        float z;
+        vector4 v;
+        v.x = 0.0f;
+        v.y = 0.0f;
         if (g_keyboard.down[0x38] == 0 && g_keyboard.down[0xb8] == 0)
-            z = -((dt * 0.01) * g_keyboard.axis[1]);
+            v.z = -((dt * 0.01) * g_keyboard.axis[1]);
         else
-            z = 0.0f;
-        g_mission->nav.update_terrain(g_mission->nav.mode, vector4(0.0f, 0.0f, z));
+            v.z = 0.0f;
+        g_mission->nav.update_terrain(g_mission->nav.mode, v);
         g_mission->need_redraw[0] = 1;
         g_mission->need_redraw[1] = 1;
         g_mission->need_redraw[2] = 1;
@@ -152,39 +152,23 @@ void MissionBlocker::update_mesh_edit()
         g_mission->need_redraw[2] = 1;
         g_game->editor.dirty = 1;
     }
-    if (g_keyboard.down[44] != 0 && g_keyboard.down[0x38] == 0 && g_keyboard.down[0xb8] == 0) {
-        if (g_keyboard.down[48] != 0)
-            goto L5c6;
-        {
-            rgl::mat3  m;
-            float angle;
-            identity3(&m);
-            angle = ((g_keyboard.axis[1] + g_keyboard.axis[0]) * dt) * 0.005f;
-            m.rotate_about_u(&angle);
-            g_mission->nav.transform_selected(g_mission->nav.mode, &m);
-            g_mission->need_redraw[0] = 1;
-            g_mission->need_redraw[1] = 1;
-            g_mission->need_redraw[2] = 1;
-            g_game->editor.dirty = 1;
-        }
+    if (g_keyboard.down[44] != 0 && g_keyboard.down[0x38] == 0 && g_keyboard.down[0xb8] == 0 && g_keyboard.down[48] == 0) {
+        rgl::mat3  m;
+        float angle;
+        identity3(&m);
+        angle = ((g_keyboard.axis[1] + g_keyboard.axis[0]) * dt) * 0.005f;
+        m.rotate_about_u(&angle);
+        g_mission->nav.transform_selected(g_mission->nav.mode, &m);
+        g_mission->need_redraw[0] = 1;
+        g_mission->need_redraw[1] = 1;
+        g_mission->need_redraw[2] = 1;
+        g_game->editor.dirty = 1;
     }
 
-    // --- highlight colour: the "no key" colour dims all three lanes, a held rotate key dims one -
-L59f:
-    if (g_keyboard.down[48] != 0 && g_keyboard.down[0x38] == 0 && g_keyboard.down[0xb8] == 0)
-        goto L5c6;
-    goto L666;
-
-L5c6:
-    if (g_keyboard.down[45] != 0)
-        goto L673;
-    if (g_keyboard.down[21] != 0)
-        goto L728;
-    if (g_keyboard.down[44] != 0)
-        goto L7dd;
-    {
-        vector4 c;
+    // --- scale the selection: all three axes, or the one whose rotate key is held too -----------
+    if (g_keyboard.down[48] != 0 && g_keyboard.down[0x38] == 0 && g_keyboard.down[0xb8] == 0 && g_keyboard.down[45] == 0 && g_keyboard.down[21] == 0 && g_keyboard.down[44] == 0) {
         float dim = g_one - (((g_keyboard.axis[1] + g_keyboard.axis[0]) * dt) * 0.005f) * g_hilite_dim;
+        vector4 c;
         c.x = dim;
         c.y = dim;
         c.z = dim;
@@ -194,12 +178,7 @@ L5c6:
         g_mission->need_redraw[2] = 1;
         g_game->editor.dirty = 1;
     }
-
-L666:
-    if (g_keyboard.down[45] == 0)
-        goto L71b;
-L673:
-    if (g_keyboard.down[48] != 0 && g_keyboard.down[0x38] == 0 && g_keyboard.down[0xb8] == 0) {
+    if (g_keyboard.down[45] != 0 && g_keyboard.down[48] != 0 && g_keyboard.down[0x38] == 0 && g_keyboard.down[0xb8] == 0) {
         float dim = g_one - (((g_keyboard.axis[1] + g_keyboard.axis[0]) * dt) * 0.005f) * g_hilite_dim;
         vector4 c;
         c.x = dim;
@@ -211,12 +190,7 @@ L673:
         g_mission->need_redraw[2] = 1;
         g_game->editor.dirty = 1;
     }
-
-L71b:
-    if (g_keyboard.down[21] == 0)
-        goto L7d0;
-L728:
-    if (g_keyboard.down[48] != 0 && g_keyboard.down[0x38] == 0 && g_keyboard.down[0xb8] == 0) {
+    if (g_keyboard.down[21] != 0 && g_keyboard.down[48] != 0 && g_keyboard.down[0x38] == 0 && g_keyboard.down[0xb8] == 0) {
         float dim = g_one - (((g_keyboard.axis[1] + g_keyboard.axis[0]) * dt) * 0.005f) * g_hilite_dim;
         vector4 c;
         c.x = 1.0f;
@@ -228,12 +202,7 @@ L728:
         g_mission->need_redraw[2] = 1;
         g_game->editor.dirty = 1;
     }
-
-L7d0:
-    if (g_keyboard.down[44] == 0)
-        goto L885;
-L7dd:
-    if (g_keyboard.down[48] != 0 && g_keyboard.down[0x38] == 0 && g_keyboard.down[0xb8] == 0) {
+    if (g_keyboard.down[44] != 0 && g_keyboard.down[48] != 0 && g_keyboard.down[0x38] == 0 && g_keyboard.down[0xb8] == 0) {
         float dim = g_one - (((g_keyboard.axis[1] + g_keyboard.axis[0]) * dt) * 0.005f) * g_hilite_dim;
         vector4 c;
         c.x = 1.0f;
@@ -246,7 +215,6 @@ L7dd:
         g_game->editor.dirty = 1;
     }
 
-L885:
     // --- rebuild every per-mode table ----------------------------------------------------------
     if (g_keyboard.down[0xd3] != 0 && g_keyboard.prev[0xd3] == 0) {
         g_mission->nav.remove_selected();
