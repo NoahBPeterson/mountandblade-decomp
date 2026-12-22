@@ -1136,13 +1136,19 @@ void Terrain::init_map(TerrainDesc* desc)
     fill_desc_named((TerrainDesc*)desc);
 }
 
-// the terrain hex word field's read (g_terrain.get_bits_inline with the bounds by value: each use is a clone with its
-// own mask local, so the masked value is recomputed per compare, as in the original)
-static unsigned terrain_bits_field(int lo, int hi)
+// the terrain code's map size field, bits 0xa0..0xa1. Each use is expanded with its own locals, so the masked value is
+// recomputed per compare, as in the original. The steps' names are inferred: cl orders `mask & word` by symbol numbers,
+// and a read with fewer named steps loads the two the other way round.
+static int terrain_map_size()
 {
-    unsigned mask = (unsigned)g_bit[hi - lo + 1] - 1;
-    int sh = lo & 0x1f;
-    return ((g_terrain.bits[lo >> 5] & (mask << sh)) >> sh) & mask;
+    int lo = 0xa0, hi = 0xa1;
+    int word = lo >> 5;
+    int shift = lo & 0x1f;
+    int n = hi - lo + 1;
+    unsigned mask = (unsigned)g_bit[n] - 1;
+    unsigned w = g_terrain.bits[word];
+    int v = ((w & (mask << shift)) >> shift) & mask;
+    return v;
 }
 // @ 0x4e8720   Mission::frame_step()
 void Mission::frame_step()
@@ -1151,14 +1157,14 @@ void Mission::frame_step()
         return;
     {
         int mode = 3;
-        if (terrain_bits_field(0xa0, 0xa1)) {
-            if (terrain_bits_field(0xa0, 0xa1) == 1)
-                mode = 2;
-            else if (terrain_bits_field(0xa0, 0xa1) == 2)
-                mode = 2;
-            else if (terrain_bits_field(0xa0, 0xa1) == 3)
-                mode = 2;
-        }
+        if (terrain_map_size() == 0)
+            mode = 3;
+        else if (terrain_map_size() == 1)
+            mode = 2;
+        else if (terrain_map_size() == 2)
+            mode = 2;
+        else if (terrain_map_size() == 3)
+            mode = 2;
         nav.build(scene->hf, mode);
         nav.polygon_to_mesh(marker_poly);
         nav.build_ribbons(marker_ribbons);

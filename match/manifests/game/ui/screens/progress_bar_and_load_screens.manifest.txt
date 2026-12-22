@@ -32,3 +32,4 @@
 ../src/game/ui/screens/progress_bar_and_load_screens.cpp  ?slot_button@C4c31c0@@QAEXPAUContainerBase@@HPAPAUMissionUi@@@Z  004e55f0  /O2 /MT /Gy /TP
 ../src/game/ui/screens/progress_bar_and_load_screens.cpp  $L  004e43b0  /O2 /MT /Gy /TP
 ../src/game/ui/screens/progress_bar_and_load_screens.cpp  $L  004e602b  /O2 /MT /Gy /TP
+../src/game/ui/screens/progress_bar_and_load_screens.cpp  ?frame_step@Mission@@QAEXXZ  004e8720  /O2 /MT /Gy /TP
