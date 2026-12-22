@@ -558,9 +558,8 @@ std::vector<mesh*> resmgr::find_meshes(const rgl::string* prefix)
     std::vector<mesh*> out;
     rgl::string tmp;
     int to = prefix->len;
-    int from;
     for (std::vector<mesh*>::iterator it = meshes.begin(); it != meshes.end(); ++it) {
-        from = 0;
+        int from = 0;
         if (!(*it)->name.range_equals(from, to, *prefix))
             continue;
         if (to != (*it)->name.len) {
@@ -575,7 +574,9 @@ std::vector<mesh*> resmgr::find_meshes(const rgl::string* prefix)
                     }
                 }
             } else {
-                from = (*it)->name.len;
+                // 0x41b9b4/0x41ba2f: the original keeps this dead store. A volatile write is the only
+                // source shape that keeps it while the zero store above stays a non-aliasing temporary.
+                *(volatile int*)&from = (*it)->name.len;
                 continue;
             }
         }
