@@ -779,6 +779,16 @@ k.o = hv_add(hv_mulv(g_mission->frame_b.o, t), hv_mulv(g_mission->frame_a.o, 1.0
 
 static __forceinline float dot3(const vector4& a, const vector4& b) { return a.y * b.y + a.z * b.z + a.x * b.x; }
 struct MatrixProbe { float r[12]; };
+// a x b through references to its own formals: the operand keys give camera_to's x87 load order
+static __forceinline vector4 cross_s4fa790(const vector4& p, const vector4& q)
+{
+    const vector4& a = p;
+    const vector4& b = q;
+    float x = a.y * b.z - a.z * b.y;
+    float y = a.z * b.x - a.x * b.z;
+    float z = a.x * b.y - a.y * b.x;
+    return vector4(x, y, z);
+}
 // @ 0x4fa790
 void Mission::camera_to(const matrix* eye, const float* far_plane)
 {
@@ -801,7 +811,7 @@ void Mission::camera_to(const matrix* eye, const float* far_plane)
         precip_fx->local.u = vector4(0.0f, 0.0f, 1.0f);
         // per-statement references: their keys set the fld/fmul operand order of each product (globopt re-sorts
         // the CSE'd products by base keys); with the inline formals as bases the x lane of the first cross flipped
-        { const vector4& f = precip_fx->local.f; const vector4& u = precip_fx->local.u; precip_fx->local.s = cross(f, u); }
+        { const vector4& f = precip_fx->local.f; const vector4& u = precip_fx->local.u; precip_fx->local.s = cross_s4fa790(f, u); }
         precip_fx->local.s.normalize();
         { const vector4& u = precip_fx->local.u; const vector4& s = precip_fx->local.s; precip_fx->local.f = cross(u, s); }
         if (rain_snd < 0 && precip_mode == 1)
