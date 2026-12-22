@@ -97,7 +97,7 @@ def main():
         rest.remove("--allow-local")
     if any(x.startswith("--c2") or x == "--" for x in rest):
         die("--c2 and the cl flags are filled in by the wrapper; leave them out")
-    for opt in ("--orig", "--export", "--keep", "--from", "--out"):     # the tools run in ../vs2005-cpp: a relative path would resolve there
+    for opt in ("--orig", "--export", "--keep", "--from", "--out", "--asm-ours", "--asm-save"):     # the tools run in ../vs2005-cpp: a relative path would resolve there
         if opt in rest:
             i = rest.index(opt) + 1
             if tool == "realize" and opt == "--from":      # realize's --from is a mode (slots / scratch), not a file
@@ -172,7 +172,9 @@ def main():
     # symkeys --from EXPORT reads a saved trace (no compile, seconds): it must not get the source, which it would take
     # as an edit, nor the cl flags. Export once per source edit (c2.py symkeys 0x<va> export --out X.json, in the
     # background: the trace takes minutes on a large row), then run sites / levers / whatif / compare with --from.
-    fromx = tool == "symkeys" and "--from" in rest
+    # --asm-ours BUNDLE is the same for sites / levers --asm-vs: one `sites --asm-save BUNDLE` (without --trim) holds every
+    # function of the unit, so the unit's other rows need no compile. A bundle is only good for the source it was made from.
+    fromx = tool == "symkeys" and ("--from" in rest or "--asm-ours" in rest)
     cmd = [os.path.join(VS, ".venv", "bin", "python")] + TOOLS[tool] + sub + ([] if fromx else [os.path.join(ROOT, src)])
     cmd += ["--func", func] + ([] if tool in ("inline", "x87round") else ["--c2", "13.10.3052"])   # mount&blade.exe is 13.10.3052 (bare "13.10" picks 3077)
     if tool == "slotwant" and "--image" not in rest and "--asm-vs" not in rest:
