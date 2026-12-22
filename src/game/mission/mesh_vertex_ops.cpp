@@ -241,18 +241,29 @@ void rgl::lod_mesh::append(lod_mesh* src, int bone, const matrix* m, const unsig
         lists[i].append(&src->lists[i], bone, m, color);
 }
 
+// a direction / a point through a frame, as light_mesh expands them: filled one field at a time into a local (returning
+// vector4(...) directly gives cl another order for the sums)
+static __forceinline vector4 rotate_inl(const matrix& m, const vector4& p)
+{
+    vector4 t;
+    t.x = m.s.x * p.x + m.f.x * p.y + m.u.x * p.z;
+    t.y = m.s.y * p.x + m.f.y * p.y + m.u.y * p.z;
+    t.z = m.s.z * p.x + m.f.z * p.y + m.u.z * p.z;
+    return t;
+}
+static __forceinline vector4 to_world_inl(const matrix& m, const vector4& p)
+{
+    vector4 t;
+    t.x = m.s.x * p.x + m.f.x * p.y + m.u.x * p.z + m.o.x;
+    t.y = m.s.y * p.x + m.f.y * p.y + m.u.y * p.z + m.o.y;
+    t.z = m.s.z * p.x + m.f.z * p.y + m.u.z * p.z + m.o.z;
+    return t;
+}
+
 // @ 0x47b7b0 -- the scene lights every vertex of a mesh, bakes the result into the vertex colours and (for the
 // tangent-space material modes) also into the two extra colour words.
 void rgl::world::light_mesh(mesh* m, const matrix* frame, unsigned flags)
 {
-    struct mat_inl : matrix {
-        __forceinline vector4 rot_inl(const vector4& p) const
-        {
-            return vector4(s.x * p.x + f.x * p.y + u.x * p.z,
-                           s.y * p.x + f.y * p.y + u.y * p.z,
-                           s.z * p.x + f.z * p.y + u.z * p.z);
-        }
-    };
     struct fn {
         static __forceinline float dot(const vector4& a, const vector4& b)
         {
@@ -316,8 +327,8 @@ void rgl::world::light_mesh(mesh* m, const matrix* frame, unsigned flags)
         if (flat)
             alpha = (float)(v->color & 0xff) * (1.0f / 255.0f);
 
-        vector4 pos = lm.transform_point_inl(vat(m->points, v->index).a);
-        vector4 nrm = ((const mat_inl&)lm).rot_inl(v->pos);
+        vector4 pos = to_world_inl(lm, vat(m->points, v->index).a);
+        vector4 nrm = rotate_inl(lm, v->pos);
 
         vector4 dir2, col2;
         if (g_use_shaders) {
@@ -329,9 +340,9 @@ void rgl::world::light_mesh(mesh* m, const matrix* frame, unsigned flags)
 
         if (tangent || flat) {
             mat3 fr;
-            fr.u = ((const mat_inl&)lm).rot_inl(v->pos);
-            fr.s = ((const mat_inl&)lm).rot_inl(v->f10);
-            fr.f = ((const mat_inl&)lm).rot_inl(v->f20);
+            fr.u = rotate_inl(lm, v->pos);
+            fr.s = rotate_inl(lm, v->f10);
+            fr.f = rotate_inl(lm, v->f20);
 
             vector4 c;
             c.w = 1.0f;
