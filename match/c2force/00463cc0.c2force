@@ -1,0 +1,4 @@
+# c2force directives (../vs2005-cpp docs/c2/c2force.md), cl 13.10.3052: ?fit_bounds@ShadowMap@@QAEXXZ 0x463cc0.
+# A build forced with them is never a match (docs/matching.md "c2force-equivalent"); check: tools/matching/c2force_chk.py --filter 00463cc0
+# one commutative x87 sort (the first wcenter product m.s.x * p.x): the memory-operand hash keeps only key mod 8 through the << 8, so _p (key 9, mod 1, h2008) can never strictly beat _m (key 15, mod 7, he008); symkeys levers --site 4:_p>_m finds no reader-level edit (only edits inside shared vector4 helpers with 0 other flips). The swap directive forces that one operand order
+swap ?fit_bounds@ShadowMap@@QAEXXZ 95
