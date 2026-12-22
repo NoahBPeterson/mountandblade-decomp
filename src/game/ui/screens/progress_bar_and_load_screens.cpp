@@ -1222,8 +1222,9 @@ void Skin::read(MsStream* s)
     { int n = name.len; name.buf[n - 1] = (name.buf[n - 1] == 'l') ? 'r' : 'R'; }
     hand_r = g_resmgr.get_lod_mesh(name);
     stream_str(s, &head_name);
-    head = g_resmgr.get_lod_mesh(head_name);
-    if (head->count == 0)
+    rgl::lod_mesh* hm = g_resmgr.get_lod_mesh(head_name);
+    head = hm;
+    if (hm->count == 0)
         mb_error("Unable to find face mesh: %s", head_name.c_str());
 
     // the poses
