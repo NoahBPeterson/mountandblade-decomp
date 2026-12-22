@@ -243,7 +243,7 @@ void MissionUi::animate(int)
 
     // --- track E (+0x78): fade +0xa8/+0xac toward +0x88/+0x8c, hand the scaled pair to +0x6c
     if (e4 < periodE) {
-        float inv = g_one / periodE;
+        float inv = 1.0f / periodE;
         float d = periodE - e4;
         float s[2], t[2];                       // the two products of each lane
         s[0] = e4 * anim_size_to.x;
@@ -254,8 +254,8 @@ void MissionUi::animate(int)
         s[1] = t[1] + s[1];
         cur_size.x = s[0] * inv;
         cur_size.y = s[1] * inv;
-        pair.x = cur_size.x * g_k002;
-        pair.y = cur_size.y * g_k002;
+        pair.x = cur_size.x * 0.02f;
+        pair.y = cur_size.y * 0.02f;
         set_size(pair);
         changed = true;
     } else if (c4) {
@@ -263,8 +263,8 @@ void MissionUi::animate(int)
         cur_size.y = anim_size_to.y;
         c4 = 0;
         changed = true;
-        pair.x = cur_size.x * g_k002;
-        pair.y = cur_size.y * g_k002;
+        pair.x = cur_size.x * 0.02f;
+        pair.y = cur_size.y * 0.02f;
         set_size(pair);
     }
 
@@ -274,19 +274,19 @@ void MissionUi::animate(int)
         float fl;
         int c;
 
-        p = ((float)(srcA.dword & 0xff) * (periodA - e0) + (float)(valA.dword & 0xff) * e0) * (g_one / periodA);
+        p = ((float)(srcA.dword & 0xff) * (periodA - e0) + (float)(valA.dword & 0xff) * e0) * (1.0f / periodA);
         fl = floor((double)p);
         c = (int)fl;
         if (!(p - fl <= 0.5f))
             c++;
         col = (unsigned)c;
 
-        p = ((float)srcA.g * (periodA - e0) + (float)valA.g * e0) * (g_one / periodA);
+        p = ((float)srcA.g * (periodA - e0) + (float)valA.g * e0) * (1.0f / periodA);
         fl = floor((double)p);
         c = (int)fl;
         col += (unsigned)(c + !(p - fl <= 0.5f)) << 8;
 
-        p = ((float)srcA.b * (periodA - e0) + (float)valA.b * e0) * (g_one / periodA);
+        p = ((float)srcA.b * (periodA - e0) + (float)valA.b * e0) * (1.0f / periodA);
         fl = floor((double)p);
         c = (int)fl;
         col += (unsigned)(c + !(p - fl <= 0.5f)) << 16;
@@ -303,7 +303,7 @@ void MissionUi::animate(int)
 
     // --- track B (+0x6c): the alpha byte of +0x94 rides under the RGB of +0x14c, call +0x98
     if (e1 < periodB) {
-        float p = ((float)srcB.a * (periodB - e1) + (float)valB.a * e1) * (g_one / periodB);
+        float p = ((float)srcB.a * (periodB - e1) + (float)valB.a * e1) * (1.0f / periodB);
         float fl = floor((double)p);
         int c = (int)fl;
         if (!(p - fl <= 0.5f))
@@ -324,21 +324,21 @@ void MissionUi::animate(int)
         float fl;
         int c;
 
-        p = ((float)(srcC.dword & 0xff) * (periodC - e2) + (float)(valC.dword & 0xff) * e2) * (g_one / periodC);
+        p = ((float)(srcC.dword & 0xff) * (periodC - e2) + (float)(valC.dword & 0xff) * e2) * (1.0f / periodC);
         fl = floor((double)p);
         c = (int)fl;
         if (!(p - fl <= 0.5f))
             c++;
         col = (unsigned)c;
 
-        p = ((float)srcC.g * (periodC - e2) + (float)valC.g * e2) * (g_one / periodC);
+        p = ((float)srcC.g * (periodC - e2) + (float)valC.g * e2) * (1.0f / periodC);
         fl = floor((double)p);
         c = (int)fl;
         if (!(p - fl <= 0.5f))
             c++;
         col += (unsigned)c << 8;
 
-        p = ((float)srcC.b * (periodC - e2) + (float)valC.b * e2) * (g_one / periodC);
+        p = ((float)srcC.b * (periodC - e2) + (float)valC.b * e2) * (1.0f / periodC);
         fl = floor((double)p);
         c = (int)fl;
         if (!(p - fl <= 0.5f))
@@ -357,7 +357,7 @@ void MissionUi::animate(int)
 
     // --- track D (+0x74): the alpha byte of +0x9c rides under the RGB of +0x150, call +0x9c
     if (e3 < periodD) {
-        float p = ((float)srcD.a * (periodD - e3) + (float)valD.a * e3) * (g_one / periodD);
+        float p = ((float)srcD.a * (periodD - e3) + (float)valD.a * e3) * (1.0f / periodD);
         float fl = floor((double)p);
         int c = (int)fl;
         if (!(p - fl <= 0.5f))
@@ -380,8 +380,8 @@ void MissionUi::animate(int)
             h0 = rect_max.x * 0.5f;
         if (text_layout_flags & 0x1000)
             h1 = rect_max.y * 0.5f;
-        pair.x = ((anim_pos_to.x - h0) * e5 + (periodF - e5) * anim_pos_from.x) * (g_one / periodF);
-        pair.y = ((periodF - e5) * anim_pos_from.y + (anim_pos_to.y - h1) * e5) * (g_one / periodF);
+        pair.x = ((anim_pos_to.x - h0) * e5 + (periodF - e5) * anim_pos_from.x) * (1.0f / periodF);
+        pair.y = ((periodF - e5) * anim_pos_from.y + (anim_pos_to.y - h1) * e5) * (1.0f / periodF);
         move_a(pair);                           // track F does not set `changed` (0x4884c4: jmp to the bl test)
     } else if (c5) {
         float h0 = 0.0f;

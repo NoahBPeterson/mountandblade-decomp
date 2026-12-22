@@ -150,8 +150,8 @@ void gui_manager::draw_string(tstring* s, float height, int arg, char wrap)
         w = hi.x - lo.x;
         float sz[2];
         float at[2];
-        sz[0] = hi.x - lo.x + g_k002;
-        sz[1] = hi.y - lo.y + g_k002;
+        sz[0] = hi.x - lo.x + 0.02f;
+        sz[1] = hi.y - lo.y + 0.02f;
         at[0] = lo.x - 0.01f;
         at[1] = lo.y - 0.01f;
         set_rect(at, sz);
@@ -167,10 +167,10 @@ void gui_manager::draw_string(tstring* s, float height, int arg, char wrap)
             float d = widest - w;
             float n = line_x + d;
             line_x = n;
-            if (n < widest * g_half_ratio) {
-                n = n - d * g_ratio_a;
+            if (n < widest * (-0.5f)) {
+                n = n - d * 0.525f;
                 line_x = n;
-                widest = n * g_ratio_b;
+                widest = n * (-2.1f);
             } else {
                 widest = w;
             }
