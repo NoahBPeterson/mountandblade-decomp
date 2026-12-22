@@ -7127,7 +7127,7 @@ void Agent::start_ragdoll()
             v = v56a4;
             link_vel = vector4(0.0f, 0.0f, 0.0f);
             if ((unsigned)horse != (unsigned)-1) {
-                const Agent* other = &g_mission->agents.pages[(unsigned)horse >> 4][(unsigned)horse & 0xf];
+                const Agent* other = &g_mission->agents[(unsigned)horse];
                 link_vel = other->v56a4;
                 v = vector4(0.0f, 0.0f, 0.0f);
             }
@@ -7162,8 +7162,8 @@ void Agent::start_ragdoll()
 
     // the mount: a capsule body for the horse
     unsigned mid = mount_id;
-    if ((int)mid >= 0 && g_mission->agents.pages[mid >> 4][mid & 0xf].body != 0) {
-        const Agent* h = &g_mission->agents.pages[mid >> 4][mid & 0xf];
+    if ((int)mid >= 0 && g_mission->agents[mid].body != 0) {
+        const Agent* h = &g_mission->agents[mid];
         vector4 z0(0.0f, 0.0f, 0.0f);
         rgl::mat3 t;
         matrix R;
