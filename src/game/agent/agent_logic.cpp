@@ -6462,7 +6462,7 @@ void Agent::shoot()
         err = t1 + t2;
         if (err > 0.2f) err = 0.2f;
         if (ms->fog_far < 200.0f) err = dist / ms->fog_far * 0.05f + err;
-        if (::is_night()) err = dist * 0.001f + err;
+        if (g_game->is_night()) err = dist * 0.001f + err;
         d0.x = (0.5f - (float)(rand() % 0x3dc9) * 6.322312e-05f) * err + d0.x;
         d0.y = (0.5f - (float)(rand() % 0x3dc9) * 6.322312e-05f) * err + d0.y;
         d0.z = (0.5f - (float)(rand() % 0x3dc9) * 6.322312e-05f) * err + d0.z;

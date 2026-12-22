@@ -46,7 +46,6 @@ struct NodeA;
 #include "game/mission/mesh_build.h"        // setup_item_meshes (0x47cfe0)
 struct Buffer { virtual ~Buffer(); };                              // 0x487c00 (input_device.cpp: the destructor body the widget base uses)
 // level (trace_ray 0x439d60, query_segment 0x439870): game/terrain/cell_grid.h
-float __cdecl time_of_day();                                       // 0x4356e0 (agent_queries.cpp)
 namespace rgl { vector4 unpack_color(const unsigned* argb); }      // 0x40e4e0 (collision_shapes.cpp: the vector comes back through the hidden pointer)
 struct SceneObject;
 

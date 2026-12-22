@@ -446,16 +446,14 @@ void GameData::set_matrix(const rgl::matrix* m)
     trigger_frame = *m;
 }
 // @ 0x4356e0
-float time_of_day() { return fmod(g_ticks[1] * 1e-5f, 24.0f); }
+float GameData::time_of_day() { return fmod(g_ticks[1] * 1e-5f, 24.0f); }
 // @ 0x435700
-bool is_daytime()
+bool GameData::is_daytime()
 {
     float t = time_of_day();
     return 4.0f <= t && t < 20.0f;
 }
 // @ 0x435740
-bool is_night() { return !is_daytime(); }
-// @ 0x435740 (the member spelling most callers use: identical code, one address in the original)
 bool GameData::is_night() { return !is_daytime(); }
 // @ 0x435790
 char GameData::emit_event(int id, int a, int b)

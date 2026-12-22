@@ -6,10 +6,8 @@
   "first in link_order": 54
  },
  "src_unresolved": 26,
- "aliased": 24,
- "aliases_abi_mismatch": [
-  "GameData::time_of_day()"
- ],
+ "aliased": 23,
+ "aliases_abi_mismatch": [],
  "stl_instantiated": 2,
  "emit_inline_tus": 0,
  "emitted_inline": 0,

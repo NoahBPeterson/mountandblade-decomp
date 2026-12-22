@@ -24,9 +24,9 @@
 ../src/game/agent/agent_queries.cpp  ?range_scale@SoundDef@@QAEMXZ  004355f0  /O2 /MT /Gy /TP
 ../src/game/agent/agent_queries.cpp  ?volume_scale@SoundGroup@@QAEMXZ  00435620  /O2 /MT /Gy /TP
 ../src/game/agent/agent_queries.cpp  ?set_matrix@GameData@@QAEXPBUmatrix@rgl@@@Z  00435650  /O2 /MT /Gy /TP
-../src/game/agent/agent_queries.cpp  ?time_of_day@@YAMXZ  004356e0  /O2 /MT /Gy /TP
-../src/game/agent/agent_queries.cpp  ?is_daytime@@YA_NXZ  00435700  /O2 /MT /Gy /TP
-../src/game/agent/agent_queries.cpp  ?is_night@@YA_NXZ  00435740  /O2 /MT /Gy /TP
+../src/game/agent/agent_queries.cpp  ?time_of_day@GameData@@QAEMXZ  004356e0  /O2 /MT /Gy /TP
+../src/game/agent/agent_queries.cpp  ?is_daytime@GameData@@QAE_NXZ  00435700  /O2 /MT /Gy /TP
+../src/game/agent/agent_queries.cpp  ?is_night@GameData@@QAE_NXZ  00435740  /O2 /MT /Gy /TP
 ../src/game/agent/agent_queries.cpp  ?emit_event@GameData@@QAEDHHH@Z  00435790  /O2 /MT /Gy /TP
 ../src/game/agent/agent_queries.cpp  ?mode_flag1@Mission@@QBEDXZ  00435840  /O2 /MT /Gy /TP
 ../src/game/agent/agent_queries.cpp  ?init_placed@@YGXPAUPlacedObj@@PBH11PBUmatrix@rgl@@@Z  00435860  /O2 /MT /Gy /TP

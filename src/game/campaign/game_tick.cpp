@@ -40,7 +40,6 @@ extern const float g_k002;       // 0x590cd0  marker decay per second
 
 #include "game/common/game_globals.h"      // g_module_settings.disable_food_slot, g_module_settings.player_wounded_treshold (canonical)
 void set_clock_step(int* clock, float step);            // 0x461420
-bool is_daytime();                                          // 0x435700 (true in the 4..20 h window; game/agent/agent_queries.cpp)
 // GameData::remove_party 0x4915d0 (game/world_data)
 #include "engine/resource/res_mgr.h"                         // g_resmgr: get_object 0x419540 (engine/resource/resource_manager.h)
 extern "C" int __cdecl sprintf(char*, const char*, ...);   // 0x536f8f

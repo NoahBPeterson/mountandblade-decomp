@@ -77,9 +77,6 @@ struct Triple { int a, b, c; };
 
 
 // ---- time of day / misc free functions
-float time_of_day();                    // 0x4356e0
-bool is_daytime();                      // 0x435700
-bool is_night();                        // 0x435740
 float __cdecl accel_factor(const float* a, const float* b, const float* c);   // 0x435ae0
 int __cdecl team_leader(const Agent* a);                                   // 0x435b60
 int __cdecl team_leader(const Agent* a); // 0x435b60

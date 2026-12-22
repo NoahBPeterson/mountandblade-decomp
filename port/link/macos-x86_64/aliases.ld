@@ -21,8 +21,6 @@ PROVIDE(_ZN6PartyX8sum_statEj = _ZN5Party8sum_statEi);
 PROVIDE(_ZN6TroopX8set_attrEii = _ZN5Troop8set_attrEii);
 /* FaceKey::translated()  ->  PartyTemplate::translated() */
 PROVIDE(_ZN7FaceKey10translatedEv = _ZN13PartyTemplate10translatedEv);
-/* GameData::time_of_day()  ->  time_of_day()  ABI: cdecl/1 vs cdecl/0 */
-PROVIDE(_ZN8GameData11time_of_dayEv = _Z11time_of_dayv);
 /* ItemKind::translated()  ->  Troop::translated() */
 PROVIDE(_ZN8ItemKind10translatedEv = _ZN5Troop10translatedEv);
 /* ItemKind::find_plural()  ->  Troop::plural_name() */

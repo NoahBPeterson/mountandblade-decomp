@@ -26,7 +26,6 @@ struct shape_base;
 
 struct StratEnt;
 
-bool is_night();                                         // 0x435740 (game/agent/agent_queries.cpp)
 struct PlacedObj;
 void __stdcall init_placed(PlacedObj* o, const int* kind, const int* id, const int* value, const rgl::matrix* m);   // 0x435860 (game/agent/agent_queries.cpp)
 #include "engine/core/std_vec_out_of_line.h"
