@@ -27,3 +27,4 @@
 ../src/game/input/input_device.cpp  ?decode_utf8@@YAXPBUtstring@@PAH1PBH@Z  00487b00  /O2 /MT /Gy /TP
 ../src/game/agent/agent_logic.cpp  ?any_hostile_near@Agent@@QAE_NXZ  00443020  /O2 /MT /Gy /TP
 ../src/game/ui/screens/character_sheet/character_sheet_helpers.cpp  ?load_troop@CharSheet@@QAEXXZ  005094a0  /O2 /MT /Gy /TP
+../src/engine/render/mesh.cpp  ?render@mesh@rgl@@QAEHPAUscene@2@ABUmatrix@2@@Z  00413750  /O2 /MT /Gy /TP
