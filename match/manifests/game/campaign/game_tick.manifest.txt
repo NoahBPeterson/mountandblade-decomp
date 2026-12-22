@@ -9,3 +9,4 @@
 ../src/game/campaign/game_tick.cpp  ?update_markers@GameData@@QAEXXZ  00517140  /O2 /MT /Gy /TP
 ../src/game/campaign/game_tick.cpp  ?weekly_report@GameData@@QAEX_N@Z  005181c0  /O2 /MT /Gy /TP
 ../src/game/campaign/game_tick.cpp  ?tick@GameData@@QAEXM@Z  00516ac0  /O2 /MT /Gy /TP
+../src/game/campaign/game_tick.cpp  ?update_cursor@GameData@@QAEXM@Z  005179f0  /O2 /MT /Gy /TP

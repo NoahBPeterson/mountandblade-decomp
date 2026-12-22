@@ -380,7 +380,7 @@ void GameData::update_cursor(float dt)
 {
     PartyMgr* mgr = &parties;
 
-    mgr->at(mgr->lookup(main_party))->in_sight = 1;
+    mgr->get_party(main_party)->in_sight = 1;
     float radius = mgr->at(mgr->lookup(main_party))->map_speed();
 
     int id = mgr->first_party_id();
@@ -448,14 +448,17 @@ void GameData::update_cursor(float dt)
         mgr->next_party_id(&id);
     }
 
-    int i = 0;
+    // the event-pool cursor: first()'s body, inlined. Its own counter stays a
+    // separate value from i (the original's register split), so scan into j.
+    int j = 0;
     if (events.count > 0) {
         do {
-            if ((&*events.pages.begin())[(unsigned)i >> 4][i & 0xf].in_use != 0)
+            if ((&*events.pages.begin())[(unsigned)j >> 4][j & 0xf].in_use != 0)
                 break;
-            i++;
-        } while (i < events.count);
+            j++;
+        } while (j < events.count);
     }
+    int i = j;
     EventPool* pool = &event_pool(events);
     while ((unsigned)i < (unsigned)pool->count) {
         Event* r = (&*events.pages.begin())[(unsigned)i >> 4] + (i & 0xf);
