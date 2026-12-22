@@ -6,3 +6,4 @@
 ../src/game/mission/mesh_vertex_ops.cpp  ?multiply_color@mesh@rgl@@QAEXPBUvector4@2@@Z  0047b3b0  /O2 /MT /Gy /TP
 ../src/game/mission/mesh_vertex_ops.cpp  ?blend_indexed@Skin@@QAEXPAUmesh@rgl@@PAUArrSet@@PAHPBM@Z  0047c810  /O2 /MT /Gy /TP
 ../src/game/mission/mesh_vertex_ops.cpp  ?set_color@mesh@rgl@@QAEXUvector4@2@@Z  0047af30  /O2 /MT /Gy /TP
+../src/game/mission/mesh_vertex_ops.cpp  ?snap@Terrain@@QAEXPAUmesh@rgl@@@Z  0047c9b0  /O2 /MT /Gy /TP

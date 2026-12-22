@@ -554,27 +554,30 @@ void Skin::blend_indexed(mesh* m, ArrSet* s, int* index, const float* weights)
     }
 }
 
+static __forceinline float clamp01(float f)
+{
+    if (f < 0.0f)
+        return 0.0f;
+    if (f >= 1.0f)
+        return 1.0f;
+    return f;
+}
 // @ 0x47c9b0 -- pull the points of a mesh toward the terrain height near the map edge
 void Terrain::snap(mesh* m)
 {
     m->ensure_local();
-    float f;
-    vector4 v;
     for (unsigned i = 0; i < m->points.size(); i++) {
-        point20* p = &*m->points.begin() + i;
+        point20* p = &m->points[i];
         vector4 g = sample(&p->a.x);
         float dx = g.x - p->a.x;
         float dy = g.y - p->a.y;
-        f = 1.0f - sqrtf(dx * dx + dy * dy) * 0.02f;
-        if (f < 0.0f)
-            continue;
-        else if (f >= 1.0f)
-            f = 1.0f;
-        else if (!(f > 1e-5f))
-            continue;
-        v = p->a;
-        v.z = (1.0f - f) * p->a.z + (g.z - 1.5f) * f;
-        p->a = v;
-        p->b = v;
+        float f = clamp01(1.0f - sqrtf(dx * dx + dy * dy) * 0.02f);
+        if (f > 1e-5f) {
+            vector4 v = p->a;
+            v.z = (1.0f - f) * p->a.z + (g.z - 1.5f) * f;
+            point20& o = m->points[i];
+            o.a = v;
+            o.b = v;
+        }
     }
 }
