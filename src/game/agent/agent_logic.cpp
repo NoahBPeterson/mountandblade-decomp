@@ -6730,6 +6730,7 @@ static __forceinline vector4 normal_by(const mat4& m, const vector4& p)
 void rgl::mesh::transform(mat4 m)
 {
     ensure_local();
+    int j = 0;          // never read: inferred, the original's operand order needs one more initialised local here
     for (unsigned i = 0; i < points.size(); i++) {
         points[i].a = point_by(m, points[i].a);
         points[i].b = point_by(m, points[i].b);

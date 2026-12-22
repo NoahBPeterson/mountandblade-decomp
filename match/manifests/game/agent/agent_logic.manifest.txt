@@ -145,3 +145,4 @@
 ../src/game/agent/agent_logic.cpp  ?cycle_slot@Agent@@QAEXH@Z  0044bc30  /O2 /MT /Gy /TP
 ../src/game/agent/agent_logic.cpp  ?compute_normals@mesh@rgl@@QAEXXZ  00451c50  /O2 /MT /Gy /TP
 ../src/game/agent/agent_logic.cpp  ?pick_attack_dir@Agent@@QAEHI@Z  0043f970  /O2 /MT /Gy /TP
+../src/game/agent/agent_logic.cpp  ?transform@mesh@rgl@@QAEXUmatrix@2@@Z  0044f3c0  /O2 /MT /Gy /TP
