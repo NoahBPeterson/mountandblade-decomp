@@ -1,0 +1,4 @@
+# c2force directives (../vs2005-cpp docs/c2/c2force.md), cl 13.10.3052: ?set_goal_near@Agent@@QAEXPBUvector4@rgl@@PBM@Z 0x43dd70.
+# A build forced with them is never a match (docs/matching.md "c2force-equivalent"); check: tools/matching/c2force_chk.py --filter 0043dd70
+# issue order only: the mode = 2 store is issued one slot late (after mov ecx,[esi], [esp+0x34] vs the original's [esp+0x30]); schedwant: no blocking edge, priority/lexical (stock c2 picks push 0x2400 over store 0x1800); the order chain 5<1<6<7<8 gives the original's bytes. The CFG needs the first cur test written on ai.goal_face so the second test is not jump-threaded away
+order ?set_goal_near@Agent@@QAEXPBUvector4@rgl@@PBM@Z 9 1 < 6

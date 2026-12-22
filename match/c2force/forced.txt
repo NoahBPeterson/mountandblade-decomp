@@ -29,3 +29,4 @@
 ../src/game/ui/screens/character_sheet/character_sheet_helpers.cpp  ?load_troop@CharSheet@@QAEXXZ  005094a0  /O2 /MT /Gy /TP
 ../src/engine/render/mesh.cpp  ?render@mesh@rgl@@QAEHPAUscene@2@ABUmatrix@2@@Z  00413750  /O2 /MT /Gy /TP
 ../src/game/common/game_util.cpp  ?rand_cone_dir@@YAXPAUvector4@rgl@@U12@M@Z  00432c40  /O2 /MT /Gy /TP
+../src/game/agent/agent_logic.cpp  ?set_goal_near@Agent@@QAEXPBUvector4@rgl@@PBM@Z  0043dd70  /O2 /MT /Gy /TP
