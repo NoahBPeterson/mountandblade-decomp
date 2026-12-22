@@ -1,0 +1,4 @@
+# c2force directives (../vs2005-cpp docs/c2/c2force.md), cl 13.10.3052: ?rand_cone_dir@@YAXPAUvector4@rgl@@U12@M@Z 0x432c40.
+# A build forced with them is never a match (docs/matching.md "c2force-equivalent"); check: tools/matching/c2force_chk.py --filter 00432c40
+# issue order only: stock c2 hoists the out-pointer load (prio 0x14000) above the first x87 chain; the order chain gives the original's order (bdiff 0); 0 of 1479 DAG perturbations give it, no source edit known
+order ?rand_cone_dir@@YAXPAUvector4@rgl@@U12@M@Z 1 2 < 3 < 5 < 6
