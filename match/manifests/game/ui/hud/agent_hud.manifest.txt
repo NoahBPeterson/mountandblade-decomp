@@ -19,3 +19,4 @@
 ../src/game/ui/hud/agent_hud.cpp  ?push_back@?$vector@Uvector4@rgl@@V?$allocator@Uvector4@rgl@@@std@@@std@@QAEXABUvector4@rgl@@@Z  004fdff0  /O2 /MT /Gy /TP
 ../src/game/ui/hud/agent_hud.cpp  ?update_camera@MissionBlocker@@QAEXM@Z  004f8c80  /O2 /MT /Gy /TP
 ../src/game/ui/hud/agent_hud.cpp  ?update_status@MissionBlocker@@QAEXXZ  004fb350  /O2 /MT /Gy /TP
+../src/game/ui/hud/agent_hud.cpp  ?camera_to@Mission@@QAEXPBUmatrix@rgl@@PBM@Z  004fa790  /O2 /MT /Gy /TP

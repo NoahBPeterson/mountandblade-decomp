@@ -858,7 +858,8 @@ void Mission::camera_to(const matrix* eye, const float* far_plane)
         k = CL01(k);
         sc2 = k * k;
     }
-    float in = sc2 * (cl01(1.0f - 150.0f / fog_far) * g_env_rows[env_row].size * flare_amt);
+    float fog = cl01(1.0f - 150.0f / fog_far);
+    float in = sc2 * (fog * g_env_rows[env_row].size * flare_amt);
     {
         vector4 col(in * 1.1f, in, in * 0.8f);
         sun_fx_mesh->color = rgl::pack_color(&col);
