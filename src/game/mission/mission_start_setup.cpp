@@ -234,14 +234,12 @@ void Mission::start_setup()
     }
     }
     {
-    vector4 u;
-    {
-    float temper, humidity, fo;
-
     WL_MARKER(5)
     // ---- day time, anchor blend, weather ---------------------------------------------------
     this->day_time = (float)fmod((double)(g_ticks[1] * 1e-5f), 24.0);
-    g_game->blend(&u.x, pa->pos.x, pa->pos.y);
+    vector4 u = g_game->blend(pa->pos.plane());
+    {
+    float temper, humidity, fo;
     WL_MARKER(0xc)
 
     temper = temp[0] * 0.1f + (temp[8] * 0.01f + (temp[3] * 0.001f + (temp[11] * 0.002f +

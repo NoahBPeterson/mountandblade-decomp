@@ -338,7 +338,7 @@ struct GameData {
     const char* module_path(const char* sub);   // 0x4639d0
     void save_scene(int idx);                   // 0x527c90 (mission5/mission_5.cpp: the scene's props and streams to its .sco file)
     void load_scene(int idx);                   // 0x47fbd0 (game/mission/character_meshes.cpp: reads the scene object file of level idx)
-    void blend(float* out, float x, float y);   // 0x471040 (wind / sky blend over the anchors)
+    rgl::vector4 blend(Vec2 at);                // 0x471040 (wind / sky blend over the anchors)
     bool ground_height(rgl::world* lv, const float* p, float* out);   // 0x470f40 (ignores this: blend loads ecx=this, 0x4ed410 ecx=g_game)
     void save_language_files(bool translated);  // 0x4c8ca0
     // ---- src/game/mission (method declarations only; fields at the offsets noted are reached by offset there) ----

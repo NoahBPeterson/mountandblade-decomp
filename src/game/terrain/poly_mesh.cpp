@@ -214,43 +214,46 @@ bool GameData::ground_height(rgl::world* lv, const float* p, float* out)   // a 
     return false;
 }
 
+static __forceinline Vec2 times(const Vec2& a, const float& k) { return Vec2(a.x * k, a.y * k); }
+static __forceinline void accumulate(Vec2& a, const Vec2& b) { a.x += b.x; a.y += b.y; }
+static __forceinline void scale_pair(Vec2& a, const float& k) { a.x *= k; a.y *= k; }
+struct WindBlend { Vec2 p, q; };          // the running value, laid out as the anchors' Block16 (which has an out-of-line constructor)
 // @ 0x471040
-void GameData::blend(float* out, float x, float y)
+rgl::vector4 GameData::blend(Vec2 at)
 {
     vector4 wn = wind_noise();
-    float s1 = 0.0f, s0 = 0.0f, s2 = 0.0f, s3 = 0.0f, sum = 0.0f;
+    WindBlend r;
+    r.p.x = 0.0f;
+    r.p.y = 0.0f;
+    r.q = Vec2(0.0f, 0.0f);
+    float sum = 0.0f;
     const Vec2* xy = pos;
     const Block16* rec = val;
-    int n = 4;
-    do {
-        n--;
-        float dx = xy->x - x;
-        float dy = xy->y - y;
+    for (int n = 4; n != 0; n--) {
+        float dx = xy->x - at.x;
+        float dy = xy->y - at.y;
         float w = 1.0f / (float)sqrt(dx * dx + dy * dy);
-        s1 = w * rec->p.y + s1;
-        s0 = w * rec->p.x + s0;
-        s2 = w * rec->q.x + s2;
-        s3 = s3 + w * rec->q.y;
-        sum = w + sum;
+        r.p.x += w * rec->p.x;
+        r.p.y += w * rec->p.y;
+        accumulate(r.q, times(rec->q, w));
+        sum += w;
         xy++;
         rec++;
-    } while (n != 0);
-    float t = 1.0f / sum;                    // inverse weight sum, then reused for the ground factor (address taken)
-    float r0 = wn.x + t * s0;
-    float r1 = wn.y + t * s1;
-    float r2 = wn.z + s2 * t;
-    float r3 = wn.w + t * s3;
-    if (g_script.level == 0)
-        t = 1.0f;
-    else {
-        // the original passes &x with y the next argument slot; ground_height reads p[0] and p[1], so give it a real pair
-        const Vec2 at(x, y);
-        ground_height((rgl::world*)g_script.level, &at.x, &t);
     }
-    out[0] = r0 - t * 10.0f;
-    out[1] = r1;
-    out[2] = r2 * t + r2;
-    out[3] = r3 * t + r3;
+    float t = 1.0f / sum;
+    scale_pair(r.p, t);
+    scale_pair(r.q, t);
+    r.p.y += wn.y;
+    r.p.x += wn.x;
+    r.q.x += wn.z;
+    r.q.y += wn.w;
+    if (g_script.level != 0)
+        ground_height((rgl::world*)g_script.level, &at.x, &t);
+    else
+        t = 1.0f;
+    r.p.x -= t * 10.0f;
+    accumulate(r.q, times(r.q, t));
+    return *(vector4*)&r;
 }
 
 // @ 0x4711e0
