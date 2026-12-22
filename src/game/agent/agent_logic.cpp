@@ -1147,11 +1147,6 @@ int Agent::move_anim(int mode)
 }
 
 // ---- animation blend update ---------------------------------------------------------------------------------------------------------------------------------------------------------
-static inline Agent* AGENT(unsigned id)
-{
-    Agent** pp = &g_mission->agents.pages[id >> 4];
-    return *pp + (id & 0xf);
-}
 
 // per-tick update of the two animation slots: next sub-animation, bone masks, channel weights from the pitch,
 // head / torso rotations from the look angles
@@ -1253,7 +1248,7 @@ void Agent::update_anims(int unused)
         if (act[i]) {
             AnimDef* d = &defs->data[anim[i].cur];
             if ((d->flags & 1) != 0 && horse >= 0)
-                body->fx->set_rec_phase(i, AGENT(horse)->anim[0].scale);
+                body->fx->set_rec_phase(i, g_mission->agents[horse].anim[0].scale);
             if ((d->flags & 0x1000) == 0) {
                 body->fx->env[i].wt.w[1] = 0.0f;
                 body->fx->env[i].wt.w[0] = 1.0f;
@@ -1362,20 +1357,18 @@ template E1c8* std::vector<E1c8>::_Ufill(E1c8*, size_t, const E1c8&);
 // @ 0x43db90
 void Agent::set_goal_agent(unsigned aid)
 {
-    int a = AGENT(aid)->update_nav_face();
-    if (update_nav_face() != a) {
-        if (ai.path_active != 0 && AGENT(aid)->update_nav_face() == ai.goal_face) {
-            ai.goal_changed = 0;
-            goto done;
-        }
+    if (update_nav_face() == g_mission->agents[aid].update_nav_face()) {
+        ai.path_active = 0;
+    } else if (ai.path_active != 0 && g_mission->agents[aid].update_nav_face() == ai.goal_face) {
+        ai.goal_changed = 0;
+    } else {
         ai.goal_changed = 1;
+        ai.path_active = 0;
     }
-    ai.path_active = 0;
-done:
     ai.goal_agent = aid;
-    ai.goal = AGENT(aid)->pos;
-    ai.goal_dir = AGENT(aid)->v56b4;
-    ai.goal_face = AGENT(aid)->update_nav_face();
+    ai.goal = g_mission->agents[aid].pos;
+    ai.goal_dir = g_mission->agents[aid].v56b4;
+    ai.goal_face = g_mission->agents[aid].update_nav_face();
     ai.path_flag = 0;
     ai.path_state = 2;
 }
