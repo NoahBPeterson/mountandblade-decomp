@@ -13,6 +13,7 @@ struct IDirectInput8A;
 struct IDirectInputDevice8A;
 struct HWND__;
 
+#include "engine/core/timer.h"
 struct Slot {
     IDirectInput8A* dinput;                                 // +0   0x4bc430 (DirectInput8Create)
     IDirectInputDevice8A* kb;                               // +4   the keyboard device (0x100-byte state)
@@ -22,10 +23,8 @@ struct Slot {
     float axis[3];                                          // +0x80c mouse look axes (x, y, wheel)
     float mouse_smooth_x;                                             // +0x818
     float mouse_smooth_y;                                             // +0x81c
-    int clock820;                                           // +0x820
-    __int64 t828;                                           // +0x828
-    int clock830;                                           // +0x830
-    __int64 t838;                                           // +0x838
+    Timer smooth_timer;                                     // +0x820 (Slot::update: set 0.8 s / 0.15 s ahead)
+    Timer wheel_timer;                                      // +0x830 the last wheel click taken (one per half second, read_state)
     char b840;                                              // +0x840
     char pad841[0x848 - 0x841];
 

@@ -61,6 +61,10 @@ static TrackRec* rec_at(TrackRec* base, int idx)
     return r.p;
 }
 
+// Timer::elapsed (0x432c10) as the original expands it in tick: its own float result, so the hour is not folded into the
+// day / week / month / year factors
+static __forceinline float elapsed_i(const Timer& t) { float s = (float)(g_ticks[t.clock] - t.start) * 1e-5f; return s; }
+
 // @ 0x516ac0
 void GameData::tick(float dt)
 {
@@ -113,34 +117,35 @@ void GameData::tick(float dt)
         }
     }
 
-    party_at(&parties, parties.lookup(main_party))->dirty = 1;
+    PartyMgr* pm = &parties;
+    party_at(pm, pm->lookup(main_party))->dirty = 1;
 
     {
-        int v = (int)((g_ticks[game_clock.clock] - game_clock.start) * 1e-5f);
+        int v = (int)(elapsed_i(game_clock));
         if (v > current_hours) {
             update_weather();
             current_hours = v;
         }
     }
     {
-        int v = (int)((g_ticks[game_clock.clock] - game_clock.start) * 1e-5f * (1.0f / 24));
+        int v = (int)(elapsed_i(game_clock) * (1.0f / 24));
         if (v > string_count) {
             train_troops();
             string_count = v;
         }
     }
     {
-        int v = (int)((g_ticks[game_clock.clock] - game_clock.start) * 1e-5f * (1.0f / 168));
+        int v = (int)(elapsed_i(game_clock) * (1.0f / 168));
         if (v > current_weeks)
             current_weeks = v;
     }
     {
-        int v = (int)((g_ticks[game_clock.clock] - game_clock.start) * 1e-5f * (1.0f / 720));
+        int v = (int)(elapsed_i(game_clock) * (1.0f / 720));
         if (v > current_months)
             current_months = v;
     }
     {
-        int v = (int)((g_ticks[game_clock.clock] - game_clock.start) * 1e-5f * (1.0f / 8640));
+        int v = (int)(elapsed_i(game_clock) * (1.0f / 8640));
         if (v > current_years)
             current_years = v;
     }
@@ -152,13 +157,13 @@ void GameData::tick(float dt)
     update_cursor(map_time_step);
 
     int target = -1;
-    int id = parties.first_party_id();
+    int id = pm->first_party_id();
     while ((unsigned)id < parties.serial) {
-        Party* p = party_at(&parties, parties.lookup(id));
+        Party* p = party_at(pm, pm->lookup(id));
         p->tick(map_time_step);
         if (p->action == 8 && (p->flags & 0x20000))
             target = id;
-        parties.next_party_id(&id);
+        pm->next_party_id(&id);
     }
     if (target >= 0)
         remove_party(target);   // 0x4915d0 (game/world_data)
@@ -184,8 +189,9 @@ void GameData::tick(float dt)
         float d = (g_ticks[timer13a80.clock] - timer13a80.start) * 1e-5f;
         if (d >= 0.0f) {
             rest_until_timer = 0;
-            Party* p = party_at(&parties, parties.lookup(main_party));
-            p->flags &= ~(unsigned __int64)0x100;
+            Party* p = party_at(pm, pm->lookup(main_party));
+            unsigned __int64& f = p->flags;
+            f &= ~(unsigned __int64)0x100;
             tstring s("");
             resume_strings(&s, &t13a70);
         }

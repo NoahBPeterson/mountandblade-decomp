@@ -22,8 +22,9 @@
 // ---- data this module owns (values read from the image once by tools/relink/gen_data.py; docs/standalone_data.md) ----
 Slot g_keyboard;                                    // 0xa170c8 (.bss; constructed by the compiler's static initializer, the original's 0x547b50)
 Slot::Slot()
-    : t828(g_ticks[0]), t838(g_ticks[0])
 {
+    smooth_timer.start = g_ticks[0];
+    wheel_timer.start = g_ticks[0];
     memset(down, 0, sizeof down);
     mouse_smooth_x = 0;
     mouse_smooth_y = 0;
@@ -68,6 +69,9 @@ int Slot::read_keys()
     return 0;
 }
 
+// Timer::elapsed (0x432c10), expanded inline by the original
+static __forceinline float elapsed_i(const Timer& t) { return (float)(g_ticks[t.clock] - t.start) * 1e-5f; }
+
 // @ 0x4876e0
 int Slot::read_state()
 {
@@ -88,15 +92,13 @@ int Slot::read_state()
             axis[1] = (float)buf[1];
             axis[2] = (float)buf[2];
             if (buf[2] > 0) {
-                const __int64& now = g_ticks[clock830];
-                if ((float)(now - t838) * 0.00001f > 0.5f) {
-                    t838 = g_ticks[clock830];
+                if (elapsed_i(wheel_timer) > 0.5f) {
+                    wheel_timer.restamp();
                     down[0xee] = 1;
                 }
             } else if (buf[2] < 0) {
-                const __int64& now = g_ticks[clock830];
-                if ((float)(now - t838) * 0.00001f > 0.5f) {
-                    t838 = g_ticks[clock830];
+                if (elapsed_i(wheel_timer) > 0.5f) {
+                    wheel_timer.restamp();
                     down[0xef] = 1;
                 }
             }
@@ -142,12 +144,12 @@ void Slot::update(float dt)
             ch = true;
     }
     if (ch)
-        t828 = g_ticks[clock820] + 80000;
+        smooth_timer.start = g_ticks[smooth_timer.clock] + 80000;
     char& b = b840;
     b = 0;
-    if ((float)(g_ticks[clock820] - t828) * 0.00001f > 0.0f) {
+    if ((float)(g_ticks[smooth_timer.clock] - smooth_timer.start) * 0.00001f > 0.0f) {
         b = 1;
-        t828 = g_ticks[clock820] + 15000;
+        smooth_timer.start = g_ticks[smooth_timer.clock] + 15000;
     }
 }
 
