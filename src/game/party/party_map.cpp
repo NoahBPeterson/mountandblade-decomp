@@ -1128,43 +1128,55 @@ bool NavData::can_move(int from, float x, float y, int to, const float* p, unsig
     return cur == to;
 }
 
+static __forceinline void cross_to(vector4& d, const vector4& a, const vector4& b)
+{
+    float x = a.y * b.z - a.z * b.y;
+    float y = a.z * b.x - a.x * b.z;
+    float z = a.x * b.y - a.y * b.x;
+    d.x = x;
+    d.y = y;
+    d.z = z;
+}
+static __forceinline void scale_by(vector4& v, const float& k) { v.x *= k; v.y *= k; v.z *= k; }
+static __forceinline void rotate_z(vector4& v, const float& a)
+{
+    float c = (float)cos(a);
+    float s = (float)sin(a);
+    float x = c * v.x - s * v.y;
+    v.y = c * v.y + s * v.x;
+    v.x = x;
+}
 // Orient an event record on the map: its frame is the identity with the target as origin; the face under the target gives
 // the height and the up row (the face's record), the heading rotates the forward row, and the rows are scaled by the size
 // class (0.5 + 0.01 * size, at most 2.5).
 // @ 0x4b36a0
-void GameData::init_event(TrackRec* rec)
+void GameData::init_event(TrackRec* r)
 {
-    TrackRec* r = rec;
-    vector4 t = r->pos();
+    vector4 t = *(const vector4*)r;
     float angle = r->f10;
     rgl::matrix m;
     r->frame = *rgl::identity_pos(&m);
-    r->frame.o = t;
+    r->frame.o = *(const vector4*)r;
     face* e = find_at(&t.x);
     if (e) {
         r->frame.o.z = e->w[0].z - ((t.x - e->w[0].x) * e->normal.x + (t.y - e->w[0].y) * e->normal.y) / e->normal.z + 0.01f;
         r->frame.u = ((rgl::world*)g_script.level)->ground->cells[e->m4].trans;
-        float c = cosf(angle);
-        float s = sinf(angle);
-        float ny = c * r->frame.f.y + s * r->frame.f.x;
-        float nx = c * r->frame.f.x - s * r->frame.f.y;
-        r->frame.f.y = ny;
-        r->frame.f.x = nx;
+        rotate_z(r->frame.f, angle);
         // both cross products are built in t's slot (dead after find_at) and copied out whole, so the frame's s.w and
         // f.w are the target's w (0x4b37f0, 0x4b3846 read it back from t)
-        cross_into(t, r->frame.f, r->frame.u);
+        cross_to(t, r->frame.f, r->frame.u);
         r->frame.s = t;
         r->frame.s.normalize();
-        cross_into(t, r->frame.u, r->frame.s);
+        cross_to(t, r->frame.u, r->frame.s);
         r->frame.f = t;
         r->frame.f.normalize();
     }
-    float k = (float)(r->flags & 0xff) * 0.01f + 0.5f;
+    float k = (float)(int)(r->flags & 0xff) * 0.01f + 0.5f;
     if (k > 2.5f)
         k = 2.5f;
-    r->frame.s.x *= k; r->frame.s.y *= k; r->frame.s.z *= k;
-    r->frame.f.x *= k; r->frame.f.y *= k; r->frame.f.z *= k;
-    r->frame.u.x *= k; r->frame.u.y *= k; r->frame.u.z *= k;
+    scale_by(r->frame.s, k);
+    scale_by(r->frame.f, k);
+    scale_by(r->frame.u, k);
 }
 
 // @ 0x4b38f0
