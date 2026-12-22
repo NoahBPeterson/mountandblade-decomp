@@ -27,7 +27,7 @@ one shifted instruction made everything after it count. MATCH is still decided b
 whose instructions all agree but which does not MATCH (a branch to another place, a masked constant that differs) reads 1.
 The .nonmatching.txt column records this figure (check.py, task.py, vsearch.py and wave_audit.py use it too).
 """
-import argparse, atexit, glob, hashlib, json, os, subprocess, sys, time
+import argparse, atexit, glob, hashlib, json, os, subprocess, sys, time, socket
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from cmpobj import parse_coff, REL_SIZES, coff_constants, constant_diffs
@@ -194,6 +194,20 @@ def run_quick(src, obj, flags, vas, best, how_of, no_emu):
         sys.stdout.flush()
 
 
+def server_live():
+    """Do cl.sh's compiles go to a compile server that answers? There a whole unit takes 1-5 s, while --fast's /Yc and
+    /Yu units can only run here under wine (rcl.py does not ship a .pch)."""
+    if os.environ.get("MB_RC") == "0" or os.path.exists(os.path.join(ROOT, "work", "locks", "laptop_off")):
+        return False
+    try:
+        ep = os.environ.get("MB_RC_ENDPOINT") or open(os.path.expanduser("~/.config/mb-compile-server")).read().strip()
+        host, port = ep.rsplit(":", 1)
+        socket.create_connection((host, int(port)), timeout=2).close()
+        return True
+    except (OSError, ValueError):
+        return False
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("src"); ap.add_argument("targets", nargs="+")
@@ -333,6 +347,8 @@ def main():
     chosen = None           # the object the figure comes from: obj (full) or fast_obj
     if a.fast and len(vas) != 1:
         fast_note = "--fast needs exactly one target VA; compiling the full unit"
+    elif a.fast and server_live():
+        fast_note = "full unit (the compile server is up; precompiled headers only work on this machine)"
     elif a.fast:
         va0 = vas[0]
         import chk_fast as CF

@@ -2,6 +2,8 @@
 """Tests for chk.py --fast (tools/matching/chk_fast.py): cache keying, the fallback on a byte difference, and that a
 MATCH is never reported from a cheap unit alone. Run: .venv/bin/python -m unittest tools/matching/test_chk_fast.py"""
 import io, os, sys, tempfile, unittest
+import os
+os.environ["MB_RC"] = "0"      # the cheap unit is only used when no compile server is live (chk.py server_live)
 from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
