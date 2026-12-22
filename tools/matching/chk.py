@@ -222,13 +222,19 @@ def main():
     ap.add_argument("--symbol", action="append", default=[], metavar="0xVA=MANGLED",
                     help="bind this VA to exactly this object symbol (repeatable): for ICF twins and template instances "
                          "the marker cannot tell apart (vector<NavVert> vs <NavCell>::erase share a marker name)")
+    ap.add_argument("--text", metavar="FILE", help="check FILE's text as if it were src (a variant, without touching src): src "
+                    "still gives the directory of the includes and the manifest rows. Always a full compile")
     a = ap.parse_args()
+    if a.text and (a.quick or a.quick_no_emu):
+        ap.error("--quick reads src itself; not with --text")
     vas = []
     for t in a.targets:
         for p in t.split(","):
             vas += slice_vas(p) if p.startswith("s") else [int(p, 16)]
     flags = resolve_flags(a.flags.split())
     src = os.path.abspath(a.src)
+    unit = os.path.abspath(a.text) if a.text else src       # the text compiled; its "x.h" includes resolve next to src
+    text_inc = ["/I" + winpath(os.path.dirname(src))] if a.text else []
     tag = hashlib.md5((src + a.flags).encode()).hexdigest()[:10]
     # one object per run (pid): two runs on the same source used to share the name, and one's remove() deleted the
     # object the other was reading (2026-11-19: FileNotFoundError under check.py -P 6); removed again at exit
@@ -243,8 +249,8 @@ def main():
         if os.path.exists(to):
             os.remove(to)
         t0 = time.time()
-        r = subprocess.run([CL, "/nologo", "/c", *flags, INCLUDE,
-                            "/Fo" + winpath(to), winpath(src)], capture_output=True, text=True)
+        r = subprocess.run([CL, "/nologo", "/c", *flags, *text_inc, INCLUDE,
+                            "/Fo" + winpath(to), winpath(unit)], capture_output=True, text=True)
         if r.returncode or not os.path.exists(to):
             sys.exit("COMPILE FAIL\n" + (r.stdout + r.stderr)[-3000:])
         return time.time() - t0
@@ -309,7 +315,7 @@ def main():
             elif manifest.get(va) in names:
                 bound, how = {manifest[va]}, "manif"
             else:
-                bound = set(marker_syms(src, va, names))
+                bound = set(marker_syms(unit, va, names))
                 how = "marker" if bound else "~size"
             size_best = None
             for name, mine, rmask, relocs, off in funcs_va:
@@ -347,6 +353,8 @@ def main():
     chosen = None           # the object the figure comes from: obj (full) or fast_obj
     if a.fast and len(vas) != 1:
         fast_note = "--fast needs exactly one target VA; compiling the full unit"
+    elif a.fast and a.text:
+        fast_note = "full unit (--text)"
     elif a.fast and server_live():
         fast_note = "full unit (the compile server is up; precompiled headers only work on this machine)"
     elif a.fast:
