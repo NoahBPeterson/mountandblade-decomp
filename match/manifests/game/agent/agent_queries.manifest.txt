@@ -64,3 +64,5 @@
 ../src/game/agent/agent_queries.cpp  ?rotate_scale_xy@@YAPAUvector4@rgl@@PAU12@PBU12@PBM1@Z  00436210  /O2 /MT /Gy /TP
 ../src/game/agent/agent_queries.cpp  ?best_ammo@Agent@@QAE?AUItemRef@@HPAH00@Z  00436880  /O2 /MT /Gy /TP
 ../src/game/agent/agent_queries.cpp  $L  00436d76  /O2 /MT /Gy /TP
+../src/game/agent/agent_queries.cpp  ?walk@cell_grid@rgl@@QAEXPBM0PAY01HPAH@Z  00437290  /O2 /MT /Gy /TP
+../src/game/agent/agent_queries.cpp  ?pick_sounds@Agent@@QAEXHHPAH000@Z  004362e0  /O2 /MT /Gy /TP

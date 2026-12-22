@@ -221,20 +221,20 @@ void GameData::start_quest(int quest, int giver_troop)
     quests[quest].giver_troop = giver_troop;       // +0x118
     quests[quest].start_time = (float)(g_ticks[game_clock.clock] - game_clock.start) * 1e-5f;   // +0x11c (game time when started)
     QuestRec* rec = &quests[quest];
-    if (quest_bit(rec->flags2, 1) || !rec->f64_flag) {
-        tstring name(quests[quest].text);
-        char buf[0x200];
-        {
-            tstring key("ui_new_quest_taken");
-            const char* n = name.c_str();
-            tstring* f = g_strtable.lookup(key);
-            mb_snprintf(buf, 0x200, f->c_str(), n);
-        }
-        g_gui.add(tstring(buf), 0xffd0f0c8);
-        g_sound_mgr.play(g_sound_mgr.slot[2], 1, &g_sound_mgr.frame.o, 1.0f, 0);
-        rec->flags = 0x100;
-        WL_MARKER(13)
+    if (!quest_bit(rec->flags2, 1) && rec->f64_flag)
+        return;
+    tstring name(quests[quest].text);
+    char buf[0x200];
+    {
+        tstring key("ui_new_quest_taken");
+        const char* n = name.c_str();
+        tstring* f = g_strtable.lookup(key);
+        mb_snprintf(buf, 0x200, f->c_str(), n);
     }
+    g_gui.add(tstring(buf), 0xffd0f0c8);
+    g_sound_mgr.play(g_sound_mgr.slot[2], 1, &g_sound_mgr.frame.o, 1.0f, 0);
+    rec->flags = 0x100;
+    WL_MARKER(13)
 }
 
 struct LabelScale { float x, y; LabelScale(float a, float b) : x(a), y(b) {} };

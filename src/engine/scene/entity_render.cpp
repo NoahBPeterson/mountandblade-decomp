@@ -57,9 +57,12 @@ void aabb::extend_box(const aabb* b, const matrix* m)
             y = y + c[i][0] * m->s.y;
             y = y + c[i][1] * m->f.y;
             p.y = y + m->o.y;
-            float z = m->s.z * c[i][0];
-            z = z + c[i][1] * m->f.z;
-            z = z + c[i][2] * m->u.z;
+            float cx = c[i][0];
+            float cy = c[i][1];
+            float cz = c[i][2];
+            float z = m->s.z * cx;
+            z = z + cy * m->f.z;
+            z = z + cz * m->u.z;
             p.z = z + m->o.z;
             extend(&p);
         }

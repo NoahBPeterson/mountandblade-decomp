@@ -32,8 +32,8 @@ void CharSheet::apply_to_troop()
 }
 
 // @ 0x4ef7d0 -------------------------------------------------------------------------------
-// One pass over the skill rows: the rank as text, coloured green when it is below the skill's cap,
-// red when at the cap; then show the upgrade button only for a spendable row of the player's hero.
+// One pass over the skill rows: the rank as text, coloured green when it is above the cap, red when
+// below it, black when at it; then show the upgrade button only for a spendable row of the player's hero.
 void CharSheet::update_skill_rows()
 {
     if (f_4c8 != 0) {
@@ -56,16 +56,12 @@ void CharSheet::update_skill_rows()
                 rank = g_game->skill_level(troop, id);
             }
             sprintf(num, "%d", rank);
-            {
-                unsigned color;
-                if (rank > cap) {
-                    color = 0xff009900;
-                } else {
-                    color = 0xff990000;
-                    if (rank >= cap)
-                        color = 0xff000000;
-                }
-                label[i]->set_color(color);
+            if (rank > cap) {
+                label[i]->set_color(0xff009900);
+            } else if (rank < cap) {
+                label[i]->set_color(0xff990000);
+            } else {
+                label[i]->set_color(0xff000000);
             }
             {
                 tstring str(num);

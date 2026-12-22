@@ -1,1 +1,2 @@
 # noise.cpp has no byte-exact function yet: both functions are rows of noise.nonmatching.txt.
+../src/engine/math/noise.cpp  ?noise_fractal@@YAXMMHHPBMPAM@Z  00414fc0  /O2 /MT /Gy /TP

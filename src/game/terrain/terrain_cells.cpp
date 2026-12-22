@@ -796,8 +796,8 @@ void Terrain::set_cells(int bit, float v)
         for (int x = 0; x <= w; x++) {
             terrain_cell* c = &cell[x][y];
             if (c->flags & m) {
+                cell[x][y].pos.z = v;
                 c->h2 = v;
-                c->pos.z = v;
             }
         }
     }

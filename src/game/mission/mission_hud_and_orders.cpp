@@ -310,17 +310,19 @@ struct V2_s29130 : V2 {                 // a V2 with the rotation the aim marks 
         x = nx;
     }
 };
+// tangent of half an angle (the view half-height at unit distance)
+static __forceinline float half_tan_s29130(float a) { return tanf(0.5f * a); }
 // @ 0x529130
 void MissionBlocker::update_marks()
 {
     Agent* a = &(&*g_mission->agents.pages.begin())[(unsigned)g_mission->player_id >> 4][g_mission->player_id & 0xf];
 
     V2_s29130 base;
-    float h = 0.5f / tanf(0.5f * (zoom * 0.017453292f));
+    float h = 0.5f / half_tan_s29130(zoom * 0.017453292f);
     base.y = h * tanf(a->aim_error);
     base.x = 0.0f;
     {
-        V2_s29130 p(0.5f, base.y + 0.375f);
+        V2_s29130 p(0.5f, (base.y + 0.375f));
         w[0]->move_a(p);
     }
     {

@@ -1,1 +1,2 @@
 ../src/engine/scene/entity_render.cpp  ?render@entity@rgl@@UAEXPAUscene@2@PAUrender_info@2@@Z  00420310  /O2 /MT /Gy /TP
+../src/engine/scene/entity_render.cpp  ?extend_box@aabb@rgl@@QAEXPBU12@PBUmatrix@2@@Z  004201b0  /O2 /MT /Gy /TP

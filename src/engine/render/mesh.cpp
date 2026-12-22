@@ -779,7 +779,10 @@ done:
         (*it)->update(sc);   // psys::update 0x414960 (engine/scene/emitter.h)
     if (p_c0) {
         vector4 t;
-        t.x = local_frame.u.x * p_c0->v34.z + local_frame.f.x * p_c0->v34.y + p_c0->v34.x * local_frame.s.x + local_frame.o.x;
+        t.x = local_frame.u.x * p_c0->v34.z;
+        t.x += local_frame.f.x * p_c0->v34.y;
+        t.x += p_c0->v34.x * local_frame.s.x;
+        t.x += local_frame.o.x;
         t.y = local_frame.s.y * p_c0->v34.x;
         t.y += local_frame.u.y * p_c0->v34.z;
         t.y += local_frame.f.y * p_c0->v34.y;

@@ -714,8 +714,9 @@ void Agent::pick_sounds(int key, int mode, int* snd_a, int* snd_b, int* snd_c, i
         *snd_a = 0x8b; *snd_b = 0x8c; *snd_c = 0x8d;
         return;
     }
-        sp = slot_pair_inl(1);
-    bool no_off = (sp.item == -1);
+    ItemRef off = slot_pair_inl(1);
+    sp.m4 = off.m4;     // the original stores the off-hand's modifier word into sp; nothing reads it
+    bool no_off = (off.item == -1);
     unsigned __int64 fl = g_items[item].flags;
     if (horse == -1) {
         if (mode == 0) {
@@ -1093,8 +1094,7 @@ void rgl::cell_grid::walk(const float* a, const float* b, int (*cells)[2], int* 
     }
     int* pc = cur;
     *count = 0;
-    cells[0][0] = cur[0];
-    cells[0][1] = cur[1];
+    *(int2*)cells[0] = *(int2*)cur;     // the first cell is copied as one record
     float acc = 0.0f;
     (*count)++;
     int n = *count;     // the incremented count is a temporary copied into n (mov edi,eax)

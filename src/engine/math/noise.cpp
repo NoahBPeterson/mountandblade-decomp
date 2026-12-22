@@ -4,6 +4,7 @@
 // 0x5d6f98 .bss) are defined in this object (data this module owns, below).
 #include <math.h>
 #include "engine/math/noise.h"
+#include "engine/math/rgl_math.h"
 
 // ---- data this module owns (values read from the image once by tools/relink/gen_data.py; docs/standalone_data.md) ----
 unsigned char g_noise_perm[256] = {  // 0x5a8160
@@ -198,45 +199,38 @@ void noise_gradient(float scale, const float* p, float* out)
 }
 
 // @ 0x414fc0
-// The original keeps amp, total, the gradient (24 bytes, the callee fills 12) and the z product in one
-// 0x28-byte frame; the struct reproduces that layout.
+// The octave sum is kept in the caller's vector (indexed by axis, cleared first), the octave's gradient in a
+// 16-byte rgl vector (noise_gradient fills x, y, z).
 void noise_fractal(float freq, float gain, int octaves, int sharpen, const float* p, float* out)
 {
-    struct { float amp, total; float g[6]; float z; float pad; } L;
-    out[2] = 0.0f;
-    out[1] = 0.0f;
-    L.amp = 1.0f;
-    L.total = 0.0f;
-    out[0] = 0.0f;
+    float amp = 1.0f;
+    float total = 0.0f;
+    rgl::vector4& sum = *reinterpret_cast<rgl::vector4*>(out);
+    sum[0] = sum[1] = sum[2] = 0.0f;
     if (octaves >= 0) {
         int n = octaves + 1;
         do {
-            noise_gradient(L.amp * freq, p, L.g);
+            rgl::vector4 g;
+            noise_gradient(amp * freq, p, &g.x);
             if (sharpen) {
-                float s = (L.g[0] + L.g[2]) + L.g[1];
+                float s = (g.x + g.z) + g.y;
                 if (s < 0.0)
                     s = s - 2.0f;
                 else
                     s = s + 2.0f;
-                L.g[0] = L.g[0] * s;
-                L.g[1] = L.g[1] * s;
-                L.g[2] = L.g[2] * s;
+                g.x = g.x * s;
+                g.y = g.y * s;
+                g.z = g.z * s;
             }
             n--;
-            float x = L.g[0] * L.amp;
-            float y = L.g[1] * L.amp;
-            float& z = L.z;
-            z = L.g[2] * L.amp;
-            out[0] = x + out[0];
-            out[1] = y + out[1];
-            out[2] = z + out[2];
-            L.total = L.total + L.amp;
-            L.amp = L.amp * gain;
+            sum += g * amp;
+            total = total + amp;
+            amp = amp * gain;
             gain = 0.61f;
         } while (n != 0);
     }
-    L.total = 1.0f / L.total;
-    out[0] = L.total * out[0];
-    out[1] = L.total * out[1];
-    out[2] = L.total * out[2];
+    total = 1.0f / total;
+    out[0] = total * out[0];
+    out[1] = total * out[1];
+    out[2] = total * out[2];
 }

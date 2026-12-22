@@ -110,11 +110,13 @@ void rgl::world::build_light_frame(matrix* m, vector4* amb)
         sample_lights(&p, &d, amb);
     }
     if (d.z > -0.1f) d.z = -0.1f;
-    m->u = vector4(-d.x, -d.y, -d.z);
+    vector4& u = m->u;
+    vector4& s = m->s;
+    u = vector4(-d.x, -d.y, -d.z);
     m->f = vector4(0.0f, 0.0f, 1.0f);
-    m->s = cross_i(m->f, m->u);
+    m->s = cross_i(m->f, u);
     m->s.normalize();
-    m->f = cross_i(m->u, m->s);
+    m->f = cross_i(u, s);
     m->f.normalize();
 }
 

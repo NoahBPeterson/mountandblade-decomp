@@ -133,8 +133,8 @@ void rgl::mesh::set_color(vector4 color)
         flip_faces();                                    // 0x4779b0
 
     slots[0].f28 = 1;
-    bounds.min.x *= color.x;  bounds.min.y *= color.y;  bounds.min.z *= color.z;
-    bounds.max.x *= color.x;  bounds.max.y *= color.y;  bounds.max.z *= color.z;
+    bounds.min[0] *= color.x;  bounds.min[1] *= color.y;  bounds.min[2] *= color.z;   // by axis
+    bounds.max[0] *= color.x;  bounds.max[1] *= color.y;  bounds.max[2] *= color.z;
     bounds.update();                                // 0x416f70
 
     // 0x47b1ff: with a negative component and shaders in use, the vertex +0x10 / +0x20 terms are scaled too

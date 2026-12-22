@@ -1188,11 +1188,12 @@ tstring DialogBlock::renumber(__int64* locals, int index, int use_var, int* pvar
                 value = body;
                 int at = body.find(',', 0);
                 if (at >= 0) {
-                    body = body.substr(at + 1, body.len);
+                    int n = at + 1;
+                    body = body.substr(n, body.len);
                     int idx = 0;
-                    int base = at + 1;
+                    int base = n;
                     for (;;) {
-                        int n = body.find(',', 0);
+                        n = body.find(',', 0);
                         if (n <= 0) {
                             if (body.len <= 0)
                                 break;
@@ -1596,7 +1597,7 @@ int widget_mgr::create_text_overlay(const tstring* text, int flags)
 int GameData::attach_party_center(const Vec2& pt, int a, int b)
 {
     unsigned id = events.alloc();               // 0x493700
-    events.atu(id)->type = 1;
+    events.pages[id >> 4][id & 0xf].type = 1;
     events.atu(id)->pos = pt;
     unsigned& rw_a = id; events.atu(rw_a)->type = 1;
     events.atu(rw_a)->party_a = a;

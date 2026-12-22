@@ -362,17 +362,18 @@ void Terrain::apply_brush(const float* center, float radius, float strength)
 
     for (int j = lo[1]; j <= hi[1]; ++j) {
         for (int i = lo[0]; i <= hi[0]; ++i) {
-            terrain_cell& c = flat()[i * 251 + j];
+            terrain_cell& c = cell[i][j];
             float p[2] = { (float)i * scale, (float)j * scale };
             float dv[2];
             dv[0] = p[0] - center[0];
             dv[1] = p[1] - center[1];
-            float d = (1.0f / radius) * (float)sqrt(dv[1] * dv[1] + dv[0] * dv[0]);
+            double len = sqrt(dv[1] * dv[1] + dv[0] * dv[0]);
+            float d = (float)(len * (1.0f / radius));
             if (d < 1.0f) {
                 float v = (((float)cos(d * 3.1415927f) + 1.0f) * strength) * 0.5f;
-                v = v * c.weight * fv * 0.01f + c.pos.z;
-                c.h2 = v;
+                v = v * cell[i][j].weight * fv * 0.01f + cell[i][j].pos.z;
                 c.pos.z = v;
+                c.h2 = v;
             }
         }
     }

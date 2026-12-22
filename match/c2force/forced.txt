@@ -4,36 +4,26 @@
 # only where it is legal, so the forced code is the code c2 emits with those choices). NOT byte-exact: each row stays
 # in its module's nonmatching.txt. Counted as equivalent (tools/status.py, category "c2force"). Verified by
 # tools/matching/c2force_chk.py (docs/matching.md "c2force-equivalent"). Format: as a manifest row.
-../src/game/terrain/terrain_cells.cpp  ?set_cells@Terrain@@QAEXHM@Z  00465e70  /O2 /MT /Gy /TP
-../src/game/script/script_support.cpp  ?start_quest@GameData@@QAEXHH@Z  0049b930  /O2 /MT /Gy /TP
 ../src/game/terrain/terrain_render.cpp  ?make_river@Terrain@@QAEXXZ  0046bc70  /O2 /MT /Gy /TP
 ../src/game/campaign/new_game_setup.cpp  ?read@Party@@QAEXPAUstream_base@@H@Z  0051ee80  /O2 /MT /Gy /TP
 ../src/game/app/winmain_and_menu_screens.cpp  _WinMain@16  004d9450  /O2 /MT /Gy /TP
 ../src/game/campaign/game_data_party_quest.cpp  ?remove_party@GameData@@QAEXH@Z  004915d0  /O2 /MT /Gy /TP
-../src/game/data/item_kind.cpp  ?get_carry_pos@ItemKind@@QAEXPAUmatrix@rgl@@PAH1@Z  00433e40  /O2 /MT /Gy /TP
 ../src/game/ui/screens/progress_bar_and_load_screens.cpp  ?init_map@Terrain@@QAEXPAUTerrainDesc@@@Z  004e85d0  /O2 /MT /Gy /TP
 ../src/game/script/operation_execute.cpp  ?add_sprite@GameData@@QAEHUVec2@@H@Z  0049ebd0  /O2 /MT /Gy /TP
 ../src/game/app/winmain_and_menu_screens.cpp  ?set_rect@gui_manager@@QAEXPBM0@Z  004dc350  /O2 /MT /Gy /TP
 ../src/game/party/party_map.cpp  ?update_nav_anim@Event@@QAEXM@Z  004b71e0  /O2 /MT /Gy /TP
 ../src/game/agent/agent_logic.cpp  ?aim_point_and_dir@Agent@@QAEXPAUvector4@rgl@@0@Z  0043f560  /O2 /MT /Gy /TP
-../src/game/campaign/game_data_party_quest.cpp  ?add_wind_effect@Mission@@QAEXMM@Z  004952f0  /O2 /MT /Gy /TP
 ../src/engine/resource/resource_manager.cpp  ?_Insert_n@?$vector@Uvec_array@@V?$allocator@Uvec_array@@@std@@@std@@IAEXViterator@12@IABUvec_array@@@Z  0041a6b0  /O2 /MT /Gy /TP
 ../src/game/app/options_dialog_and_module_tables.cpp  ?advance_piece@music_player@@QAEXXZ  004c25e0  /O2 /MT /Gy /TP
 ../src/game/campaign/map_panel.cpp  ?set_label@CampaignScreen@@QAEXH@Z  0051a420  /O2 /MT /Gy /TP
-../src/game/agent/agent_queries.cpp  ?walk@cell_grid@rgl@@QAEXPBM0PAY01HPAH@Z  00437290  /O2 /MT /Gy /TP
 ../src/engine/resource/resource_manager.cpp  ??1resmgr@@QAE@XZ  00419e90  /O2 /MT /Gy /TP
 ../src/engine/physics/collision_shapes.cpp  ?transform@face@@UAEXPBUmatrix@rgl@@@Z  00408bd0  /O2 /MT /Gy /TP
-../src/engine/scene/entity_render.cpp  ?extend_box@aabb@rgl@@QAEXPBU12@PBUmatrix@2@@Z  004201b0  /O2 /MT /Gy /TP
 ../src/engine/scene/strategic_entity.cpp  ?build_shadow_frame@strategic_entity@rgl@@QAEXPAUmatrix@2@PAUvector4@2@@Z  0042aaf0  /O2 /MT /Gy /TP
 ../src/game/agent/agent_queries.cpp  ?camera_params@Agent@@QAEXPAUcapsule@@@Z  00435c10  /O2 /MT /Gy /TP
 ../src/game/agent/agent_logic.cpp  ?dust_vertices@@YAXPAUmesh@rgl@@PBUmatrix@2@PBM22PBUvector4@2@@Z  00451710  /O2 /MT /Gy /TP
-../src/game/terrain/poly_mesh.cpp  ?build_light_frame@world@rgl@@QAEXPAUmatrix@2@PAUvector4@2@@Z  00470c00  /O2 /MT /Gy /TP
-../src/game/mission/mesh_vertex_ops.cpp  ?set_color@mesh@rgl@@QAEXUvector4@2@@Z  0047af30  /O2 /MT /Gy /TP
 ../src/game/ui/widgets/widget_base.cpp  ?sort_sel@ItemRef@@QAEXH@Z  00489090  /O2 /MT /Gy /TP
 ../src/game/app/winmain_and_menu_screens.cpp  ?make_slider@@YAPAUUiB@@PAUMissionUi@@MMM@Z  004dfd50  /O2 /MT /Gy /TP
 ../src/game/ui/hud/agent_hud.cpp  ?camera_to@Mission@@QAEXPBUmatrix@rgl@@PBM@Z  004fa790  /O2 /MT /Gy /TP
-../src/game/mission/mission_hud_and_orders.cpp  ?update_marks@MissionBlocker@@QAEXXZ  00529130  /O2 /MT /Gy /TP
 ../src/game/input/input_device.cpp  ?decode_utf8@@YAXPBUtstring@@PAH1PBH@Z  00487b00  /O2 /MT /Gy /TP
 ../src/game/agent/agent_logic.cpp  ?any_hostile_near@Agent@@QAE_NXZ  00443020  /O2 /MT /Gy /TP
 ../src/game/ui/screens/character_sheet/character_sheet_helpers.cpp  ?load_troop@CharSheet@@QAEXXZ  005094a0  /O2 /MT /Gy /TP
-../src/game/script/operation_execute.cpp  ?attach_party_center@GameData@@QAEHABUVec2@@HH@Z  0049e9c0  /O2 /MT /Gy /TP

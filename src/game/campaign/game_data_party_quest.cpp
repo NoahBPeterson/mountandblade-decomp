@@ -1896,19 +1896,7 @@ void Mission::add_wind_effect(float a1, float a2)
     o->flicker_interval = a2;
     o->color = g_game->current_color;
     o->type = 0;
-    rgl::vector4 v;
-    rgl::vector4& t0 = g_game->trigger_frame.s;
-    rgl::vector4& t1 = g_game->trigger_frame.f;
-    rgl::vector4& t2 = g_game->trigger_frame.u;
-    rgl::vector4& t3 = g_game->trigger_frame.o;
-    v.x = g_game->trigger_frame.u.x * g_game->position_delta.z +
-          g_game->trigger_frame.f.x * g_game->position_delta.y +
-          t0.x * g_game->position_delta.x +
-          t3.x;
-    v.y = t0.y * g_game->position_delta.x + t2.y * g_game->position_delta.z +
-          t1.y * g_game->position_delta.y + t3.y;
-    v.z = t0.z * g_game->position_delta.x + t2.z * g_game->position_delta.z +
-          t1.z * g_game->position_delta.y + t3.z;
+    rgl::vector4 v = g_game->trigger_frame.transform_point_inl(g_game->position_delta);
     o->pos = v;
     o->base_color = o->color;
     o->range = (o->color.z + o->color.y + o->color.x) * 10.0f;

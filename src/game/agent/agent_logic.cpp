@@ -5665,6 +5665,8 @@ bb72:
 
 
 // ---- Agent::cycle_slot: advance slots[which] to the next usable held item -------------------------------------------------
+static inline bool is_type_7(const ItemKind* ik) { return (ik->type_flags & 0xff) == 7; }
+
 // @ 0x44bc30
 void Agent::cycle_slot(int which)
 {
@@ -5701,9 +5703,7 @@ void Agent::cycle_slot(int which)
                     } else {
                         unsigned fl = ik->type_flags;
                         unsigned t = fl & 0xff;
-                        // stand-in: the original keeps the second t == 7 compare (cmp eax,7); written plainly cl folds it into
-                        // the first, (t ^ 7) == 0 survives to codegen as xor eax,7 (one byte off), t - 7 == 0 as add eax,-7
-                        if ((t == 7 || ((fl & 0x800000) && (t ^ 7) == 0)) &&
+                        if ((is_type_7(ik) || ((fl & 0x800000) && t == 7)) &&
                             (horse < 0 || !(fl & 0x10000000)) && (int)(pairs[v].m4 & 0xffff) > 0)
                             found = true;
                     }
@@ -7332,7 +7332,8 @@ void rgl::mesh::compute_normals()
         {
             x += o.x;
             y += o.y;
-            z += o.z;
+            float& zz = z;   // through a reference: cl then loads the sum before the addend for z, as the original does
+            zz += o.z;
         }
     };
     if (!local_faces) {
