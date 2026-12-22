@@ -62,3 +62,4 @@
 ../src/game/party/party_map.cpp  ?reissue_order@Party@@QAEXXZ  004b3bc0  /O2 /MT /Gy /TP
 ../src/game/party/party_map.cpp  ?step_route@Party@@QAEXXZ  004b4320  /O2 /MT /Gy /TP
 ../src/game/party/party_map.cpp  ?plan_order@Party@@QAEXXZ  004b3ce0  /O2 /MT /Gy /TP
+../src/game/party/party_map.cpp  ?place_on_map@Party@@QAEXXZ  004b2880  /O2 /MT /Gy /TP

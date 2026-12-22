@@ -750,14 +750,13 @@ void Party::place_on_map()
     rgl::vector4* p = &pos;
     mesh = g_game->find_at(&p->x);
     if (!mesh) {
-        mb_error("Unable to position party %s at (%2.2f, %2.2f).", name.c_str(), (double)p->x, (double)p->y);
+        mb_error("Unable to position party %s at (%2.2f, %2.2f).", name.c_str(), (double)p->x, (double)pos.y);
     }
     face* m = mesh;
     pos.z = m->w[0].z - ((p->y - m->w[0].y) * m->normal.y + (p->x - m->w[0].x) * m->normal.x) / m->normal.z;
-    map_mask = nav_recs()[m->m4].mask();
-    Vec2 at = p->plane();
-    dest = at;
-    goal = at;
+    map_mask = ((rgl::world*)g_script.level)->ground->cells[m->m4].mask();
+    dest = pos.plane();
+    goal = dest;
     face_id = -1;
     move_confidence = 5.0f;
     trail = pos;
@@ -1144,7 +1143,7 @@ void GameData::init_event(TrackRec* rec)
     face* e = find_at(&t.x);
     if (e) {
         r->frame.o.z = e->w[0].z - ((t.x - e->w[0].x) * e->normal.x + (t.y - e->w[0].y) * e->normal.y) / e->normal.z + 0.01f;
-        r->frame.u = nav_recs()[e->m4].trans;
+        r->frame.u = ((rgl::world*)g_script.level)->ground->cells[e->m4].trans;
         float c = cosf(angle);
         float s = sinf(angle);
         float ny = c * r->frame.f.y + s * r->frame.f.x;
