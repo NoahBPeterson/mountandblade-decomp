@@ -384,7 +384,7 @@ void GameData::update_cursor(float dt)
     float radius = mgr->at(mgr->lookup(main_party))->map_speed();
 
     int id = mgr->first_party_id();
-    while ((unsigned)id < mgr->serial) {
+    while ((unsigned)id < parties.serial) {
         unsigned cur = id;
         Party* p = raw_party(mgr, mgr->lookup(id));
         if (cur != (unsigned)main_party && p->attached_to < 0) {
@@ -419,17 +419,10 @@ void GameData::update_cursor(float dt)
                                 p->in_sight = 1;
                                 emit_event(0xc, (int)cur, 0);
                             }
-                        } else {
-                            float f = p->alpha - dt * 5.0f;
-                            p->alpha = f;
-                            if (f < 0.0f || f < -100.0f)
-                                p->alpha = 0.0f;
-                            if (p->in_sight != 0) {
-                                p->in_sight = 0;
-                                emit_event(0xd, (int)cur, 0);
-                            }
+                            goto faded;    // both ways out of the fade reach ONE tail in the original (0x517c53)
                         }
-                    } else {
+                    }
+                    {
                         float f = p->alpha - dt * 5.0f;
                         p->alpha = f;
                         if (f < 0.0f || f < -100.0f)
@@ -439,6 +432,7 @@ void GameData::update_cursor(float dt)
                             emit_event(0xd, (int)cur, 0);
                         }
                     }
+                faded:;
                 }
                 if (!(reveal_all == 0)) {
                     p->alpha = 1.0f;
@@ -462,7 +456,8 @@ void GameData::update_cursor(float dt)
             i++;
         } while (i < events.count);
     }
-    while ((unsigned)i < (unsigned)events.count) {
+    EventPool* pool = &event_pool(events);
+    while ((unsigned)i < (unsigned)pool->count) {
         Event* r = (&*events.pages.begin())[(unsigned)i >> 4] + (i & 0xf);
         if (reveal_all != 0) {
             r->icon_opacity = 1.0f;
@@ -483,7 +478,7 @@ void GameData::update_cursor(float dt)
                     r->icon_opacity = 0.0f;
             }
         }
-        event_pool(events).next(&i);
+        pool->next(&i);
     }
 }
 
