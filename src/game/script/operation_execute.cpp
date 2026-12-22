@@ -1642,7 +1642,8 @@ int GameData::add_sprite(Vec2 pos, int tmpl)
     parties.get_w(id)->template_id = tmpl;
     static_cast<vec2&>(parties.get_w(id)->pos) = pos;   // the (x, y) pair as one 8-byte copy: Vec2 is a vec2
     parties.get_w(id)->dir = Vec2(1.0f, 0);
-    float ang = (float)(rand() % 0x3dc9) * 0.00039724255f; // 0x536a9f / 0x54a6e0
+    int r = rand() % 0x3dc9;
+    float ang = (float)r * 0.00039724255f;
     rot2(parties.get_w(id)->dir, ang);
     tstring* n = g_strtable.find(&tr->key);     // 0x4c6010
     if (n == 0)
