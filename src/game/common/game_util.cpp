@@ -258,35 +258,47 @@ void Timer::restart() { start = g_ticks[clock]; }
 float Timer::elapsed() const { return (float)(g_ticks[clock] - start) * 1e-5f; }
 
 // ---- random direction inside a cone around `dir` ------------------------------------------------------
+static __forceinline void rotate_x(vector4& v, float a)
+{
+    float c = (float)cos(a);
+    float s = (float)sin(a);
+    float y = c * v.y - s * v.z;
+    v.z = c * v.z + s * v.y;
+    v.y = y;
+}
+static __forceinline void rotate_y(vector4& v, float a)
+{
+    float c = (float)cos(a);
+    float s = (float)sin(a);
+    float x = v.z * s + c * v.x;
+    v.z = v.z * c - s * v.x;
+    v.x = x;
+}
+static __forceinline void turn(const rgl::mat3& m, const vector4& p, vector4& o)
+{
+    float x = m.s.x * p.x + m.f.x * p.y + m.u.x * p.z;
+    o.x = x;
+    float y = m.s.y * p.x + m.f.y * p.y + m.u.y * p.z;
+    o.y = y;
+    float z = m.s.z * p.x + m.f.z * p.y + m.u.z * p.z;
+    o.z = z;
+}
+// a random direction inside a cone about dir: (0, 1, 0) tilted by up to `spread`, spun about y, then turned into dir's frame
 // @ 0x432c40
 void __cdecl rand_cone_dir(vector4* out, vector4 dir, float spread)
 {
     float a = (float)(rand() % 0x3dc9) * 6.322312e-05f - 0.5f;
     float ang = a * spread;
     ang = ang + ang;
-    float c = cos(ang);
-    float s = sin(ang);
-    vector4 v1 = vector4(c * 1.0f - s * 0.0f, c * 0.0f + s, 0.0f);
+    vector4 v(0.0f, 1.0f, 0.0f);
+    rotate_x(v, ang);
     float phi = (float)(rand() % 0x3dc9) * 0.00039724255f;
-    float c2 = cos(phi);
-    float s2 = sin(phi);
-    float B = v1.y * s2 + c2 * 0.0f;
-    float A = v1.y * c2 - s2 * 0.0f;
+    rotate_y(v, phi);
     rgl::mat3 m;
     m.f = dir;
     m.u = vector4(0.0f, 0.0f, 1.0f);
     ((matrix*)&m)->orthonormalize();
-    float px = m.u.x * A;
-    px += m.f.x * v1.x;
-    float py = m.u.y * A;
-    py += m.s.y * B;
-    py += m.f.y * v1.x;
-    float pz = m.u.z * A;
-    pz += m.s.z * B;
-    pz += m.f.z * v1.x;
-    out->x = px + m.s.x * B;
-    out->y = py;
-    out->z = pz;
+    turn(m, v, *out);
 }
 
 // @ 0x432da0
