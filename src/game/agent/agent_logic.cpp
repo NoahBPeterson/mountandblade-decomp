@@ -6718,49 +6718,24 @@ static __forceinline const Glyph* font_get(Font* f, int c)
     return &f->ascii[c];
 }
 
+static __forceinline vector4 point_by(const mat4& m, const vector4& p)
+{
+    return vector4(m.s.x * p.x + m.f.x * p.y + m.u.x * p.z + m.o.x, m.s.y * p.x + m.f.y * p.y + m.u.y * p.z + m.o.y, m.s.z * p.x + m.f.z * p.y + m.u.z * p.z + m.o.z);
+}
+static __forceinline vector4 normal_by(const mat4& m, const vector4& p)
+{
+    return vector4(m.s.x * p.x + m.f.x * p.y + m.u.x * p.z, m.s.y * p.x + m.f.y * p.y + m.u.y * p.z, m.s.z * p.x + m.f.z * p.y + m.u.z * p.z);
+}
 // @ 0x44f3c0
 void rgl::mesh::transform(mat4 m)
 {
     ensure_local();
-    unsigned i;
-    for (i = 0; i < points.size(); i++) {
-        vector4 ta, tb;
-        point20* p = &(&*points.begin())[i];
-        ta.x = m.u.x * p->a.z + m.f.x * p->a.y + m.s.x * p->a.x + m.o.x;
-        ta.y = m.u.y * p->a.z + m.f.y * p->a.y + m.s.y * p->a.x + m.o.y;
-        ta.z = m.u.z * p->a.z + m.f.z * p->a.y + m.s.z * p->a.x + m.o.z;
-        p->a = ta;
-        p = &(&*points.begin())[i];
-        vector4* pb = &p->b;
-        tb.x = m.u.x * pb->z + m.f.x * pb->y + m.s.x * pb->x + m.o.x;
-        // the original sums y and z as (f*by + u*bz) + s*bx (0x44f44a..0x44f4e8); MSVC reorders a commutative
-        // chain written in one expression, so the order is pinned with a running sum
-        float ty = m.f.y * pb->y;
-        ty = ty + m.u.y * pb->z;
-        ty = ty + m.s.y * pb->x;
-        tb.y = ty + m.o.y;
-        float tz = m.f.z * pb->y;
-        tz = tz + m.u.z * pb->z;
-        tz = tz + m.s.z * pb->x;
-        tb.z = tz + m.o.z;
-        *pb = tb;
+    for (unsigned i = 0; i < points.size(); i++) {
+        points[i].a = point_by(m, points[i].a);
+        points[i].b = point_by(m, points[i].b);
     }
-    for (i = 0; i < vertices.size(); i++) {
-        vector4 tb;
-        vertex60* v = &(&*vertices.begin())[i];
-        vector4* vn = &v->normal;
-        // the original sums (s*nx + f*ny) + u*nz (0x44f538..0x44f5a1); pinned with a running sum, see above
-        float nx = m.s.x * vn->x;
-        nx = nx + m.f.x * vn->y;
-        tb.x = nx + m.u.x * vn->z;
-        float ny = m.s.y * vn->x;
-        ny = ny + m.f.y * vn->y;
-        tb.y = ny + m.u.y * vn->z;
-        float nz = m.s.z * vn->x;
-        nz = nz + m.f.z * vn->y;
-        tb.z = nz + m.u.z * vn->z;
-        *vn = tb;
-    }
+    for (unsigned i = 0; i < vertices.size(); i++)
+        vertices[i].normal = normal_by(m, vertices[i].normal);
     slots[0].f28 = 1;
     compute_bounds();
 }
