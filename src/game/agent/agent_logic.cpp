@@ -1766,22 +1766,23 @@ int Agent::pick_attack_dir(unsigned tid)
             p = ((const ::pos&)t->body->local).transform_point(tb->fx->rec(9)->o);
         vector4 loc = cam.transform_point_to_local(p);
         float inv = 1.0f / loc.y;
-        float x = loc.x * inv;
-        float z = inv * loc.z;
-        float a = 0.4f * z;
-        if (x < a - 0.02f && x < -0.02f - a) {
+        vec2 s;     // the target on the screen plane (x right, y up)
+        s.x = loc.x * inv;
+        s.y = inv * loc.z;
+        float a = 0.4f * s.y;
+        if (s.x < a - 0.02f && s.x < -0.02f - a) {
             dir = 1;
             alt = 0;
-        } else if (a + 0.02f < x && 0.02f - a < x) {
+        } else if (a + 0.02f < s.x && 0.02f - a < s.x) {
             dir = 2;
             alt = 0;
-        } else if (z < -0.1f) {
+        } else if (s.y < -0.1f) {
             dir = 3;
             alt = 0;
         } else {
             dir = 0;
             alt = 2;
-            if (!(x > 0.0f))
+            if (!(s.x > 0.0f))
                 alt = 1;
         }
         int f = horse;
@@ -1802,10 +1803,12 @@ int Agent::pick_attack_dir(unsigned tid)
         }
     }
 done:
-    int snd_a_, snd_b_, snd_c_, var_;
-    pick_sounds(0, dir, &snd_a_, &snd_b_, &snd_c_, &var_);
-    if (snd_a_ == -1)
-        dir = alt;
+    {   // a block of its own: the outputs then share stack slots with the locals above
+        int snd_a_, snd_b_, snd_c_, var_;
+        pick_sounds(0, dir, &snd_a_, &snd_b_, &snd_c_, &var_);
+        if (snd_a_ == -1)
+            dir = alt;
+    }
     return dir;
 }
 
