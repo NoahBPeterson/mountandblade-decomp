@@ -637,33 +637,35 @@ bool PolyMesh::inside(const int* face, const float* p)
     return in;
 }
 
+static __forceinline float dot2(const Vec2& a, const Vec2& b) { return a.x * b.x + a.y * b.y; }
 // @ 0x439280
 float PolyMesh::dist(const int* face, const float* p)
 {
     float out = 0.0f;
-    MPoly* f = &faces[*face];
-    int n = f->n;
+    MPoly& f = faces[*face];
+    int n = f.n;
     int i = 0;
     bool in = true;
     if (0 < n) {
-        const int* vi = f->vert_p();
+        const int* vi = f.vert_p();
         do {
             const MVert* a = &verts[*vi];
             i++;
-            const MVert* b = &verts[f->vert_p()[i % n]];
-            float dx = b->pos.x - a->pos.x;
-            float dy = b->pos.y - a->pos.y;
-            float len = (float)sqrt(dx * dx + dy * dy);
+            const MVert* b = &verts[f.vert_p()[i % n]];
+            Vec2 e(b->pos.x - a->pos.x, b->pos.y - a->pos.y);
+            float len = (float)sqrt(e.x * e.x + e.y * e.y);
             float ux, uy;
             if (len > 0.0f) {
                 float inv = 1.0f / len;
-                ux = dx * inv;
-                uy = inv * dy;            } else {
+                ux = e.x * inv;
+                uy = inv * e.y;
+            } else {
                 ux = 0.0f;
                 uy = 1.0f;
             }
-            float nx = uy, ny = -ux;
-            float d = (p[1] - a->pos.y) * ny + (p[0] - a->pos.x) * nx;
+            Vec2 n2(uy, -ux);
+            Vec2 r(p[0] - a->pos.x, p[1] - a->pos.y);
+            float d = dot2(r, n2);
             if (!(d < 0.0f)) {
                 in = false;
                 if (d > out) out = d;
@@ -674,8 +676,8 @@ float PolyMesh::dist(const int* face, const float* p)
     }
     out = 0.0f;
 have_out:
-    const MVert* a0 = &verts[f->vert_p()[0]];
-    float dz = p[2] - (a0->pos.z - ((p[0] - a0->pos.x) * f->normal.x + (p[1] - a0->pos.y) * f->normal.y) / f->normal.z);
+    const MVert* a0 = &verts[f.vert_p()[0]];
+    float dz = p[2] - (a0->pos.z - ((p[0] - a0->pos.x) * f.normal.x + (p[1] - a0->pos.y) * f.normal.y) / f.normal.z);
     if (dz > -1.0f && dz < 0.1f)
         dz = 0.0f;
     return (float)fabs(dz) + out;
