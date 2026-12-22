@@ -1175,10 +1175,28 @@ template TrackRec* std::vector<TrackRec>::_Ucopy<TrackRec*>(TrackRec*, TrackRec*
 
 static __forceinline PartyMgr* parties() { return &g_game->parties; }
 
+// The two terrain-kind tests live in game/ui/widgets/widget_base.cpp (0x489390, 0x4893b0), but this unit saw their bodies (header
+// inlines in the original): Party::plan_order keeps `flags & 0x200` in a register across the call to the first one, which
+// cl only does for a callee it knows writes no memory, and it has the first one expanded inline in its second loop.
+inline int __cdecl terrain_is_road(unsigned v)           // 0x489390 (is-farm/road terrain kind)
+{
+    if ((v & 7) != 0 && v != 7)
+        return 0;
+    return 1;
+}
+inline int terrain_is_water(unsigned x)                  // 0x4893b0 (is-water terrain kind)
+{
+    int m = x & 7;
+    if (m < 2 || m >= 7) {
+        if (x != 7)
+            return 0;
+    }
+    return 1;
+}
+
 // @ 0x4b3910
-// The loop walks the party ids by reference: `next_party_id` takes `int* id`, so the id lives in memory and is tested
-// through its address each iteration (the original reads it back with `mov esi,[esp+0x18]`), while the arguments are
-// pointers read where they are used.
+// The loop keeps its own copy of the party id (`cur`): next_party_id writes `id` through a pointer, and the copy is what the
+// original holds in esi. The map-kind test is terrain_is_water, its int result cast to char as in plan_order.
 void Party::collect_targets(int* out, int* max, int* count)
 {
     *count = 0;
@@ -1187,34 +1205,31 @@ void Party::collect_targets(int* out, int* max, int* count)
     if (g->is_night())
         radius = radius * 0.5f;
     PartyMgr* pm = &g->parties;
-    int id = pm->first_party_id();
-    while (id < g->parties.serial) {
+    int cur = pm->first_party_id();
+    int id = cur;
+    while (cur < g->parties.serial) {
         if (*count >= *max)
             return;
-        Party* p = pm->get_party(id);
+        int idx = pm->lookup(cur);
+        Party* p = &pm->pages[idx >> 4][idx & 0xf];
         if (p->attached_to >= 0)
             goto next;
         unsigned __int64 f = p->flags;
         if ((f & 0x1080100) != 0)
             goto next;
-        if (id == (unsigned)this->id)
+        if (cur == this->id)
             goto next;
-        {
-            int g1 = p->map_mask & 7;
-            int a = ((g1 >= 2 && g1 < 7) || p->map_mask == 7);
-            int g2 = this->map_mask & 7;
-            int b = ((g2 >= 2 && g2 < 7) || this->map_mask == 7);
-            if (a != b)
-                goto next;
-        }
+        if ((char)terrain_is_water(p->map_mask) != (char)terrain_is_water(map_mask))
+            goto next;
         if (p->id == g->main_party && g->rest_period > 0.0f && g->rest_attackable != 0)
             goto next;
         if ((f & 0x400) != 0)
             goto next;
         {
             int ag = p->battle;
-            if (ag >= 0 && pm->is_live(g->events.pages[ag >> 4][ag & 0xf].party_b)) {
-                if (pm->get(g->events.get((unsigned)ag)->party_b)->flags & 0x400)
+            if (ag >= 0 && pm->is_live(g->events.pages[(unsigned)ag >> 4][ag & 0xf].party_b)) {
+                Party* q = pm->get(g->events.get((unsigned)ag)->party_b);
+                if ((q->flags & 0x400) != 0)
                     goto next;
             }
         }
@@ -1231,14 +1246,16 @@ void Party::collect_targets(int* out, int* max, int* count)
         {
             g_script.trigger_result.store0 = 1;
             g_script.trigger_result.store1 = 0;
-            g->emit_event(0x19, this->id, (int)id);
+            int n = id;
+            g->emit_event(0x19, this->id, n);
             if ((g_script.trigger_result.store1 | g_script.trigger_result.store0) != 0)
-                out[(*count)++] = (int)id;
+                out[(*count)++] = n;
         }
     next:
         g = g_game;
         pm = &g->parties;
-        pm->next_party_id((int*)&id);
+        pm->next_party_id(&id);
+        cur = id;
     }
 }
 
@@ -1270,25 +1287,6 @@ void Party::reissue_order()
 
 
 // ---- the map-order planner ----------------------------------------------------------------------------------------------
-// The two terrain-kind tests live in game/ui/widgets/widget_base.cpp (0x489390, 0x4893b0), but this unit saw their bodies (header
-// inlines in the original): Party::plan_order keeps `flags & 0x200` in a register across the call to the first one, which
-// cl only does for a callee it knows writes no memory, and it has the first one expanded inline in its second loop.
-inline int __cdecl terrain_is_road(unsigned v)           // 0x489390 (is-farm/road terrain kind)
-{
-    if ((v & 7) != 0 && v != 7)
-        return 0;
-    return 1;
-}
-inline int terrain_is_water(unsigned x)                  // 0x4893b0 (is-water terrain kind)
-{
-    int m = x & 7;
-    if (m < 2 || m >= 7) {
-        if (x != 7)
-            return 0;
-    }
-    return 1;
-}
-
 static __forceinline Vec2 v2_mul(const vec2& v, float k) { return Vec2(v.x * k, v.y * k); }
 static inline void rot2(vec2& v, float ang)
 {
