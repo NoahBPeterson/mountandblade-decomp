@@ -390,19 +390,28 @@ void AgentAi::init()
 extern float g_one;  // 0x549cdc (defined in terrain_brush_dialog.cpp)
 extern float g_zero;  // 0x549ca8
 
+static __forceinline void rotate_x(rgl::vector4& v, float a)
+{
+    float c = (float)cos(a);
+    float s = (float)sin(a);
+    float y = c * v.y - s * v.z;
+    v.z = c * v.z + s * v.y;
+    v.y = y;
+}
+static __forceinline void rotate_z(rgl::vector4& v, float a)
+{
+    float c = (float)cos(a);
+    float s = (float)sin(a);
+    float x = c * v.x - s * v.y;
+    v.y = c * v.y + s * v.x;
+    v.x = x;
+}
+// the direction of the sun's light: (0, -1, 0) tilted about x by the row's sun angle, then turned about z by the hour
 // @ 0x463610
 rgl::vector4 EnvRow::get_dir(int a, int b)
 {
-    rgl::vector4 r;
-    float ang = sun_angle * 0.017453292f;
-    float c = (float)cos(ang), s = (float)sin(ang);
-    float x1 = c * -1.0f - s * 0.0f;
-    r.z = c * 0.0f - s * g_one;
-    double q = (float)(a - 12) * -0.017453292f * 15.0;
-    float cb = cos(q);
-    r.x = cb * 0.0f - sin(q) * x1;
-    float yy = cb * x1;
-    yy += sin(q) * g_zero;
-    r.y = yy;
-    return r;
+    rgl::vector4 v(0.0f, -1.0f, 0.0f);
+    rotate_x(v, sun_angle * 0.017453292f);
+    rotate_z(v, (float)(a - 12) * -0.017453292f * 15.0);
+    return v;
 }

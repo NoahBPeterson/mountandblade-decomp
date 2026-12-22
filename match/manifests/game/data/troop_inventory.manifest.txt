@@ -11,3 +11,4 @@
 ../src/game/data/troop_inventory.cpp  ?pick@Troop@@QAEHHHIIIIID@Z  00462e20  /O2 /MT /Gy /TP
 ../src/game/data/troop_inventory.cpp  ?item_slot_source@@YAXHPAH00@Z  00462ac0  /O2 /MT /Gy /TP
 ../src/game/data/troop_inventory.cpp  ?init@AgentAi@@QAEXXZ  00463370  /O2 /MT /Gy /TP
+../src/game/data/troop_inventory.cpp  ?get_dir@EnvRow@@QAE?AUvector4@rgl@@HH@Z  00463610  /O2 /MT /Gy /TP
