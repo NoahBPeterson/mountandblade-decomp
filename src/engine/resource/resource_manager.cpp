@@ -943,13 +943,13 @@ void rgl::mesh::compute_tangents()
     }
 
     for (std::vector<face20>::iterator f = faces.begin(); f < faces.end(); f++) {
-        vertex60* v1 = &vat(vertices, f->b);
-        vertex60* v0 = &vat(vertices, f->a);
-        point20* p0 = &vat(points, v0->index);
-        point20* p1 = &vat(points, v1->index);
+        vertex60* v1 = &vertices[f->b];
+        vertex60* v0 = &vertices[f->a];
+        point20* p0 = &points[v0->index];
+        point20* p1 = &points[v1->index];
         float e1x = p1->a.x - p0->a.x;
-        vertex60* v2 = &vat(vertices, f->c);
-        point20* p2 = &vat(points, v2->index);
+        vertex60* v2 = &vertices[f->c];
+        point20* p2 = &points[v2->index];
         float e2x = p2->a.x - p0->a.x;
         float e1y = p1->a.y - p0->a.y;
         float e2y = p2->a.y - p0->a.y;
@@ -969,11 +969,11 @@ void rgl::mesh::compute_tangents()
         vector4 T(tx, ty, tz);
         vector4 B(bx, by, bz);
         v0->f10 += T;
-        vat(vertices, f->b).f10 += T;
-        vat(vertices, f->c).f10 += T;
-        vat(vertices, f->a).f20 += B;
-        vat(vertices, f->b).f20 += B;
-        vat(vertices, f->c).f20 += B;
+        vertices[f->b].f10 += T;
+        vertices[f->c].f10 += T;
+        vertices[f->a].f20 += B;
+        vertices[f->b].f20 += B;
+        vertices[f->c].f20 += B;
     }
 
     for (std::vector<vertex60>::iterator v = vertices.begin(); v < vertices.end(); v++) {
