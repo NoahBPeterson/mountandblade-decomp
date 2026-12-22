@@ -321,9 +321,8 @@ void rgl::world::light_mesh(mesh* m, const matrix* frame, unsigned flags)
         return;
 
     for (int i = 0; i < count; i++) {
-        vertex60* v = &vat(m->vertices, i);
-
         float alpha = 1.0f;
+        vertex60* v = &vat(m->vertices, i);
         if (flat)
             alpha = (float)(v->color & 0xff) * (1.0f / 255.0f);
 
