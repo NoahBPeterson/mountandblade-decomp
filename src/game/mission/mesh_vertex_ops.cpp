@@ -406,18 +406,14 @@ void Skin::build_mirror(mesh* m, int* remap, int* count, char flip)
         map2[i] = -1;
     }
 
-    int n = (int)m->points.size();
-    *count = n;
+    *count = (int)m->points.size();
+    int n = *count;
     for (int i = 0; i < *count; i++) {        // 0x47c2d6: the bound is the stored *count, not the growing n
-        point20* p = &vat(m->points, i);
-        if (p->a.x > 0.001f) {
-            vector4 q;
-            q.x = -p->a.x;
-            remap[n] = i;
-            q.y = p->a.y;
-            q.z = p->a.z;
-            q.w = p->a.w;
+        if (m->points[i].a.x > 0.001f) {
+            vector4 q = m->points[i].a;
+            q.x = -q.x;
             m->add_point(&q);
+            remap[n] = i;
             map2[i] = n;
             n++;
         }
@@ -429,47 +425,33 @@ void Skin::build_mirror(mesh* m, int* remap, int* count, char flip)
     int nv = (int)m->vertices.size();
     int nw = nv;
     for (int i = 0; i < nv; i++) {
-        vertex60* v = &vat(m->vertices, i);
-        int pi = v->index;
+        int pi = m->vertices[i].index;
         int mi = map2[pi];
-        if (!(mi < 0)) {
-            vertex60 t = *v;
-            t.pos.x = -t.pos.x;
+        if (mi >= 0) {
+            vertex60 t = m->vertices[i];
+            t.pos.x *= -1.0f;
+            t.index = mi;
             t.normal = t.pos;                  // 0x47c395..0x47c3aa: the normal copies the NEGATED position
             t.unused_after_linear_color = 0;
             if (flip) {
                 t.uv.x = 1.0f - t.uv.x;
                 t.uv2.x = 1.0f - t.uv2.x;
             }
-            t.index = mi;
             m->vertices.push_back(t);
             mapv[i] = nw;
             nw++;
         } else {
-            v->pos.x = 0.0f;
-            float len = sqrtf(v->pos.x * v->pos.x + v->pos.y * v->pos.y + v->pos.z * v->pos.z);
-            if (len > 1e-10f) {
-                float inv = 1.0f / len;
-                v->pos.x *= inv;
-                v->pos.y *= inv;
-                v->pos.z *= inv;
-            } else {
-                v->pos.x = 0.0f;
-                v->pos.y = 1.0f;
-                v->pos.z = 0.0f;
-            }
-            v->normal.x = v->pos.x;
-            v->normal.y = v->pos.y;
-            v->normal.z = v->pos.z;
-            v->normal.w = v->pos.w;
-            if (0.51f < v->uv.x) {
-                vertex60 t = *v;
+            m->vertices[i].pos.x = 0.0f;
+            vnorm(m->vertices[i].pos);
+            m->vertices[i].normal = m->vertices[i].pos;
+            if (m->vertices[i].uv.x > 0.51f) {
+                vertex60 t = m->vertices[i];
+                t.index = pi;
                 t.unused_after_linear_color = 0;
                 if (flip) {
                     t.uv.x = 1.0f - t.uv.x;
                     t.uv2.x = 1.0f - t.uv2.x;
                 }
-                t.index = pi;
                 m->vertices.push_back(t);
                 mapv[i] = nw;
                 nw++;
@@ -479,27 +461,18 @@ void Skin::build_mirror(mesh* m, int* remap, int* count, char flip)
 
     int nf = (int)m->faces.size();
     for (int i = 0; i < nf; i++) {
-        face20 f = vat(m->faces, i);
         bool changed = false;
-        if (mapv[f.a] >= 0) {
-            f.a = mapv[f.a];
-            changed = true;
+        face20 f = vat(m->faces, i);
+        for (int k = 0; k < 3; k++) {
+            if (mapv[(&m->faces[i].a)[k]] >= 0) {
+                changed = true;
+                (&f.a)[k] = mapv[(&f.a)[k]];
+            }
         }
-        if (mapv[f.b] >= 0) {
-            f.b = mapv[f.b];
-            changed = true;
+        if (changed) {
+            std::swap(f.b, f.c);
+            m->faces.push_back(f);
         }
-        int c = mapv[f.c];
-        if (c >= 0)
-            c = mapv[f.c];
-        else if (!changed)
-            continue;
-        else
-            c = f.c;
-        int oldb = f.b;
-        f.b = c;
-        f.c = oldb;
-        m->faces.push_back(f);
     }
 
     m->slots[0].f28 = 1;
