@@ -256,6 +256,10 @@ void dynamic_entity::resolve()
     angvel.z = dw.z + angvel.z;
 }
 
+static __forceinline vector4 cross_of(const vector4& b, const vector4& a)
+{
+    return vector4(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
+}
 // @ 0x4260a0
 void dynamic_entity::integrate(float t)
 {
@@ -266,14 +270,10 @@ void dynamic_entity::integrate(float t)
     matrix m = local;
     vector4 dv = t * vel;
     m.o.x = m.o.x + dv.x;
-    m.o.y = m.o.y + dv.y;
+    m.o.y = dv.y + m.o.y;
     m.o.z = dv.z + m.o.z;
-    vector4 cf(angvel.y * local.f.z - angvel.z * local.f.y,
-               angvel.z * local.f.x - angvel.x * local.f.z,
-               angvel.x * local.f.y - angvel.y * local.f.x);
-    vector4 cu(angvel.y * local.u.z - angvel.z * local.u.y,
-               angvel.z * local.u.x - angvel.x * local.u.z,
-               angvel.x * local.u.y - angvel.y * local.u.x);
+    vector4 cf = cross_of(local.f, angvel);
+    vector4 cu = cross_of(local.u, angvel);
     vector4 sf = t * cf;
     m.f.x = m.f.x + sf.x; m.f.y = sf.y + m.f.y; m.f.z = sf.z + m.f.z;
     vector4 su = t * cu;
