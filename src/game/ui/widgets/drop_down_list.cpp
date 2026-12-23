@@ -11,7 +11,6 @@
 // create -> push_back -> insert -> _Insert_n are further forward calls, but all four are the vector members
 // std::vector<NodeA*> (template COMDATs land after their first caller), not separate objects; see MIGRATION.md.
 //-----------------------------------------------------------------------------
-#define WIDGET_VEC_INSTANTIATED_HERE   // gui_manager.h: push_back 0x49b120 and insert 0x49b170 of std::vector<NodeA*> are this file's
 #include "platform/image_addrs.h"
 #include "game/ui/widgets/widget_manager.h"
 // the shared class headers again, directly (the resolution tools read the address annotations of the headers a source includes itself)
