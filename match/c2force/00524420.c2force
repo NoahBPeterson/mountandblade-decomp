@@ -1,0 +1,5 @@
+# c2force directives (../vs2005-cpp docs/c2/c2force.md), cl 13.10.3052: ?read_file@Troop@@QAEXAAUstream_base@@@Z 0x524420.
+# A build forced with them is never a match (docs/matching.md "c2force-equivalent"); check: tools/matching/c2force_chk.py --filter 00524420
+# `dest` needs c2scope 42bfc022 or later
+dest ?read_file@Troop@@QAEXAAUstream_base@@@Z 0 2
+prio ?read_file@Troop@@QAEXAAUstream_base@@@Z base 24

@@ -30,3 +30,5 @@
 ../src/game/common/game_util.cpp  ?rand_cone_dir@@YAXPAUvector4@rgl@@U12@M@Z  00432c40  /O2 /MT /Gy /TP
 ../src/game/agent/agent_logic.cpp  ?set_goal_near@Agent@@QAEXPBUvector4@rgl@@PBM@Z  0043dd70  /O2 /MT /Gy /TP
 ../src/game/terrain/scene_paths_and_wind_noise.cpp  ?fit_bounds@ShadowMap@@QAEXXZ  00463cc0  /O2 /MT /Gy /TP
+../src/game/party/party_map.cpp  ?push_party_event@GameData@@QAEXHPBHPBM@Z  004b6070  /O2 /MT /Gy /TP
+../src/game/campaign/map_builder_and_data_load.cpp  ?read_file@Troop@@QAEXAAUstream_base@@@Z  00524420  /O2 /MT /Gy /TP
