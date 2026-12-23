@@ -69,3 +69,4 @@
 ../src/game/config/config.cpp  ?init_devices@Slot@@QAEHPAUHWND__@@@Z  004bc430  /O2 /MT /Gy /TP
 ../src/game/config/config.cpp  ??0font_details@@QAE@XZ  004bd120  /O2 /MT /Gy /TP
 ../src/game/config/config.cpp  ?split_line@Config@@QAEXPBDPAUtstring@@1@Z  004bba90  /O2 /MT /Gy /TP
+../src/game/config/config.cpp  ?parse_line@ini_file@@QAEXPBDAAUtstring@@1@Z  004bd4d0  /O2 /MT /Gy /TP

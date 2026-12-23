@@ -1353,11 +1353,7 @@ void ini_file::parse_line(const char* line, tstring& key, tstring& value)
     key.clear();
     value.clear();
 
-    const char* p = line;
-    const char* start = p + 1;
-    while (*p++ != 0) {
-    }
-    int len = (int)(p - start);
+    int len = strlen(line);
     int state = 0;
     for (; i < len; i++) {
         char c = line[i];
@@ -1367,16 +1363,15 @@ void ini_file::parse_line(const char* line, tstring& key, tstring& value)
             } else if (state == 3) {
                 state = 4;
             }
-        } else if (state == 0) {
-            state = 1;
-            key.push_back(c);
-        } else if (state == 2) {
-            state = 3;
-            value.push_back(c);
-        } else if (state == 1) {
-            key.push_back(c);
-        } else if (state == 3) {
-            value.push_back(c);
+        } else {
+            if (state == 0)
+                state = 1;
+            else if (state == 2)
+                state = 3;
+            if (state == 1)
+                key.push_back(c);
+            else if (state == 3)
+                value.push_back(c);
         }
     }
 }
