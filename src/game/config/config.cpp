@@ -656,27 +656,20 @@ void Config::split_line(const char* line, tstring* first, tstring* second)
     second->clear();
 
     char ch;
-    const char* p = line;
-    const char* start = p + 1;
-    while (*p++ != 0) {
-    }
-    int count = (int)(p - start);
+    int count = strlen(line);
     int state = 0;
 
     for (; i < count; i++) {
         ch = line[i];
         if ((ch >= '0' && ch <= '9') || (ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z') || ch == '_') {
-            if (state == 0) {
+            if (state == 0)
                 state = 1;
-                first->push_back(ch);
-            } else if (state == 2) {
+            else if (state == 2)
                 state = 3;
-                second->push_back(ch);
-            } else if (state == 1) {
+            if (state == 1)
                 first->push_back(ch);
-            } else if (state == 3) {
+            else if (state == 3)
                 second->push_back(ch);
-            }
         } else {
             if (state == 1) {
                 state = 2;
