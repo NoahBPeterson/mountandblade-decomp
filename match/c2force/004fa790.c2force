@@ -1,4 +1,0 @@
-# c2force directives (../vs2005-cpp docs/c2/c2force.md), cl 13.10.3052: ?camera_to@Mission@@QAEXPBUmatrix@rgl@@PBM@Z 0x4fa790.
-# A build forced with them is never a match (docs/matching.md "c2force-equivalent"); check: tools/matching/c2force_chk.py --filter 004fa790
-# one issue swap (stock lev 2)
-swap ?camera_to@Mission@@QAEXPBUmatrix@rgl@@PBM@Z 238
