@@ -1,0 +1,1 @@
+../src/game/campaign/map_target.cpp  ?update_target@CampaignScreen@@QAEXXZ  005191e0  /O2 /MT /Gy /TP

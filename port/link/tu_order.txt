@@ -171,6 +171,7 @@ src/game/mission/mission_context.cpp
 src/game/mission/hero_ammo.cpp
 src/game/campaign/game_tick.cpp
 src/game/campaign/party_tracks.cpp
+src/game/campaign/map_target.cpp
 src/game/campaign/map_panel.cpp
 src/game/campaign/map_tooltip.cpp
 src/game/campaign/game_state_load.cpp
