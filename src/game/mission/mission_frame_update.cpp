@@ -615,32 +615,53 @@ void MissionBlocker::frame_update(float dt)
             int team = (g_mission->agents.pages[(unsigned)g_mission->player_id >> 4] + (g_mission->player_id & 0xf))->team;
             if (team < 0 || 8 <= team)
                 team = 7;
-            // the three class blocks' `use` flags
+            // The three class blocks' `use` flags. These loops stay do-while loops over an int* with the ClassInfo stride: cl
+            // unrolls the for forms, which shifts the registers of the whole function (edit distance 20 -> 379).
             TeamRec* base = &g_mission->teams[team];
 
             if (g_game_keys.clicked(0x23)) {
                 bool changed = false;
-                for (int k = 0; k < 3; k++) {
-                    if (!(base->cls[k].use == 0)) {
-                        base->cls[k].use = 0;
+                {
+                int* u = &base->cls[0].use;
+                int m = 3;
+                do {
+                    if (!(*u == 0)) {
+                        *u = 0;
                     } else {
-                        base->cls[k].use = 1;
+                        *u = 1;
                         changed = true;
                     }
+                    u = (int*)((char*)u + sizeof(ClassInfo));
+                } while (--m != 0);
                 }
                 if (!changed) {
-                    for (int k = 0; k < 3; k++) {
-                        base->cls[k].use = 1;
+                    {
+                    int* u = &base->cls[0].use;
+                    int m = 3;
+                    do {
+                        *u = 1;
+                        u = (int*)((char*)u + sizeof(ClassInfo));
+                    } while (--m != 0);
                     }
                 }
             } else if (g_game_keys.clicked(0x1f)) {
-                for (int k = 0; k < 3; k++) {
-                    base->cls[k].use = 1;
+                {
+                int* u = &base->cls[0].use;
+                int m = 3;
+                do {
+                    *u = 1;
+                    u = (int*)((char*)u + sizeof(ClassInfo));
+                } while (--m != 0);
                 }
             } else {
                 if (!b3) {
-                    for (int k = 0; k < 3; k++) {
-                        base->cls[k].use = 0;
+                    {
+                    int* u = &base->cls[0].use;
+                    int m = 3;
+                    do {
+                        *u = 0;
+                        u = (int*)((char*)u + sizeof(ClassInfo));
+                    } while (--m != 0);
                     }
                 }
                 int idx = 0;
@@ -654,10 +675,15 @@ void MissionBlocker::frame_update(float dt)
             }
 
             bool all = true;
-            for (int k = 0; k < 3; k++) {
-                                if (base->cls[k].use == 0)
+            {
+            int* u = &base->cls[0].use;
+            int m = 3;
+            do {
+                if (*u == 0)
                     all = false;
-                }
+                u = (int*)((char*)u + sizeof(ClassInfo));
+            } while (--m != 0);
+            }
             if (all) {
                 tstring t("ui_everyone_hear_me");
                 g_gui.add(*g_strtable.lookup(t), 0xffddee88);
@@ -679,7 +705,8 @@ void MissionBlocker::frame_update(float dt)
         __int64 d = g_ticks[timer_a.clock] - timer_a.start;
         if ((float)d * 1e-5f > g_f590b38 && g_mission->player_id >= 0) {
             order_state = 0;
-            __int64 d2 = g_ticks[timer_b.clock] - timer_b.start;
+            gui_timer& tb = timer_b;
+            __int64 d2 = g_ticks[tb.clock] - tb.start;
             if ((float)d2 * 1e-5f > 0.1f) {
                 probe_interaction();
                 timer_b.start = g_ticks[timer_b.clock];
@@ -727,9 +754,12 @@ void MissionBlocker::frame_update(float dt)
             PlacedObj& rec = g_mission->props[sel_target];
             WL_MARKER(12)
             int v = rec.value;
-            if (v >= g_game->scenes[g_mission->scene_idx].chest_count || v < 0)
+            if (v >= g_game->scenes[g_mission->scene_idx].chest_count)
+                goto no_chest;
+            if (v < 0) {
+no_chest:
                 val14 = -1;
-            else
+            } else
                 val14 = g_game->scenes[g_mission->scene_idx].fc0[v];
             flag13 = 1;
             WL_MARKER(13)
@@ -837,8 +867,9 @@ void MissionBlocker::frame_update(float dt)
         pres.pick((int*)&PickArg_s261e0());
         __int64 d = g_ticks[pres.tick.clock] - pres.tick.start;
         if ((float)d * 1e-5f > pres.duration) {
-            pres.release();
-            pres.scene->update_children();          // +0xc4: deletes the overlays
+            widget_mgr* p = &pres;
+            p->release();
+            p->scene->update_children();          // +0xc4: deletes the overlays
             if (g_render.dev != 0)
                 g_render.dev->ShowCursor(FALSE);
             g_gui.show_cursor = 0;
