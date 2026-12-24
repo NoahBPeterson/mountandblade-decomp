@@ -1,0 +1,1 @@
+../src/game/campaign/map_scan_arrays.cpp  ?scan_arrays@Game@@QAEXPAX0@Z  00523630  /O2 /MT /Gy /TP

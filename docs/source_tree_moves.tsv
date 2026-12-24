@@ -951,3 +951,5 @@ sidecar	src/game/config/launcher_options_dialog.manifest.txt	match/manifests/gam
 sidecar	src/game/config/launcher_options_dialog.nonmatching.txt	match/manifests/game/config/http_client.nonmatching.txt			0x4b8f40	0x4b96d0	1		follows its .cpp (row 0x4b9110)
 cpp-split	src/game/campaign/map_panel.cpp	src/game/campaign/map_target.cpp	112	424	0x5191e0	0x51a2d0	313	16-111	CampaignScreen::update_target alone: the original saw Map10007::lookup here but not in update 0x51abd0
 sidecar	src/game/campaign/map_panel.nonmatching.txt	match/manifests/game/campaign/map_target.manifest.txt			0x5191e0	0x51a2d0	1		follows its .cpp (row 0x5191e0)
+cpp-split	src/game/campaign/map_builder_and_data_load.cpp	src/game/campaign/map_scan_arrays.cpp	1014	1027	0x523630	0x5236f0	14		Game::scan_arrays alone: build_map_trees 0x5213d0 calls it, so the original did not see its body there
+sidecar	src/game/campaign/map_builder_and_data_load.manifest.txt	match/manifests/game/campaign/map_scan_arrays.manifest.txt			0x523630	0x5236f0	1		follows its .cpp (row 0x523630)

@@ -52,6 +52,7 @@ src/game/campaign/game_data_party_quest.cpp
 src/game/data/record_destructors.cpp
 src/game/app/options_dialog_and_module_tables.cpp
 src/game/campaign/map_builder_and_data_load.cpp
+src/game/campaign/map_scan_arrays.cpp
 src/game/terrain/poly_mesh.cpp
 src/game/input/key_groups.cpp
 src/game/common/game_util.cpp

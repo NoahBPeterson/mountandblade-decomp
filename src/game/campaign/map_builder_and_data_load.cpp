@@ -346,13 +346,6 @@ struct map_uv : vec2 {
     // the river's noise offset (t.x + rx in the original's operand order; the sea arms add in the caller)
     __forceinline void add(float rx, const rgl::vector4& t) { x = rx + t.x; y = t.y + y; }
 };
-struct map_arrays {                                                 // per-point tables of the map builder
-    float dist[100000];
-    int   vert[100000];
-    float scan_b[2][100000];
-    int   flags[100000];
-    float scan_a[2][100000];
-};
 struct map_frame : rgl::matrix {                                    // a frame from a rotation and an origin
     map_frame(const rgl::mat3& r, const rgl::vector4& p) { *(rgl::mat3*)this = r; o = p; }
 };
@@ -363,6 +356,12 @@ static inline void add_cell_mesh(rgl::entity* e, rgl::mesh* m)
     e->recalc();
 }
 
+// the uv rotation: returns the new u, stores the new v (sa * x is evaluated before ca * y, like the original)
+static __forceinline float rot1(vec2& v, float ca, float sa) { float rx = ca * v.x - sa * v.y; float t = sa * v.x; v.y = t + ca * v.y; return rx; }
+struct map_n2 : vec2 {                                              // the river's direction: normalized in place, then its angle
+    __forceinline float norm() { float l = x * x; l += y * y; l = (float)sqrt(l); if (l > 0.0f) { float inv = 1.0f / l; x *= inv; y *= inv; } else { x = 0.0f; y = 1.0f; } return l; }
+    __forceinline float ang() const { return (float)atan2((double)-x, (double)y); }
+};
 // @ 0x5213d0
 void Game::build_map_trees()
 {
@@ -378,7 +377,6 @@ void Game::build_map_trees()
 
     // the lighting vectors the fixed-function vertex colour uses
     rgl::vector4 lightL, lightM;
-    rgl::world* lvl;     // re-read at the end of each pass of the dot loop: the original keeps it in edi and reloads it at the latch
     {
         const rgl::vector4& sun_dir = wind->dir;
         rgl::vector4 dir;
@@ -389,34 +387,35 @@ void Game::build_map_trees()
 
         lightL = g_script.level->ambient;
         lightM = g_script.level->lights[0]->color;
-        lvl = g_script.level;
 
         // ---- per-point view dot --------------------------------------------
-        for (unsigned i = 0; i < lvl->ground->verts.size(); i++) {
-            NavVert& v = lvl->ground->verts[i];
+        for (unsigned i = 0; i < g_script.level->ground->verts.size(); i++) {
+            NavVert& v = g_script.level->ground->verts[i];
             float s = v.n.y * dir.y;
             s += v.n.z * dir.z;
             s += v.n.x * dir.x;
             v.level = s;
             if (g_use_shaders != 0)
                 v.level = s * s;
-            lvl = g_script.level;
         }
     }
 
     // ---- per-point flags and distance ----------------------------------
     // 100000 entries each; the exe reserves 4 MB of stack (/STACK:0x3e8480), the same as the relink.
-    map_arrays fr;
+    float dist[100000];
+    int vert[100000];
+    float scan_b[2][100000];
+    int flags[100000];
+    float scan_a[2][100000];
 
-    NavData* ground = lvl->ground;
     // each loop has its own counter: the original keeps the edge loop's and the cells loop's counters in different slots
-    for (unsigned i = 0; i < ground->verts.size(); i++) {
-        fr.flags[i] = 0;
-        fr.dist[i] = 1000.0f;
+    for (unsigned i = 0; i < g_script.level->ground->verts.size(); i++) {
+        flags[i] = 0;
+        dist[i] = 1000.0f;
     }
     int ni;              // one counter for this loop and the per-cell node loop below: the original gives both one slot
-    for (ni = 0; (unsigned)ni < ground->cells.size(); ni++) {
-        NavCell& c = ground->cells[ni];
+    for (ni = 0; (unsigned)ni < g_script.level->ground->cells.size(); ni++) {
+        NavCell& c = g_script.level->ground->cells[ni];
         for (int k = 0; k <= 9; k++) {
             int kind = c.kind & 7;
             int t = c.kind;
@@ -432,7 +431,7 @@ void Game::build_map_trees()
             if (kind == k) {
                 unsigned mask = (unsigned)g_bit[k];
                 for (int j = 0; j < c.npts; j++) {
-                    int& f = fr.flags[c.vidx[j]];
+                    int& f = flags[c.vidx[j]];
                     f |= mask;
                 }
             }
@@ -441,15 +440,13 @@ void Game::build_map_trees()
 
     // ---- bbox + aggregate masks ----------------------------------------
     // the bounds are reset before the masks are formed: the original interleaves these stores with the mask loads
-    g_script.minx = 100000.0f;
-    g_script.miny = 100000.0f;
-    g_script.maxx = -100000.0f;
-    g_script.maxy = -100000.0f;
+    *(Vec2*)&g_script.minx = Vec2(100000.0f, 100000.0f);
+    *(Vec2*)&g_script.maxx = Vec2(-100000.0f, -100000.0f);
     unsigned water = (unsigned)(g_bit[8] | g_bit[7]);
-    unsigned land = (unsigned)(g_bit[4] | g_bit[5] | g_bit[11] | g_bit[9] | g_bit[12] | g_bit[13] | g_bit[10] | g_bit[2] | g_bit[3] | g_bit[1]);
     unsigned sea = (unsigned)g_bit[0];
+    unsigned land = (unsigned)(g_bit[3] | g_bit[1] | g_bit[4] | g_bit[5] | g_bit[11] | g_bit[9] | g_bit[12] | g_bit[13] | g_bit[10] | g_bit[2]);
     unsigned wood = (unsigned)g_bit[9];
-    scan_arrays(fr.scan_a, fr.scan_b);
+    scan_arrays(scan_a, scan_b);
 
     for (unsigned i = 0; i < g_script.level->ground->verts.size(); i++) {
         rgl::vector4& p = g_script.level->ground->verts[i].p;
@@ -457,8 +454,8 @@ void Game::build_map_trees()
         if (p.x > g_script.maxx) g_script.maxx = p.x;
         if (p.y < g_script.miny) g_script.miny = p.y;
         if (p.y > g_script.maxy) g_script.maxy = p.y;
-        if ((sea & fr.flags[i]) != 0 && (land & fr.flags[i]) != 0)
-            fr.dist[i] = 0.0f;
+        if ((sea & flags[i]) != 0 && (land & flags[i]) != 0)
+            dist[i] = 0.0f;
     }
 
     // ---- ten relaxation passes over the edges --------------------------
@@ -470,8 +467,8 @@ void Game::build_map_trees()
             // the edge endpoints are read from g_nav's vertex vector (map.txt's store), not the ground's
             std::vector<NavVert>& nv = g_script.nav->verts;
             float len = map_len(nv[a].p - nv[b].p);
-            float& da = fr.dist[a];
-            float& db = fr.dist[b];
+            float& da = dist[a];
+            float& db = dist[b];
             float t = len + db;
             if (t < da)
                 da = t;
@@ -521,8 +518,7 @@ void Game::build_map_trees()
     }
 
     // ---- grid dimensions and cell entities -----------------------------
-    g_script.sizex = g_script.maxx - g_script.minx;
-    g_script.sizey = g_script.maxy - g_script.miny;
+    *(map_v2*)&g_script.sizex = map_v2(g_script.maxx - g_script.minx, g_script.maxy - g_script.miny);
     map_v2 step((g_script.sizex + 5.0f) * 0.125f, (g_script.sizey + 5.0f) * 0.125f);
     g_script.page_cols = (int)ceil(g_script.sizex / step.x);
     g_script.page_rows = (int)ceil(g_script.sizey / step.y);
@@ -552,9 +548,9 @@ void Game::build_map_trees()
             rgl::vector4 center;
             center.plane() = Vec2((hi.x + lo.x) * 0.5f, (hi.y + lo.y) * 0.5f);
             center.z = 0.0f;
-            int ci = col * 8 + row;
 
             for (int mi = 0; mi < 0xd; mi++) {
+                int ci = col * 8 + row;
                 int mt = mi;
                 if (mi == 10)      mt = 0x15;
                 else if (mi == 11) mt = 0x16;
@@ -565,7 +561,7 @@ void Game::build_map_trees()
                 g_script.map_cell[ci]->local.o = center;
 
                 for (unsigned i = 0; i < g_script.level->ground->verts.size(); i++)
-                    fr.vert[i] = -1;
+                    vert[i] = -1;
 
                 for (ni = 0; ; ni++) {
                     NavData* g = g_script.level->ground;
@@ -578,7 +574,7 @@ void Game::build_map_trees()
 
                     int nf[3];
                     for (int j = 0; j < nd.npts; j++)
-                        nf[j] = fr.flags[nd.vidx[j]];
+                        nf[j] = flags[nd.vidx[j]];
                     
                     // ---- material / node-type filter ----
                     {
@@ -601,7 +597,7 @@ void Game::build_map_trees()
                         } else if (mt == 0x15) {
                             if (nd.kind <= 0 || nd.kind == 8 || nd.kind == 0xf || nd.kind == 7 || nd.kind == 1)
                                 goto no_emit;
-                            if (fr.dist[nd.vidx[0]] < 1.51f || fr.dist[nd.vidx[1]] < 1.51f || fr.dist[nd.vidx[2]] < 1.51f)
+                            if (dist[nd.vidx[0]] < 1.51f || dist[nd.vidx[1]] < 1.51f || dist[nd.vidx[2]] < 1.51f)
                                 goto emit;
                             goto no_emit;
                         } else if (mt != 0x16 && mt != 0x17) {
@@ -623,31 +619,29 @@ void Game::build_map_trees()
                         } else {
                             if (nd.kind != 0)
                                 goto no_emit;
-                            if (fr.dist[nd.vidx[0]] < 0.01f || fr.dist[nd.vidx[1]] < 0.01f || fr.dist[nd.vidx[2]] < 0.01f)
+                            if (dist[nd.vidx[0]] < 0.01f || dist[nd.vidx[1]] < 0.01f || dist[nd.vidx[2]] < 0.01f)
                                 goto emit;
                             goto no_emit;
                         }
                     }
                 emit:
-                    int k = 0;
-                    if (nd.npts > 0) {
-                        rgl::world* w = g_script.level;
-                        do {
+                    for (int k = 0; k < nd.npts; k++) {
                         int& id = nd.vidx[k];
-                        if (fr.vert[id] != -1)
+                        if (vert[id] != -1)
                             continue;
-                        rgl::vector4 p = w->ground->verts[id].p;
-                        const rgl::vector4& normal = w->ground->verts[id].n;
+                        NavData*& gr = g_script.level->ground;
+                        rgl::vector4 p = gr->verts[id].p;
+                        const rgl::vector4& normal = gr->verts[id].n;
 
                         if (mt == 0x17) {
-                            bool both = (sea & fr.flags[id]) != 0 && (land & fr.flags[id]) != 0;
+                            bool both = (sea & flags[id]) != 0 && (land & flags[id]) != 0;
                             if (!both) {
                                 int chain[128];
                                 int ncnt;
-                                w->ground->build_chain(id, ni, chain, &ncnt);   // 0x5234e0 (target vertex, start node)
+                                g_script.level->ground->build_chain(id, ni, chain, &ncnt);   // 0x5234e0 (target vertex, start node)
                                 int a = 0;
                                 while (a < ncnt) {
-                                    int f = fr.flags[chain[a]];
+                                    int f = flags[chain[a]];
                                     if ((sea & f) != 0 && (land & f) != 0)
                                         a++;
                                     else
@@ -665,15 +659,17 @@ void Game::build_map_trees()
                                         if (len > 0.25f) {
                                             map_add(sum, q + d * 0.25f);     // the helper's reference: fld r.x; faddp like the original
                                         } else {
-                                            sum.x += p.x;
+                                            rgl::vector4& sr = sum;
+                                            const rgl::vector4& pr = p;
+                                            sr.x += pr.x;
                                             sum.y += p.y;
                                             sum.z += p.z;
                                         }
                                     }
-                                    float inv = 1.0f / (float)ncnt;
-                                    sum.x = sum.x * inv;
-                                    sum.y = sum.y * inv;
-                                    sum.z = sum.z * inv;
+                                    float ninv = 1.0f / (float)ncnt;
+                                    sum.x *= ninv;
+                                    sum.y *= ninv;
+                                    sum.z *= ninv;
                                     p = sum;
                                 }
                                 p.z += 0.03f;
@@ -690,23 +686,14 @@ void Game::build_map_trees()
                         uv.x = p.x * 0.1f;
                         uv.y = p.y * 0.1f;
                         if (mt == 0) {
-                            map_v2 q = *(const map_v2*)&p;
-                            float l = q.length();
-                            float nx_, ny_;
-                            if (l > 0.0f) {
-                                float inv = 1.0f / l;
-                                nx_ = q.x * inv;
-                                ny_ = inv * q.y;
-                            } else {
-                                nx_ = 0.0f;
-                                ny_ = 1.0f;
-                            }
+                            map_n2 q = *(const map_n2*)&p;
+                            float l = q.norm();
                             uv.y = l * 0.1f;
-                            uv.x = (float)atan2((double)-nx_, (double)ny_) * 10.0f;
+                            uv.x = q.ang() * 10.0f;
                         } else if (mt == 8) {
                             float ca = (float)cos(river_ang), sa = (float)sin(river_ang);
                             rgl::vector4 nz;
-                            float rx = ((map_uv&)uv).rot(ca, sa);
+                            float rx = rot1(uv, ca, sa);
                             noise_fractal(6.0f, 0.7f, 3, 0, (const float*)&p, (float*)&nz);
                             rgl::vector4 t = nz * 0.5f;
                             ((map_uv&)uv).add(rx, t);
@@ -715,7 +702,7 @@ void Game::build_map_trees()
                         } else if (mt == 0x16) {
                             float ca = (float)cos(sea_ang), sa = (float)sin(sea_ang);
                             rgl::vector4 nz;
-                            float rx = ((map_uv&)uv).rot(ca, sa);
+                            float rx = rot1(uv, ca, sa);
                             noise_fractal(6.0f, 0.7f, 3, 0, (const float*)&p, (float*)&nz);
                             rgl::vector4 t = nz * 0.7f;
                             uv.x = rx + t.x;
@@ -725,7 +712,7 @@ void Game::build_map_trees()
                         } else if (mt == 0x17) {
                             float ca = (float)cos(sea_ang), sa = (float)sin(sea_ang);
                             rgl::vector4 nz;
-                            float rx = ((map_uv&)uv).rot(ca, sa);
+                            float rx = rot1(uv, ca, sa);
                             noise_fractal(6.0f, 0.7f, 3, 0, (const float*)&p, (float*)&nz);
                             rgl::vector4 t = nz * 0.3f;
                             uv.x = rx + t.x;
@@ -751,13 +738,14 @@ void Game::build_map_trees()
                         noise_fractal(4.0f, 0.6f, 4, 0, (const float*)&rgl::vector4(p.x, p.y, -917.0f), (float*)&no);
 
                         // ---- colour ----
-                        rgl::vector4 c;
-                        c.x = (g0 + 0.86f) * sc;
-                        c.y = (h0 + 0.89f) * sc;
-                        c.z = (no.x * 0.6f + 0.87f) * sc;
+                        rgl::vector4 c((g0 + 0.86f) * sc, (h0 + 0.89f) * sc, (no.x * 0.6f + 0.87f) * sc);
                         if (g_use_shaders == 0) {
                             // the fixed-function lighting factor per channel
-                            map_mul(c, lightL + lightM * g_script.level->ground->verts[id].level * 1.1f);
+                            rgl::vector4 lit = lightL + lightM * g_script.level->ground->verts[id].level * 1.1f;
+                            c.x *= lit.x;
+                            c.y *= lit.y;
+                            c.z *= lit.z;
+
                         }
                         c.w = 1.0f;
 
@@ -765,7 +753,7 @@ void Game::build_map_trees()
                             // sqrt and clamp at the head of both arms (cl merges the heads and leaves the original's dead lea of
                             // &dist[id]); the scale written out per channel: its common subexpression stays on the x87 stack
                             // past the third product (fld c.z; fmul st(1); fstp; fstp st(0)), a by-value helper's k is consumed
-                            float& dd = fr.dist[id];
+                            float& dd = dist[id];
                             if (g_use_shaders != 0) {
                                 float sd = (float)sqrt(dd);
                                 if (!(sd < 5.0f)) sd = 5.0f;
@@ -786,7 +774,7 @@ void Game::build_map_trees()
                             c.y *= 0.7f;
                             c.z *= 0.7f;
                         } else if (mt == 0x15) {
-                            const float& dd = fr.dist[id];
+                            const float& dd = dist[id];
                             if (dd > 0.01f) {
                                 c.x *= 0.85f;
                                 c.y *= 0.85f;
@@ -802,15 +790,15 @@ void Game::build_map_trees()
                         } else if (mt == 0x16) {
                             // two arms with one body: cl merges them into the `mt == 0x16 || mt == 0x17` test, but the
                             // c.w stores stay apart (with one arm, cl hoists c.w = 0 and moves the block last)
-                            if (fr.dist[id] > 0.01f)
+                            if (dist[id] > 0.01f)
                                 c.w = 0.0f;
                             else
-                                c.w = (water & fr.flags[id]) != 0 ? 0.0f : 1.0f;
+                                c.w = (water & flags[id]) != 0 ? 0.0f : 1.0f;
                         } else if (mt == 0x17) {
-                            if (fr.dist[id] > 0.01f)
+                            if (dist[id] > 0.01f)
                                 c.w = 0.0f;
                             else
-                                c.w = (water & fr.flags[id]) != 0 ? 0.0f : 1.0f;
+                                c.w = (water & flags[id]) != 0 ? 0.0f : 1.0f;
                         } else {
                             unsigned fl = nf[k];
                             if ((fl & umask) == 0)
@@ -832,11 +820,9 @@ void Game::build_map_trees()
                             c.z = (float)sqrt(c.z);
                         }
 
-                        fr.vert[id] = map_add_vertex((rgl::mesh*)mv, pidx, uv, rgl::pack_color(&c), normal, 0);
-                        w = g_script.level;
-                                            } while (++k < nd.npts);
+                        vert[id] = map_add_vertex((rgl::mesh*)mv, pidx, uv, rgl::pack_color(&c), normal, 0);
                     }
-                    mv->add_face(fr.vert[nd.vidx[0]], fr.vert[nd.vidx[1]], fr.vert[nd.vidx[2]]);
+                    mv->add_face(vert[nd.vidx[0]], vert[nd.vidx[1]], vert[nd.vidx[2]]);
 
                 no_emit:
                     // ---- tree-mesh selection, material 0 only ----
@@ -859,12 +845,18 @@ void Game::build_map_trees()
                                 float ang = (float)(rand() % 0x3dc9) * 0.00039724255f;
                                 frame.rotate_about_u(&ang);
                                 // a random point of the node's first three vertices: weights t = r * 6.3223e-5 + 0.2
-                                rgl::vector4 s(0.0f, 0.0f, 0.0f);
                                 float tw = 0.0f;
+                                rgl::vector4 s;
+                                s.x = 0.0f;
+                                s.y = 0.0f;
+                                s.z = 0.0f;
                                 for (int q = 0; q < 3; q++) {
                                     float w = (float)(rand() % 0x3dc9) * 6.3223117e-05f + 0.2f;
                                     const rgl::vector4& tp = g_script.level->ground->verts[nd.vidx[q]].p;
-                                    map_add(s, tp * w);
+                                    rgl::vector4 tq = tp * w;
+                                    s.x += tq.x;
+                                    s.y += tq.y;
+                                    s.z += tq.z;
                                     tw += w;
                                 }
                                 float tinv = 1.0f / tw;
@@ -908,7 +900,7 @@ void Game::build_map_trees()
                 ((NibbleObj*)cmv)->set_nibble(2);
                 cmv->mask = 0x1ffff;
                 cmv->compute_bounds();
-                add_cell_mesh(g_script.map_cell[ci], cmv);
+                add_cell_mesh(g_script.map_cell[col * 8 + row], cmv);
                 ents.push_back(cmv);
             } else {
                 delete cmv;
@@ -1011,18 +1003,7 @@ void NavData::build_chain(int target, int start, int* out, int* count)
     } while (next != start);
 }
 
-// @ 0x523630
-void Game::scan_arrays(void* p, void* unused)
-{
-    unsigned i;
-    for (i = 0; i < g_script.level->ground->verts.size(); i++)
-        ((float*)p)[200000] = -10000000.0f;
-    char buf[100000];
-    for (i = 0; i < g_script.level->ground->cells.size(); i++)
-        buf[i] = 0;
-    for (i = 0; i < g_script.level->ground->cells.size(); i++)
-        ;
-}
+// 0x523630 Game::scan_arrays: map_scan_arrays.cpp (build_map_trees passes it arrays nothing reads, and cl drops the call when it sees the body)
 
 // ---- Game::load_game_data and the record helpers that follow it (binary order) -----------------------------------------
 
