@@ -1373,21 +1373,20 @@ void Agent::set_goal_agent(unsigned aid)
 // @ 0x43dcb0
 inline void Agent::set_goal_point(vector4 p, int face)
 {
-    if (update_nav_face() != face) {
+    if (update_nav_face() == face) {
+        ai.path_active = 0;
+    } else if (ai.path_active != 0 && face == ai.goal_face) {
+        ai.goal_changed = 0;
+    } else {
         ai.goal_changed = 1;
-        if (ai.path_active != 0 && face == ai.goal_face) {
-            ai.goal_changed = 0;
-            goto done;
-        }
+        ai.path_active = 0;
     }
-    ai.path_active = 0;
-done:
     ai.goal = p;
-    p.x = 0.0f; p.y = 0.0f; p.z = 0.0f;
-    ai.path_state = 1;
+    p = vector4(0.0f, 0.0f, 0.0f, p.w);
     ai.goal_dir = p;
     ai.goal_agent = -1;
     ai.goal_face = face;
+    ai.path_state = 1;
     ai.path_flag = 0;
 }
 
