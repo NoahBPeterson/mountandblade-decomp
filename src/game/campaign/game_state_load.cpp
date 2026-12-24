@@ -77,17 +77,23 @@ void C4c2fb0::frame_update(float)
         }
         if (m == 2) {
             g_game->current_menu = 2;
-            g_map_flags.f8 = g_game->current_menu;
+            int menu = g_game->current_menu;
             g_map_flags.f0 = 1;
+            g_map_flags.f8 = menu;
+            g_map_flags.f4 = -1;
+            g_map_flags.f1 = 0;
+            g_map_flags.f2 = 0;
+            g_map_flags.commit(&tmp);
         } else {
             g_game->current_menu = 3;
+            int menu = g_game->current_menu;
             g_map_flags.f0 = 1;
-            g_map_flags.f8 = g_game->current_menu;
+            g_map_flags.f8 = menu;
+            g_map_flags.f4 = -1;
+            g_map_flags.f1 = 0;
+            g_map_flags.f2 = 0;
+            g_map_flags.commit(&tmp);
         }
-        g_map_flags.f2 = 0;
-        g_map_flags.f1 = 0;
-        g_map_flags.f4 = -1;
-        g_map_flags.commit(&tmp);
     }
 }
 
