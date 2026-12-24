@@ -28,6 +28,13 @@ static __forceinline MissionUi* widget_base()
     return new MissionUi;
 }
 
+// one choice button, as new_long_button 0x4dcbd0 and new_medium_button 0x4dce70 build theirs; expanded by its only caller
+static inline UiA* talk_button(MissionUi* parent, const tstring* text, float x, float y, float h, float ratio, float bh)
+{
+    tstring down("dlg_button_down");
+    tstring up("dlg_button");
+    return new_sized_button(parent, *text, x, y, h, up, down, ratio, bh, 0.085f);
+}
 // @ 0x4f66e0
 void Rec1208::init_screen()
 {
@@ -43,8 +50,7 @@ void Rec1208::init_screen()
         g_gui.objs.push_back((NodeA* const&)w);   // 0x49b120
     }
 
-    float sentence_y_a;
-    sentence_y_a = config_float("conv_sentence_y_a");
+    float sentence_y_a = config_float("conv_sentence_y_a");
 
     bar_reln = new text_box;
     label_refresh((MissionUi*)bar_reln, tstring("conv_bo_board"));
@@ -59,12 +65,12 @@ void Rec1208::init_screen()
     bar_reln->add_child(label_speaker);
 
     // sentence_y_a = max(sentence_y_a * 1024.0f, conv_choices_min_y)
-    sentence_y_a = sentence_y_a * 1024.0f;
-    sentence_y_a = config_max("conv_choices_min_y", sentence_y_a);
+    float choices_y = sentence_y_a * 1024.0f;      // the setting itself stays as it is: the buttons below are spaced by it
+    choices_y = config_max("conv_choices_min_y", choices_y);
 
     choice = new ContainerBase(ContainerBase::inl_tag());
     label_refresh((MissionUi*)choice, tstring("conv_bo_choices"));
-    choice->move_f8(V2(0.0f, -sentence_y_a));
+    choice->move_f8(V2(0.0f, -choices_y));
 
     UiD* reln;
     {
@@ -111,11 +117,10 @@ void Rec1208::init_screen()
     msg_window->add_child(reln_pointer);
 
     for (int i = 0; i < 5; i++) {
-        unsigned flag = 4;
         lines[i] = widget_base();
         lines[i]->move_a(V2(0.01f, 0.17f - (float)i * 0.03f));
         lines[i]->set_xy(V2(0.23f, 0.03f));
-        lines[i]->set148(flag);
+        { unsigned flag = 4; lines[i]->set148(flag); }
         lines[i]->set_size(V2(0.021f, 0.021f));
         msg_window->add_child(lines[i]);
     }
@@ -129,13 +134,9 @@ void Rec1208::init_screen()
     float button_height = scan_float("conv_sentence_button_height");
 
         // buttons[i] sits (i + 1) slots below the choices box origin: the original's counter is incremented before the offset is taken
-    for (int i = 1; i <= 0x400; i++) {
+    for (int i = 0; i < 0x400; i++) {
         tstring hello("hello");
-        tstring dlg_down("dlg_button_down");     // the original builds the down name before the plain one
-        tstring dlg("dlg_button");
-        int flag = 4;
-        buttons[i - 1] = (MissionUi*)new_sized_button((MissionUi*)choice, hello, sentence_x, -((float)i * sentence_y_a), sentence_size_y,
-                                              dlg, dlg_down, width_ratio, button_height, 0.085f);   // 0x4dcc50
+        buttons[i] = (MissionUi*)talk_button((MissionUi*)choice, &hello, sentence_x, -sentence_y_a * (float)(i + 1), sentence_size_y, width_ratio, button_height);
     }
 
     // +0x30: a 0x358-byte view-window object (ctor 0x4ed630); its +0x1ac receives a copy of the screen's
@@ -154,12 +155,12 @@ void Rec1208::init_screen()
         cam->perspective = 1;
         cam->nearz = 0.1f;
         cam->farz = 500.0f;
-        float a = 0.1f * (float)tan(PI_OVER_EIGHT);
-        cam->left = -a;
-        float b = (float)tan(PI_OVER_EIGHT) * 0.1f;
-        cam->right = b;
-        cam->bottom = -a * ratio;
-        cam->top = b * ratio;
+        double t = tan(PI_OVER_EIGHT);
+        float tf = (float)t;
+        cam->left = -(0.1f * tf);
+        cam->right = (float)t * 0.1f;
+        cam->bottom = -(ratio * (0.1f * tf));
+        cam->top = ratio * ((float)t * 0.1f);
         cam->build_planes();   // 0x41e4f0
     }
 
@@ -200,9 +201,9 @@ void Rec1208::init_screen()
             if (t->get(i)->in_use)
                 break;
         while (i < (unsigned)t->count) {
-            Agent* a = &t->pages[i >> 4][i & 0xf];
-            if (a->troop == target)
-                g_mission->init_agent(a);
+
+            if (g_mission->agents[i].troop == target)
+                g_mission->init_agent(&g_mission->agents[i]);
             t = &g_mission->agents;
             n = t->count;
             i++;
