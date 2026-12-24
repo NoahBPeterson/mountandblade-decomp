@@ -518,18 +518,7 @@ void MissionBlocker::frame_update(float dt)
     {
     // ---- "mission started" pending item ------------------------------------------------------------
     bool  b6;               // local at esp+0x12
-    if (g_mission->clock_set == 0) {
-        b6 = true;
-    } else {
-        float e = timer_elapsed(&g_mission->clock);
-        if (!(0.0f <= e)) {
-            b6 = true;
-        } else {
-            b6 = false;
-            if (*(g_windows.dq.end() - 1) == 0)
-                b6 = true;
-        }
-    }
+    b6 = g_mission->clock_set == 0 || !(0.0f <= timer_elapsed(&g_mission->clock)) || *(g_windows.dq.end() - 1) == 0;
     if (g_pending_action != -1) {
         if (g_pending_action == 0) {
             g_mission->nav.build_geometry();
@@ -882,7 +871,8 @@ no_chest:
         g_mission_ctx.tick();
         if (w18 == 100) {
             if (0 < g_mission_ctx.passage_menu) {
-                if ((g_menus[g_mission_ctx.passage_menu].flags & 0x10) != 0)
+                MenuRec& r = g_menus[g_mission_ctx.passage_menu];
+                if ((r.flags & 0x10) != 0)
                     g_game->encounter_flags |= 1;
             }
         } else {
