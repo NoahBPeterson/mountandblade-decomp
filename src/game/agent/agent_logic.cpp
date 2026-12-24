@@ -2682,7 +2682,7 @@ static __forceinline void log_add(const tstring& s)
 }
 
 // @ 0x4428c0
-int GameData::add_experience(int troop, int amount)
+void GameData::add_experience(int troop, int amount)
 {
     char buf1[512], buf2[512], buf3[512];
     if (amount < 0)
@@ -2718,33 +2718,24 @@ int GameData::add_experience(int troop, int amount)
             }
         } else {
             PartyMgr* pm = &parties;
-            int i = 0;
-            int p = pm->lookup(main_party);
-            if (pm->pages[p >> 4][p & 0xf].count > 0) {
-                do {
-                    int q = pm->lookup(main_party);
-                    if (pm->pages[q >> 4][q & 0xf].stacks[i].troop == troop) {
-                        {
-                            tstring key("ui_value_has_advanced_to_level_number");
-                            tstring* nm = g_strtable.find(&c->key);
-                            if (nm == 0)
-                                nm = &c->name;
-                            sprintf(buf3, g_strtable.lookup(key)->c_str(), nm->c_str(), c->level);
-                        }
-                        {
-                            tstring msg(buf3);
-                            log_add(msg);
-                        }
+            int id;
+            for (int i = 0; id = main_party, i < pm->get_w(id)->count; i++) {
+                if (pm->get_w(id)->stacks[i].troop == troop) {
+                    {
+                        tstring key("ui_value_has_advanced_to_level_number");
+                        tstring* nm = g_strtable.find(&c->key);
+                        if (nm == 0)
+                            nm = &c->name;
+                        sprintf(buf3, g_strtable.lookup(key)->c_str(), nm->c_str(), c->level);
                     }
-                    i++;
-                    int r = pm->lookup(main_party);
-                    if (!(i < pm->pages[r >> 4][r & 0xf].count))
-                        break;
-                } while (1);
+                    {
+                        tstring msg(buf3);
+                        log_add(msg);
+                    }
+                }
             }
         }
     }
-    return c->exp;
 }
 
 // ---- spawning an effect emitter ---------------------------------------------------------------------------------------------------

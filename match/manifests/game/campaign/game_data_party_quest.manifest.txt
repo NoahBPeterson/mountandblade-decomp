@@ -38,7 +38,7 @@
 ../src/game/campaign/game_data_party_quest.cpp  ?play_ui@SoundMgr@@QAEXHI@Z  004942f0  /O2 /MT /Gy /TP
 ../src/game/campaign/game_data_party_quest.cpp  ?set_objective@GameData@@QAEXHH@Z  004949d0  /O2 /MT /Gy /TP
 ../src/game/campaign/game_data_party_quest.cpp  ?switch_objective@GameData@@QAEXHH@Z  00494ad0  /O2 /MT /Gy /TP
-../src/game/campaign/game_data_party_quest.cpp  ?add_random_experience@GameData@@QAEHH@Z  004952a0  /O2 /MT /Gy /TP
+../src/game/campaign/game_data_party_quest.cpp  ?add_random_experience@GameData@@QAEXH@Z  004952a0  /O2 /MT /Gy /TP
 ../src/game/campaign/game_data_party_quest.cpp  ?add_emitter@Party@@QAEXH@Z  004955e0  /O2 /MT /Gy /TP
 ../src/game/campaign/game_data_party_quest.cpp  ?push@TableauTbl@@QAEPAUSceneObject@@XZ  00495650  /O2 /MT /Gy /TP
 ../src/game/campaign/game_data_party_quest.cpp  ?set_state@WindowMgrW@@QAEXH@Z  00495700  /O2 /MT /Gy /TP

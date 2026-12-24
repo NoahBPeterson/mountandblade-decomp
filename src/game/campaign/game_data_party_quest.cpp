@@ -1881,10 +1881,10 @@ void GameData::award_experience(int party, float amount, int mode)
 
 // ==== 0x4952a0: award a random fraction of an amount to the main hero's party ========================================
 // @ 0x4952a0
-int GameData::add_random_experience(int amount)
+void GameData::add_random_experience(int amount)
 {
     int r = rand() % 15817;
-    return add_experience(player, (int)(((float)r * (1.0f / 15817.0f) + 0.5f) * amount));
+    add_experience(player, (int)(((float)r * (1.0f / 15817.0f) + 0.5f) * amount));
 }
 
 // ==== 0x4952f0: put a light / wind object at the trigger frame ======================================================
