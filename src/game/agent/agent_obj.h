@@ -275,7 +275,7 @@ struct Agent : IfaceB {                                 // 0x5928 bytes
     bool f100_is_0x48_and_charged() const;                   // 0x432470 (game_util.cpp: the second envelope's weight, the bow / crossbow charge)
     float speed_scale() const;                               // 0x432450 (game_util.cpp: 2.4 for a mounted soldier, 1.5 otherwise)
     int is_neutral(const Agent* o) const;  // 0x4323f0 (returns int; the callers test only al: (char) at the call)
-    bool is_enemy(const Agent* o) const;         // 0x432350 (game_util.cpp; relation == -1)
+    bool is_enemy(const Agent* o) const;         // 0x432350 (agent_logic.cpp; relation == -1)
     bool is_friend(const Agent* o) const;        // 0x4323a0 (relation == 1)
     int id_matches_dir(int id, int dir);         // 0x4326d0 (ret 8; this unused: dir 0..3 = the four arrow-key groups)
     int pick(int slot);                // 0x433040 (earlier object)

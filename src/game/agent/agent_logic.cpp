@@ -4029,6 +4029,80 @@ __forceinline ClassInfo* Agent::class_rec()
 static inline float a_cos1(vector4 v, const vector4& w) { v.normalize(); return v.x * w.x + v.z * w.z + v.y * w.y + 1.0f; }
 static inline float a_dot3r(const vector4& b, const vector4& a) { return a.z * b.z + a.y * b.y + a.x * b.x; }
 static inline void a_sub3(vector4& r, const vector4& a, const vector4& b) { r.x = a.x - b.x; r.y = a.y - b.y; r.z = a.z - b.z; }
+inline __declspec(noinline) float __cdecl fmin_ref(const float* a, const float* b) { return *a < *b ? *a : *b; }
+// @ 0x432350
+__declspec(noinline) bool Agent::is_enemy(const Agent* o) const
+{
+    if (team >= 0 && team < 8 && o->team >= 0 && o->team < 8)
+        return g_mission->teams[team].relation[o->team] == -1;
+    return false;
+}
+static inline Vec2 a_v2scale(const vec2& v, const float& s) { return Vec2(v.x * s, v.y * s); }
+static inline Vec2 a_v2add(const vec2& a, const vec2& b) { return Vec2(a.x + b.x, a.y + b.y); }
+inline __declspec(noinline) float vec2::normalize()
+{
+    float len = (float)sqrt(y * y + x * x);
+    if (len > 0.0f) {
+        float inv = 1.0f / len;
+        x = inv * x;
+        y = inv * y;
+    } else {
+        x = 0.0f;
+        y = 1.0f;
+    }
+    return len;
+}
+static inline vector4 a_copy3(const vector4& v) { return vector4(v.x, v.y, v.z); }
+extern float g_one;   // 0x549cdc
+static __forceinline int a_item_rank(int idx)
+{
+    if (idx < 0)
+        return 100;
+    int r = g_items[idx].leg_armor;
+    if (r == 0)
+        r = 99;
+    return r;
+}
+inline __declspec(noinline) float __cdecl hit_chance(int* who, Agent* a)
+{
+    float v = a->attack_speed() * 2.0f;
+    if (a->horse >= 0)
+        v *= 0.9f;
+    int idx = *who;
+    if (idx >= 0) {
+        unsigned k = g_items[idx].type_flags & 0xff;
+        if (k == 10)
+            v *= 0.65f;                          // thrown
+        else if (k == 8)
+            v *= 0.9f;                           // bow
+        else if (k == 0x11 || k == 0x10)
+            v *= 0.55f;                          // musket / pistol
+    }
+    int s1 = a_item_rank(idx);
+    int s2 = a_item_rank(idx);
+    float p = (float)(s2 * s1) * 0.0001f;
+    if (!(p < g_one)) p = g_one;
+    float r = p * v;
+    return r;
+}
+static __forceinline float a_fmin(const float& a, const float& b) { return fmin_ref(&a, &b); }
+static __forceinline float a_fmax(const float& a, const float& b) { return fmax_ref(&a, &b); }
+static __forceinline float a_clamp(const float& v, const float& lo, const float& hi) { return clamp((float*)&v, (float*)&lo, (float*)&hi); }
+static __forceinline void a_goal_near(Agent* a, const vector4& p, const float& r) { a->set_goal_near(&p, &r); }
+static __forceinline void a_goal_near_class(Agent* a, const vector4& p, const float& r) { a->goal_near_for_class(&p, &r); }
+static __forceinline void a_reach_goal(Agent* a, const vector4& p, const float& r, const int& face, const int& steps) { a->pick_reachable_goal(&p, &r, &face, &steps); }
+static inline void a_add3(vector4& out, const vector4& a, const vector4& b) { out.x = a.x + b.x; out.y = a.y + b.y; out.z = a.z + b.z; }
+static inline void a_set3(vector4& v, float x, float y, float z) { v.x = x; v.y = y; v.z = z; }
+static __forceinline int a_ground_face(const vector4& p)
+{
+    HeightField* hf = g_mission->scene->hf;
+    int fid = -1;
+    float h;
+    if (hf)
+        hf->sample(p.x, p.y, &h, &fid);
+    return fid;
+}
+static inline float a_cos2(vector4 v, const vector4& w) { v.normalize(); return v.x * w.x + v.z * w.z + v.y * w.y; }
 // @ 0x4465e0
 void Agent::update_ai()
 {
@@ -4054,9 +4128,8 @@ void Agent::update_ai()
 
     bool flag_a = false;        // local_81
     bool flag_b = false;        // local_5d
-    int mode_ = ai.simple_behavior;
 
-    if (mode_ == 1) {
+    if (ai.simple_behavior == 1) {
         if (!(ai.alarm & 1)) {
             ai.move_mode = 0;
             ai.path_state |= 0x20;
@@ -4076,7 +4149,7 @@ void Agent::update_ai()
                 if (horse >= 0 || v56b4.length_squared() < 0.7f || dist < 15.0f ||
                     (dist < 100.0f && weapon_mode == 2) || ranged) {
                     ai.move_mode = 2;
-                    ItemRef c = cur_pair_fi();
+                    ItemRef c = slot_pair_fi(0);
                     if (c.item >= 0 && g_items[c.item].is_ranged())
                         ai.move_mode = 0x22;
                 }
@@ -4084,7 +4157,7 @@ void Agent::update_ai()
             flag_b = true;
             ai.path_state |= 0x20;
         }
-    } else if (mode_ == 4) {
+    } else if (ai.simple_behavior == 4) {
         if (prev == -1 || ai.target == -1 || AG(ai.target).state != 1)
             ai.target = pick_shout_target(0x26, 300.0f);
         if (ai.target == -1) {
@@ -4097,10 +4170,13 @@ void Agent::update_ai()
             const vector4& op = AG(ai.target).pos;
             vector4 w = op - pos;
             float dist = w.normalize();
-            ItemRef sp = AG(ai.target).slot_pair(0);
-            int ranged = 0;
-            if (sp.item >= 0 && g_items[sp.item].is_ranged())
-                ranged = 1;
+            int ranged;
+            {
+                ItemRef sp = AG(ai.target).slot_pair(0);
+                ranged = 0;
+                if (sp.item >= 0 && g_items[sp.item].is_ranged())
+                    ranged = 1;
+            }
             ai.move_mode = 2;
             if (!ranged && dist > 15.0f && horse < 0)
                 ai.move_mode = 0;
@@ -4110,18 +4186,16 @@ void Agent::update_ai()
                 ai.melee_charge = 30.0f;
             vector4 acc[2];
             float wsum[2];
-            q = vector4(0.0f, 0.0f, 0.0f);
-            acc[0] = q;
-            q = vector4(0.0f, 0.0f, 0.0f);
-            acc[1] = q;
-            wsum[0] = wsum[1] = 0.0f;
-            float t98 = 0.0f;                       // cnt, later k and the clamp argument (one address-taken scratch)
+            wsum[0] = 0.0f;
+            wsum[1] = 0.0f;
+            acc[0] = vector4(0.0f, 0.0f, 0.0f);
+            acc[1] = vector4(0.0f, 0.0f, 0.0f);
+            float t98 = 0.0f;
             int best = -1;
-            Mission* m = g_mission;
-            unsigned it = m->agents.first_used();
-            if (it < (unsigned)m->agents.count) {
+            unsigned it = g_mission->agents.first_used();
+            if (it < (unsigned)g_mission->agents.count) {
                 do {
-                    Agent* a = &m->agents.pages[it >> 4][it & 0xf];
+                    Agent* a = &AG(it);
                     if (a->kind == 0 && a->pool_id != ai.target && a->state == 1 && a->pool_id != pool_id) {
                         vector4 dv = a->pos - pos;
                         float len = dv.normalize();
@@ -4142,23 +4216,23 @@ void Agent::update_ai()
                         ap[1] = t.y + ap[1];
                         ap[2] = t.z + ap[2];
                     }
-                    m = g_mission;
-                    m->agents.next_used(&it);
-                } while (it < (unsigned)m->agents.count);
+                    g_mission->agents.next_used(&it);
+                } while (it < (unsigned)g_mission->agents.count);
             }
             if (dist > 10.0f && best >= 0) {
-                const vector4& bp = m->agents.pages[(unsigned)best >> 4][(unsigned)best & 0xf].pos;
+                vector4 q;
+                const vector4& bp = AG(best).pos;
                 q.x = bp.x - pos.x;
                 q.y = bp.y - pos.y;
                 q.z = bp.z - pos.z;
                 q.normalize();
                 if (q.x * ai.move_dir.x + (q.y * ai.move_dir.y + q.z * ai.move_dir.z) > -0.3f) {
                     ai.target = best;
-                    m = g_mission;
                 }
             }
             bool close_ = false;
             if (cr->kind == 1) {
+                vector4 q;
                 hand_pos(&q);
                 vector4 d = pos - q;
                 float len = d.normalize();
@@ -4168,12 +4242,12 @@ void Agent::update_ai()
                     goal_near_for_class(&q, &r);
                     close_ = true;
                 }
-                m = g_mission;
             }
             if (cr->kind == 2) {
                 int t2 = team;
                 if (t2 < 0 || t2 >= 8) t2 = 7;
-                if (m->teams[t2].leader != pool_id) {
+                if (g_mission->teams[t2].leader != pool_id) {
+                    vector4 q;
                     hand_pos(&q);
                     vector4 d = pos - q;
                     float len = d.normalize();
@@ -4220,54 +4294,42 @@ void Agent::update_ai()
                             float r2 = 0.2f;
                             set_goal_near(&ai.scripted_destination.o, &r2);
                         } else {
-                            int fid = -1;
-                            if (g_mission->scene->hf)
-                                g_mission->scene->hf->sample(pos.x, pos.y, wsum, &fid);
+                            int fid = a_ground_face(pos);
                             if (dist < 4.0f ||
                                 (g_mission->scene->hf && (floor_face == 0 || floor_face->m4 != fid))) {
                                 set_goal_agent(ai.target);
                             } else {
-                                float r30 = 30.0f;
-                                float m = fmin_ref(&dist, &r30);
-                                float fr = frand();
-                                AgentTable* tb = &g_mission->agents;
+                                float k = (a_fmin(dist, 30.0f) * (frand() + 2.0f)) * 0.2f;
                                 int u = ai.target;
-                                t98 = ((fr + 2.0f) * m) * 0.2f;
-                                vector4 d = t98 * tb->get(u)->v56b4;
-                                float f = a_cos1(tb->get(u)->v56b4, w);
-                                w.x = d.x * f;
-                                w.y = d.y * f;
-                                w.z = d.z * f;
-                                const vector4* pp = &tb->get(u)->pos;
-                                q.x = w.x + pp->x;
-                                q.y = w.y + pp->y;
-                                q.z = w.z + pp->z;
-                                d = q;
-                                t98 = dist * 0.3f - 0.6f;
-                                float hi = 20.0f;
-                                float lo = 0.0f;
-                                float c = clamp(&t98, &lo, &hi);
+                                vector4 v = k * g_mission->agents.get(u)->v56b4;
+                                float f = a_cos2(g_mission->agents.get(u)->v56b4, w);
+                                f += 1.0f;
+                                vector4 v2;
+                                v2.x = v.x * f;
+                                v2.y = v.y * f;
+                                v2.z = v.z * f;
+                                vector4 d;
+                                d = v2 + g_mission->agents.get(u)->pos;
+                                float c = a_clamp(dist * 0.3f - 0.6f, 0.0f, 20.0f);
                                 if (ai.always_attack_in_melee != 0 && c > 0.5f)
                                     c = 0.5f;
                                 int ms = (int)(c * 0.2f + 4.0f);
-                                int face = tb->get(u)->update_nav_face();
+                                int face = g_mission->agents.get(u)->update_nav_face();
                                 pick_reachable_goal(&d, &c, &face, &ms);
                             }
                         }
                     }
                 } else if (ai.circle_mode == 1) {
-                    float val = wsum[0] * 1.3f - wsum[1];
-                    float hi = 0.3f;
-                    float lo = 0.01f;
-                    float nv = ai.melee_charge - ((clamp(&val, &lo, &hi) * frand()) * g_dt_scale) * 20.0f;   // clamp before frand: a named c would be sunk below frand (clamp is pure here)
+                    float nv = ai.melee_charge - ((a_clamp(wsum[0] * 1.3f - wsum[1], 0.01f, 0.3f) * frand()) * g_dt_scale) * 20.0f;   // clamp before frand: a named c would be sunk below frand (clamp is pure here)
                     ai.melee_charge = nv;
                     if (nv < 0.0f)
                         ai.melee_charge = 0.0f;
                     else if (nv > 11.0f)
                         ai.melee_charge = 11.0f;
-                    bool rg = false;
+                    bool rg;
                     {
                         ItemRef sp2 = AG(ai.target).slot_pair(0);
+                        rg = false;
                         if (sp2.item >= 0 && g_items[sp2.item].is_ranged())
                             rg = true;
                     }
@@ -4277,6 +4339,7 @@ void Agent::update_ai()
                     }
                     if (ai.circle_mode_prev != 1) {
                         ai.circle_mode_prev = ai.circle_mode;
+                        vector4 q;
                         a_sub3(q, acc[0] * 4.0f, acc[1]);
                         q.normalize();
                         float r16 = 16.0f;
@@ -4290,7 +4353,7 @@ void Agent::update_ai()
         {
             ai.path_state |= 0x20;
             float s = 0.5f;
-            ItemRef cp = cur_pair_fi();
+            ItemRef cp = slot_pair_fi(0);
             if (cp.item != -1)
                 s = (float)g_items[cp.item].weapon_length * 0.01f + 0.9f;
             if (ai.path_state & 2) {
@@ -4301,10 +4364,10 @@ void Agent::update_ai()
                 ai.melee_standoff_low = 0.2f;
             }
         }
-    } else if (mode_ == 5 && ai.combat_state != 1 && ai.combat_state != 3 && ai.combat_state != 4) {
+    } else if (ai.simple_behavior == 5 && ai.combat_state != 1 && ai.combat_state != 3 && ai.combat_state != 4) {
         float chance = hit_chance((int*)&(const ItemRef&)slot_pair(0), this);
         vector4 q, w;
-        float t80 = 500.0f;
+        float cur = 500.0f;
         float near_ = 500.0f;
         int e = pick_target();
         if (e >= 0) {
@@ -4321,20 +4384,18 @@ void Agent::update_ai()
             }
         }
         int tg = ai.target;
-        float cur;
         if (tg >= 0) {
             vector4 d = g_mission->agents.get(tg)->pos - pos;
             cur = d.normalize();
-        } else {
-            cur = t80;
         }
         if ((near_ < 8.0f && cur > near_ + near_) || tg == -1)
             ai.target = e;
-        float wsum[2];
+        float unused;
         if (frand() < 0.2f || ai.target == -1 || g_mission->agents.get(ai.target)->state != 1) {
-            collect_enemies(wsum);
+            collect_enemies(&unused);
             if (ai.nthreat > 0) {
-                int c = (ai.threats[0].dist < 3.5f && g_mission->agents.get(ai.threats[0].id)->state == 1) ? ai.threats[0].id : pick_threat();
+                int id = ai.threats[0].id;
+                int c = (ai.threats[0].dist < 3.5f && g_mission->agents.get(id)->state == 1) ? id : pick_threat();
                 if (c >= 0) {
                     ai.action_target = c;
                     ai.target = c;
@@ -4346,71 +4407,70 @@ void Agent::update_ai()
             Agent* ta = g_mission->agents.get(t3);
             ai.move_mode = 0x22;
             vector4 d = ta->pos - pos;
-            t80 = d.normalize();
+            float dist = d.normalize();
             int bestid = -1;
             bool close99 = false;
-            if (frand() + 1.5f > t80)
+            if (frand() + 1.5f > dist)
                 ai.ta_interval = 0.0f;
-            t80 = (ta->pos.z - pos.z) * 0.7f + t80;
-            float one = 1.0f;
-            float dd = fmax_ref(&t80, &one);
+            float dd = a_fmax((ta->pos.z - pos.z) * 0.7f + dist, 1.0f);
+            float hd;
             if (cr->kind == 1 || (cr->kind == 2 && team_leader(this) != pool_id)) {
                 close99 = true;
                 hand_pos(&w);
                 a_sub3(q, pos, w);
-                wsum[0] = q.normalize();
+                hd = q.normalize();
             }
-            t80 = chance * 0.7f;
-            one = 30.0f;
-            if ((fmin_ref(&one, &t80) < dd && !close99 && cr->kind != 3) ||
-                (ai.always_attack_in_melee != 0 && !close99 && cr->kind != 3)) {
+            if (a_fmin(30.0f, chance * 0.7f) < dd && !close99 && cr->kind != 3) {
+                q = ta->pos;
+                bestid = ta->pool_id;
+            } else if (
+                ai.always_attack_in_melee != 0 && !close99 && cr->kind != 3) {
                 q = ta->pos;
                 bestid = ta->pool_id;
             } else {
-                if (line_of_sight(ta->pool_id, 0) && fire_check(ta->pool_id, (int*)&t80) == 1 && (!close99 || wsum[0] < 3.0f)) {
+                int blk;
+                if (line_of_sight(ta->pool_id, 0) && fire_check(ta->pool_id, &blk) == 1 && (!close99 || hd < 3.0f)) {
                     reset_path();      // 0x432080 (the path state only; 93d4415c had rebound this to the spawn reset 0x472f90)
                     goto L_a79;
                 }
                 if (close99) {
                     q = w;
                 } else {
-                    w = d * 0.7f + pos;
+                    a_add3(w, d * 0.7f, pos);
                     q = w;
                 }
             }
             if (frand() < 0.3f) {
                 if (close99) {
-                    wsum[0] = 2.0f;
-                    goal_near_for_class(&q, &wsum[0]);
+                    float r2 = 2.0f;
+                    goal_near_for_class(&q, &r2);
                 } else if (bestid >= 0) {
                     int two = 2;
                     int face = g_mission->agents.get(bestid)->update_nav_face();
-                    one = 1.0f;
+                    float one = 1.0f;
                     pick_reachable_goal(&q, &one, &face, &two);
                 } else {
-                    wsum[0] = 1.8f;
-                    set_goal_near(&q, &wsum[0]);
+                    float r18 = 1.8f;
+                    set_goal_near(&q, &r18);
                 }
             }
         }
     L_a79:
         ai.path_state |= 0x20;
         ai.melee_standoff = 1.5f;
-    } else if (mode_ == 6) {
+    } else if (ai.simple_behavior == 6) {
         hit_chance_ref(cur_pair_fi(), this);
-        float t80 = 500.0f;
+        float t80;
+        float cur = 500.0f;
         float near_ = 500.0f;
         int e = pick_target();
         if (e >= 0) {
             vector4 d = AG(e).pos - pos;
             near_ = d.normalize();
         }
-        float cur;
         if (ai.target >= 0) {
             vector4 d = AG(ai.target).pos - pos;
             cur = d.normalize();
-        } else {
-            cur = t80;
         }
         if (near_ < 8.0f && cur > near_ + near_)
             ai.target = e;
@@ -4457,13 +4517,12 @@ void Agent::update_ai()
                         v.y = ta->pos.y - pos.y;
                         v.normalize();
                         vector4 gp;
-                        float a = v.y * 13.0f;
-                        float b = -v.x * 13.0f;
-                        float cc = v.x * -20.0f;
-                        float dd = v.y * -20.0f + ta->pos.y;
+                        Vec2 w = a_v2scale(Vec2(v.y, -v.x), 13.0f);
+                        Vec2 c = a_v2add(a_v2scale(v, -20.0f), ta->pos.plane());
+                        Vec2 g = a_v2add(c, w);
                         float r10 = 10.0f;
-                        gp.x = (cc + ta->pos.x) + a;
-                        gp.y = dd + b;
+                        gp.x = g.x;
+                        gp.y = g.y;
                         gp.z = pos.z + 100.0f;
                         set_goal_near(&gp, &r10);
                     }
@@ -4472,7 +4531,7 @@ void Agent::update_ai()
         }
         ai.path_state |= 0x20;
         ai.melee_standoff = 1.5f;
-    } else if (mode_ == 8) {
+    } else if (ai.simple_behavior == 8) {
         flag_a = true;
         if (horse == -1) {
             ai.ta_interval = 0.0f;
@@ -4493,7 +4552,7 @@ void Agent::update_ai()
             float r50 = 50.0f;
             set_goal_near(&pos, &r50);
         }
-    } else if (mode_ == 7) {
+    } else if (ai.simple_behavior == 7) {
         if (horse == -1) {
             ai.ta_interval = 0.0f;
             return;
@@ -4502,10 +4561,10 @@ void Agent::update_ai()
         if (ai.target == -1)
             ai.target = ai.action_target;
         unsigned u = ai.target;
-        Agent* ta = g_mission->agents.get(u);
+        const vector4& tp = g_mission->agents.get(u)->pos;
         vec2 v;
-        v.x = ta->pos.x - pos.x;
-        v.y = ta->pos.y - pos.y;
+        v.x = tp.x - pos.x;
+        v.y = tp.y - pos.y;
         float dist = v.normalize();
         float dotv = v.x * vel.x + v.y * vel.y;
         if (((dist < 10.0f && dotv < 0.0f) &&
@@ -4525,29 +4584,25 @@ void Agent::update_ai()
                 set_goal_agent(ai.target);
                 ai.circle_mode = 0;
             } else if (ai.circle_mode != 1 || frand() < 0.5f) {
-                float s = dist + 10.0f;
                 ai.circle_mode = 1;
-                float r30 = 30.0f;
-                float m = fmin_ref(&s, &r30);
-                float fr = frand();
+                float k = (a_fmin(dist + 10.0f, 30.0f) * (frand() + 2.0f)) * 0.2f;
                 unsigned u2 = ai.target;
-                float k = ((fr + 2.0f) * m) * 0.2f;
-                AgentTable* tb = &g_mission->agents;
-                vector4 q = k * tb->get(u2)->v56b4;
-                vector4 w = q + tb->get(u2)->pos;
-                vector4 r4 = tb->get(u2)->v56b4;
+                vector4 q = k * g_mission->agents.get(u2)->v56b4;
+                vector4 w = q + g_mission->agents.get(u2)->pos;
+                vector4 r4 = g_mission->agents.get(u2)->v56b4;
                 r4.normalize();
-                float f = r4.x * v.x + r4.y * v.y;
+                float f = r4.x * v.x;
+                f += r4.y * v.y;
                 if (f < 0.0f) {
                     f = f + 1.0f;
-                    vector4 d = q * f;
-                    q = d + tb->get(u2)->pos;
+                    vector4 d;
+                    d.x = q.x * f;
+                    d.y = q.y * f;
+                    d.z = q.z * f;
+                    a_add3(q, d, g_mission->agents.get(u2)->pos);
                     w = q;
                 }
-                float val = dist * 0.35f - 0.7f;
-                float hi = 25.0f;
-                float lo = 0.0f;
-                float c = clamp(&val, &lo, &hi);
+                float c = a_clamp(dist * 0.35f - 0.7f, 0.0f, 25.0f);
                 set_goal_near(&w, &c);
             }
         }
@@ -4557,7 +4612,7 @@ void Agent::update_ai()
         if (dist < 35.0f)
             ai.path_state |= 0x200;
         ai.move_mode = 2;
-    } else if (mode_ == 9) {
+    } else if (ai.simple_behavior == 9) {
         flag_b = true;
         vector4 q, d;
         hand_pos(&q);
@@ -4590,11 +4645,10 @@ void Agent::update_ai()
             else
                 ai.melee_standoff = 2.5f;
         }
-    } else if (mode_ == 0xb) {
+    } else if (ai.simple_behavior == 0xb) {
         int p = g_mission->player_id;
         if (p >= 0) {
-            Agent* pa = g_mission->agents.get(p);
-            if (rgl::length(pos - pa->pos) < 1.2f) {
+            if (rgl::length(pos - g_mission->agents.get(g_mission->player_id)->pos) < 1.2f) {
                 ai.target = p;
                 ai.move_mode = 2;
                 goto done;
@@ -4602,7 +4656,7 @@ void Agent::update_ai()
         }
         ai.move_mode = 0;
         ai.target = -1;
-    } else if (mode_ == 0xd) {
+    } else if (ai.simple_behavior == 0xd) {
         ai.move_mode = 0;
         ai.target = -1;
         ai.melee_standoff = 3.5f;
@@ -4611,7 +4665,7 @@ void Agent::update_ai()
             vector4 v = vel * 10.0f + pos;
             set_goal_near(&v, &r15);
         }
-    } else if (mode_ == 0xe) {
+    } else if (ai.simple_behavior == 0xe) {
         ai.move_mode = 0;
         ai.target = -1;
         ai.melee_standoff = 3.0f;
@@ -4620,11 +4674,11 @@ void Agent::update_ai()
             vector4 v = vel * 20.0f + pos;
             set_goal_near(&v, &r15);
         }
-    } else if (mode_ == 3) {
+    } else if (ai.simple_behavior == 3) {
         reset_path();      // 0x432080
         if (vel_xy.y < 0.5f && horse != -1)
             g_input_flags |= 0x10000;
-    } else if (mode_ == 2) {
+    } else if (ai.simple_behavior == 2) {
         if (horse != -1) {
             if (ai.ta_interval > 1.0f)
                 ai.ta_interval = 1.0f;
@@ -4636,22 +4690,19 @@ void Agent::update_ai()
                 float l = d.out_length();
                 if (l > 0.99f) {
                     flag_a = true;
-                    rgl::strategic_entity* b = ca->body;
                     vector4 q;
                     if (l > 2.0f) {
-                        vector4 s(b->local.s.x, b->local.s.y, b->local.s.z);
-                        q = a_vsub(ca->pos, s);
+                        q = ca->pos - a_copy3(ca->body->local.s);
                         ai.path_state = 0x21;
                     } else {
-                        vector4 s = b->local.s * 0.2f;
-                        q = a_vsub(ca->pos, s);
+                        q = ca->pos - ca->body->local.s * 0.2f;
                         ai.path_state = 1;
                     }
                     float r0 = 0.0f;
                     set_goal_near(&q, &r0);
                 } else {
-                    g_input_flags |= 0x20000;
                     flag_a = false;
+                    g_input_flags |= 0x20000;
                     ai.target = c;
                     ai.move_mode = 2;
                 }
@@ -4711,12 +4762,11 @@ done:
                 float score = -0.01f;
                 Agent* ta = &AG((unsigned)t->id);
                 if (ta->state == 1) {
-                    vector4 d = ta->pos - pos;
-                    t->dir = d;
+                    t->dir = ta->pos - pos;
                     float len = t->dir.normalize();
                     t->dist = len;
                     if (len < range) {
-                        score = 10.0f / (len + 1.0f) + a_dot3r(t->dir, body->local.f) * 0.1f;
+                        score = 10.0f / (len + 1.0f) + a_dot3r(body->local.f, t->dir) * 0.1f;
                     } else {
                         if (horse == -1) {
                             ItemRef p1 = slot_pair_fi(1);
@@ -4725,11 +4775,8 @@ done:
                                 if ((char)k1.type_flags == itp_type_shield) {     // cmp cl, 7 (0x448bf6): the reference leaves the dead add eax,edx
                                     ItemRef p0 = ta->slot_pair(0);
                                     if (p0.item >= 0) {
-                                        ItemKind* ik = &g_items[p0.item];
-                                        if (ik->is_ranged() && (float)ik->shoot_speed * 2.1f > t->dist) {
-                                            float inv = 1.0f / (t->dist + 10.0f);
-                                            float one = 1.0f;
-                                            score = fmin_ref(&one, &inv) * 2.5f;
+                                        if (g_items[p0.item].is_ranged() && (float)g_items[p0.item].shoot_speed * 2.1f > t->dist) {
+                                            score = a_fmin(1.0f, 1.0f / (t->dist + 10.0f)) * 2.5f;
                                         }
                                     }
                                 }
@@ -4754,8 +4801,8 @@ done:
         ai.move_mode = (ai.target == -1) ? 0 : 2;
     }
     if (flag_b && kind == 0 && ai.target >= 0) {
-        const vector4& tv = AG(ai.target).v56b4;
-        vector4 ta_ = a_vadd(vector4(tv.x, tv.y, tv.z), AG(ai.target).pos);
+        vector4 tv = a_copy3(AG(ai.target).v56b4);
+        vector4 ta_ = tv + AG(ai.target).pos;
         vector4 tb_ = a_vadd(vector4(v56b4.x, v56b4.y, v56b4.z), pos);
         vector4 d = a_vsub(ta_, tb_);
         float dist = d.normalize();
@@ -4809,6 +4856,37 @@ inline __declspec(noinline) bool Agent::flag_0x400_or_0x114() const      // 0x43
     return r;
 }
 
+inline __declspec(noinline) float __cdecl accel_factor(const float* a, const float* b, const float* c)      // 0x435ae0
+{
+    float p = (float)pow((double)*a, (double)1.95f);
+    float t = *b / p * 5.1f;
+    float r;
+    if (*c > 0.0f) {
+        r = *c / (*a * *a) + t;
+    } else {
+        r = *c / (*a * *a) * 0.2f + t;
+        if (0.0f > r) return 0.0f;
+    }
+    if (r > 1.0f) r = 1.0f;
+    return r;
+}
+inline __declspec(noinline) float rgl::length(const vector4& v) { return v.length(); }      // 0x407d30
+inline __declspec(noinline) bool ItemKind::is_melee()      // 0x433dc0
+{
+    unsigned t = type_flags & 0xff;
+    return t == itp_type_one_handed_wpn || t == itp_type_two_handed_wpn || t == itp_type_polearm;
+}
+static __forceinline void t_delay(Timer& t, float s) { t.start = g_ticks[t.clock] - (int)(s * 100000.0f); }
+static __forceinline float t_el(const Timer& t) { return (float)(g_ticks[t.clock] - t.start) * 1e-5f; }
+static __forceinline void rot_xy(vec2& v, float ang)
+{
+    float c = (float)cos((double)ang);
+    float s = (float)sin((double)ang);
+    float nx = c * v.x - s * v.y;
+    float t = c * v.y;
+    v.y = t + s * v.x;
+    v.x = nx;
+}
 // @ 0x448eb0
 void Agent::ai_update_control()
 {
@@ -4817,8 +4895,9 @@ void Agent::ai_update_control()
     float angle;
     unsigned fid;
 
+    const vector4& P = pos;
     {
-    vector4 tgt = a_pos(this);                                   // movement target
+    vector4 tgt = P;                                   // movement target
     if (floor_face == 0)
         return;
 
@@ -4845,13 +4924,13 @@ void Agent::ai_update_control()
         tgt = ai.path_pos[ai.path_cur];
     if (ai.path_active == 0) {
         unsigned fl = ai.path_state;
-        tgt = a_pos(this);
+        tgt = P;
         if (fl != 0) {
             if ((fl & 2) != 0) {
                 vector4 lv;
-                const vector4& v = *agent_by_id(ai.goal_agent)->local_velocity(&lv);
-                tgt = v * 0.8f + agent_by_id(ai.goal_agent)->pos;
-                if ((char)fl < 0) {
+                const vector4& v = *agent_by_id_raw(ai.goal_agent)->local_velocity(&lv);
+                tgt = agent_by_id(ai.goal_agent)->pos + v * 0.8f;
+                if ((fl & 0x80) != 0) {
                     float m = -1.0f;
                     float k = 0.4f;
                     if (f100_is_0x48_and_charged())
@@ -4900,7 +4979,7 @@ void Agent::ai_update_control()
         }
         ai.veer = base * ai.veer;
     }
-    vector4 d = tgt - a_pos(this);                               // direction to the target
+    vector4 d = tgt - P;                               // direction to the target
     float dlen = d.normalize();
 
     if ((flags3c & 1) && dlen > 0.1f) {
@@ -4917,8 +4996,8 @@ void Agent::ai_update_control()
             if (b > 5.0f)
                 b = 5.0f;
             cap.radius = 0.25f;
-            cap.p0 = d * a + a_pos(this);
-            cap.p1 = d * b + a_pos(this);
+            cap.p0 = d * a + P;
+            cap.p1 = d * b + P;
             cap.p0.z = cap.p0.z + 1.3f;
             cap.p1.z = cap.p1.z + 1.3f;
             vector4 bmin, bmax;
@@ -4966,7 +5045,8 @@ void Agent::ai_update_control()
                                 float ang = 0.01f;
                                 m.rotate_about_u(&ang);
                                 const vector4& of = o->body->local.f;
-                                float lhs = (float)fabs(m.f.y * of.y + m.f.z * of.z + m.f.x * of.x);
+                                float lhs = m.f.z * of.z + m.f.y * of.y + m.f.x * of.x;
+                                lhs = (float)fabs(lhs);
                                 float rhs = (float)fabs(rgl::dot(mb->local.f, of));
                                 if (rhs > lhs)
                                     flag = -1;
@@ -4983,12 +5063,9 @@ void Agent::ai_update_control()
             if (horse >= 0) {
                 if (!(ai.speed > 0.9f))
                     goto weave_up;
-                if (ai.weave < -0.95f) {
+                if (ai.weave < -0.95f)
                     ai.simple_behavior = 3;
-                    ai.weave = ai.weave - 0.03f;
-                } else {
-                    ai.weave = ai.weave - 0.03f;
-                }
+                ai.weave = ai.weave - 0.03f;
             } else {
                 if (this->kind != 0 || (ai.strafe_state & 1) == 0)
                     goto weave_up;
@@ -5000,18 +5077,19 @@ weave_up:
         }
         a_clamp(ai.weave, -1.0f, 1.0f);
         if (ai.weave < -0.1f) {
-            if ((float)(g_ticks[weave_timer.clock] - weave_timer.start) * 1e-5f >= 0.0f) {
+            if (t_el((Timer&)weave_timer) >= 0.0f) {
                 ai.weave = 1.0f;
                 ai.path_active = 0;
                 ai.goal_changed = 1;
-                weave_timer.start = g_ticks[weave_timer.clock] + 6000000;
+                t_delay((Timer&)weave_timer, -60.0f);
             } else {
                 if (ai.veer < 0.0f) {
                     int r = rand() % 0x3dc9;
-                    ai.veer = ai.veer - (0.3f - ai.weave) * ((float)r * 6.3223117e-05f + 0.5f);
+                    float fr = (float)r * 6.3223117e-05f;
+                    ai.veer = ai.veer - (0.3f - ai.weave) * (fr + 0.5f);
                 } else {
                     int r = rand() % 0x3dc9;
-                    ai.veer = (0.3f - ai.weave) * ((float)r * 6.3223117e-05f + 0.5f) + ai.veer;
+                    ai.veer = (0.3f - ai.weave) * ((((float)r * 6.3223117e-05f)) + 0.5f) + ai.veer;
                 }
                 int r = rand() % 0x3dc9;
                 if ((float)r * 6.3223117e-05f < 0.01f)
@@ -5032,21 +5110,16 @@ weave_up:
 
     // ---- 4. eye position and move direction ----------------------------------------------------------------------------
     {
-    vector4 eye = pos;
+    vector4 eye = P;
     {
-        float h;
-        if (this->kind == 0 && horse != -1)
-            h = 2.4f;
-        else
-            h = 1.5f;
-        eye.z = h + eye.z;
+        eye.z = (this->kind == 0 && horse != -1 ? 2.4f : 1.5f) + eye.z;
     }
     float att = attack_speed();
     unsigned fl2 = ai.move_mode;
     if ((fl2 & 1) != 0) {
         ai.move_dir = ai.wp - eye;
     } else if ((fl2 & 2) == 0 || ai.target == 0xffffffff) {
-        ai.move_dir = tgt - a_pos(this);
+        ai.move_dir = tgt - P;
         if (ai.move_dir.length() < 0.001f)
             ai.move_dir = vel;
     } else {
@@ -5065,21 +5138,17 @@ weave_up:
         op.z = op.z - (float)(int)(ai.rand_bits & 2) * 0.8f;
 lead:
         if ((fl2 & 0x20) != 0 && att > 0.1f) {
-            vector4 dv = op - a_pos(this);          // from the agent's position, not the eye (0x449c44: fsub [edi], edi = &pos)
-            float dxz = dv.x * dv.x + dv.z * dv.z;   // dy^2 is added last (0x449c69..0x449c7f); in one expression cl summed dz, dy, dx
-            float dist = (float)sqrt(dxz + dv.y * dv.y);
-            float s = 40.0f - (float)g_game->troops[troop].level;
-            if (0.0f > s)
-                s = 0.0f;
+            vector4 dv = op - P;          // from the agent's position, not the eye (0x449c44: fsub [edi], edi = &pos)
+            float dist = (float)sqrt(dv.x * dv.x + dv.z * dv.z + dv.y * dv.y);
+            float sv = 40.0f - (float)g_game->troops[troop].level;
+            float s = 0.0f > sv ? 0.0f : sv;
             float j = (frand() - 0.5f) * s * 0.01f + 1.0f;
             float k = (float)g_game->troops[troop].level * 0.02f + 0.6f;
             if (!(k < 1.0f))
                 k = 1.0f;
             k = (dist / att) * k;
             vector4 off = k * o->v56b4 * j;
-            op.x = off.x + op.x;
-            op.y = off.y + op.y;
-            op.z = off.z + op.z;
+            op += off;
         }
 lead_done:
         ai.move_dir = op - eye;
@@ -5087,9 +5156,8 @@ lead_done:
     float mz = ai.move_dir.z;
     float mlen = ai.move_dir.normalize();
     if ((ai.move_mode & 0x20) != 0) {
-        float s = 0.2f - (float)g_game->troops[troop].level * 0.005f;
-        if (!(s > 0.0f))
-            s = 0.0f;
+        float sv = 0.2f - (float)g_game->troops[troop].level * 0.005f;
+        float s = sv > 0.0f ? sv : 0.0f;
         int r = rand() % 0x3dc9;
         float jit = ((float)r * 6.3223117e-05f - 0.5f) * s + 1.0f;
         float af = accel_factor(&att, &mlen, &mz);
@@ -5102,13 +5170,13 @@ lead_done:
     // ---- 5. movement input bits ---------------------------------------------------------------------------------------
     mid = horse;
     {
-    vector4 d = tgt - a_pos(this);
+    vector4 d = tgt - P;
     strafe = 0.0f;
     static_cast<vec2&>(ai.strafe) = d;                 // the (x, y) base of the vector4: one 8-byte copy
     angle = 0.0f;
     if (mid == -1 && this->kind == 0) {
         vec2 m = ai.move_dir;
-        float ml2 = (float)sqrt(m.x * m.x + m.y * m.y);
+        float ml2 = (float)sqrt(m.y * m.y + m.x * m.x);
         float nx, ny;
         if (ml2 > 0.0f) {
             float inv = 1.0f / ml2;
@@ -5119,7 +5187,7 @@ lead_done:
             ny = 1.0f;
         }
         vector4 dd = d;
-        vec2 l = {dd.x * ny - dd.y * nx, dd.x * nx + dd.y * ny};
+        vec2 l = {dd.x * ny - dd.y * nx, dd.y * ny + dd.x * nx};
         float fa, fb;
         if (ai.path_active == 0) {
             fa = ai.melee_standoff * 1.4f;
@@ -5131,8 +5199,8 @@ lead_done:
         float l2 = (float)sqrt(l.x * l.x + l.y * l.y);
         if (l2 > 0.0f) {
             float inv = 1.0f / l2;
-            l.x = l.x * inv;
-            l.y = l.y * inv;
+            l.x *= inv;
+            l.y *= inv;
         } else {
             l.x = 0.0f;
             l.y = 1.0f;
@@ -5166,7 +5234,7 @@ lead_done:
                 f &= 0xffffffe7;
             }
             ai.strafe_state = f;
-            ai.strafe_state = f | 1;
+            { unsigned& ss = ai.strafe_state; ss |= 1; }
             mv.normalize();
             strafe = l.x * mv.y - mv.x * l.y;
         } else {
@@ -5174,13 +5242,12 @@ lead_done:
         }
         if ((ai.path_state & 0x20) != 0 && ai.speed_limit > 2.6f)
             ai.in_prev.bits = ai.in_prev.bits | 0x200000;
-    }
-    if (mid != -1 || this->kind != 0) {
+    } else if (horse != -1 || this->kind != 0) {
         // ---- follow / mount case ----
         vector4 gp = tgt;
         if (ai.path_active != 0)
             gp = ai.goal;
-        d = gp - a_pos(this);
+        vector4 d = gp - P;
         float gdist = (float)sqrt(d.x * d.x + d.z * d.z + d.y * d.y);
         float hi = 0.8f, lo = 0.5f;
         if (ai.path_active == 0) {
@@ -5189,7 +5256,7 @@ lead_done:
         }
         if ((ai.strafe_state != 0 && gdist > lo) || (ai.strafe_state == 0 && gdist > hi)) {
             ai.strafe_state = 1;
-            vector4 tt = tgt - a_pos(this);
+            vector4 tt = tgt - P;
             float h_y = vel.y;
             float h_x = vel.x;
             float hl = (float)sqrt(h_x * h_x + h_y * h_y);
@@ -5266,135 +5333,112 @@ lead_done:
             goto no_target;
         Agent* o = g_mission->agents.get(ai.target);
         vec2 tv;
-        a_sub2(tv, a_pos(o), a_pos(this));
+        a_sub2(tv, a_pos(o), P);
         float dist = tv.normalize();
         ItemRef p = slot_pair(0);
         ItemKind* wk;
-        if (p.item == -1 || (wk = &g_items[p.item], !wk->is_ranged()))
+        if (p.item == -1 || !g_items[p.item].is_ranged())
             goto melee;
         {
         float hc, fm, zt, one;
         unsigned itype;
 
         // ---- ranged weapon ------------------------------------------------------------------------------------------------
-        itype = wk->type_flags & 0xff;
+        itype = g_items[p.item].type_flags & 0xff;
         hc = hit_chance_ref(p, this);
         one = 1.0f;
         zt = (o->pos.z - a_pos(this).z) * 0.7f + dist;
         fm = fmax_ref(&zt, &one);
         if (ai.combat_state == 0) {
             if ((itype == itp_type_crossbow || itype == itp_type_pistol || itype == itp_type_musket) &&
-                p.max_amount() == (int)(p.m4 & 0xff)) {
+                p.max_amount() - (int)(p.m4 & 0xff) == 0) {
                 ai.timer.start = g_ticks[ai.timer.clock];
                 ai.combat_state = 4;
-                goto bb72;
-            }
-            if (fm >= hc) {
+            } else if (fm >= hc) {
                 ai.combat_state = 7;
-                goto bb72;
-            }
-            if (fm < hc && frand() < ((float)g_game->troops[troop].level + 1.0f) * 0.2f) {
+            } else if (fm < hc && frand() < ((float)g_game->troops[troop].level + 1.0f) * 0.2f) {
                 int blocker;
                 int r = fire_check(ai.target, &blocker);
                 ai.fire_result = r;
                 if (r == 1) {
                     ai.combat_state = 1;
                     float x = (dist + 70.0f) * 0.01f;
-                    float lo = 0.7f;
                     float hi = 1.2f;
+                    float lo = 0.7f;
                     float cl = clamp(&x, &lo, &hi);
                     float delay = (((frand() + 2.5f) * cl) * 35.0f) / (float)(g_game->troops[troop].level + 0x23);
                     if (itype == itp_type_thrown)
                         delay = delay * 0.5f;
                     ((Timer*)&ai.timer)->set_delay(-delay);
-                    goto bb72;
-                }
-                if (r == 0) {
+                } else if (r == 0) {
                     ai.last_hit = g_hit_shape;
                     int t = (int)pick_threat();
-                    if (t < 0) {
+                    if (t >= 0)
+                        ai.target = t;
+                    else
                         ai.combat_state = 7;
-                        goto bb72;
-                    }
-                    ai.target = t;
-                    goto bb72;
-                }
-                if (r == 3) {
+                } else if (r == 3) {
                     ai.combat_state = 8;
                 } else {
                     ai.shot_failed = 2;
                     ai.ta_interval = 0;
                 }
             }
-            goto bb72;
-        }
-        if (ai.combat_state == 1) {
+        } else if (ai.combat_state == 1) {
             // state 1
             ai.input = ai.input | 0x100;
-            int m = horse;
-            if (m == -1 && dist < 2.5f && (o->horse == m || o->v56b4.out_length() < 1.5f)) {
+            if (horse == -1 && dist < 2.5f && (o->horse == horse || o->v56b4.out_length() < 1.5f)) {
                 ai.ta_interval = 0;
                 ai.combat_state = 3;
             }
-            if (m == -1 && (itype == itp_type_crossbow || itype == itp_type_bow) && ai.timer.elapsed() > -0.7f)
+            if (horse == -1 && (itype == itp_type_crossbow || itype == itp_type_bow) && ai.timer.elapsed() > -0.7f)
                 ai.in_prev.bits = ai.in_prev.bits & 0xfffffff0;
-            if (!(ai.timer.elapsed() > 0.0f))
-                goto bb72;
-            {
+            if (ai.timer.elapsed() > 0.0f) {
                 int blocker;
                 if (fire_check(ai.target, &blocker) == 1) {
                     ((Timer*)&ai.timer)->set_delay(-0.3f);
                     ai.combat_state = 3;
-                    goto bb72;
+                } else {
+                    ai.input = ai.input | 0x200;
+                    ai.combat_state = 0;
                 }
             }
-            ai.input = ai.input | 0x200;
-            goto bb68;
-        }
-        if (ai.combat_state == 3) {
-            int m = horse;
-            if (m == -1 && dist < 4.0f && (o->horse == m || o->v56b4.out_length() < 1.0f)) {
+        } else if (ai.combat_state == 3) {
+            if (horse == -1 && dist < 4.0f && (o->horse == horse || o->v56b4.out_length() < 1.0f)) {
                 ai.ta_interval = 0;
                 ai.combat_state = 0;
             }
-            if (m == -1 && (itype == itp_type_crossbow || itype == itp_type_bow))
+            if (horse == -1 && (itype == itp_type_crossbow || itype == itp_type_bow))
                 ai.in_prev.bits = ai.in_prev.bits & 0xfffffff0;
             if (ai.timer.elapsed() >= 0.0f)
                 ai.combat_state = 0;
-            goto bb72;
-        }
-        if (ai.combat_state == 4) {
-            int m = horse;
-            if (m == -1 && dist < 2.5f && (o->horse == m || o->v56b4.out_length() < 1.5f)) {
+        } else if (ai.combat_state == 4) {
+            if (horse == -1 && dist < 2.5f && (o->horse == horse || o->v56b4.out_length() < 1.5f)) {
                 ai.ta_interval = 0;
                 ai.combat_state = 0;
             }
             ai.input = ai.input | 0x100;
-            if (m == -1)
+            if (horse == -1)
                 ai.in_prev.bits = ai.in_prev.bits & 0xfffffff0;
-            if (p.max_amount() != (int)(p.m4 & 0xff))
+            if (p.max_amount() - (int)(p.m4 & 0xff) != 0)
                 ai.combat_state = 0;
             if (anim[1].cur != 0x7b && ai.timer.elapsed() > 1.0f)
                 ai.combat_state = 0;
-            goto bb72;
-        }
-        if (ai.combat_state == 7) {
-            if (!(fm < hc))
-                goto bb72;
-            if (frand() < 0.03f) {
-                int t = (int)pick_threat();
-                if (t < 0)
-                    goto bb72;
-                ai.target = t;
-            } else {
-                if (!line_of_sight(ai.target, ai.last_hit)) {
+        } else if (ai.combat_state == 7) {
+            if (fm < hc) {
+                if (frand() < 0.03f) {
+                    int t = (int)pick_threat();
+                    if (t >= 0) {
+                        ai.target = t;
+                        ai.combat_state = 0;
+                    }
+                } else if (line_of_sight(ai.target, ai.last_hit)) {
+                    ai.combat_state = 0;
+                } else {
                     ai.last_hit = g_hit_shape;
-                    goto bb72;
                 }
             }
-            goto bb68;
-        }
-        if (ai.combat_state == 8) {
+        } else if (ai.combat_state == 8) {
             AgentTable* at = &g_mission->agents;
             vec2 tv2;
             a_sub2(tv2, at->get(ai.target)->pos, a_pos(this));
@@ -5404,17 +5448,18 @@ lead_done:
             bf.y = body->local.f.y;
             float fx = bf.x;
             float fy = bf.y;
-            if (horse == -1 || at->get(horse)->vel_xy.y > 0.5f)
-                goto bb68;
+            if (horse != -1 && !(at->get(horse)->vel_xy.y > 0.5f)) {
             unsigned bits;
             if (fy * tv2.y + tv2.x * fx > 0.0f)
                 bits = ai.in_prev.bits | 0x40;
             else
                 bits = ai.in_prev.bits | 0x80;
             ai.in_prev.bits = bits;
-            if (!(tv2.y * fx - fy * tv2.x > 0.3f))
-                goto bb72;
-            goto bb68;
+            if (tv2.y * fx - fy * tv2.x > 0.3f)
+                ai.combat_state = 0;
+            } else {
+                ai.combat_state = 0;
+            }
         }
         goto bb72;
         }
@@ -5425,8 +5470,9 @@ melee:
         bool b3e, b3f, b58, b59, b5a, b5b;
         // ---- melee / no ranged weapon -----------------------------------------------------------------------------------
         reach0 = (frand() - 0.5f) * (float)(g_options.difficulty + 1) * 0.15f + 0.9f;
-        facing = tv.y * vel.y + tv.x * vel.x;
-        ofacing = -tv.x * o->vel.x + -tv.y * o->vel.y;
+        facing = tv.x * vel.x + tv.y * vel.y;
+        vec2 nt = {-tv.x, -tv.y};
+        ofacing = nt.x * o->vel.x + nt.y * o->vel.y;
         {
             float r1 = frand() * 0.2f + 1.0f;
             const vector4& V = v56a4;
@@ -5436,7 +5482,6 @@ melee:
             if (idx < 0)
                 idx = 0;
             wk = &g_items[idx];
-            int mc;
             {
             ItemRef q = slot_pair(1);
             b3f = false;
@@ -5452,9 +5497,8 @@ melee:
             vector4 l2 = o->v56a4 * reach0 + OP;
             float dl = rgl::length(l2 - a_pos(this));
             float reach2 = rgl::length(V) * reach0;
-            mc = horse;
             float distv;
-            if (mc >= 0 && !(rgl::length(l2 - (V * reach0 + a_pos(this))) < dl - reach2 * 0.5f))
+            if (horse >= 0 && !(rgl::length(l2 - (V * reach0 + a_pos(this))) < dl - reach2 * 0.5f))
                 distv = rgl::length(OP - a_pos(this)) + 0.2f;
             else
                 distv = dl - reach2;
@@ -5466,14 +5510,15 @@ melee:
             float reachf = 2.5f;
             if (p.item != -1)
                 reachf = (float)g_items[p.item].weapon_length * 0.01f + 1.1f;
-            if (mc >= 0)
+            if (horse >= 0)
                 reachf = reachf - 0.3f;
             if (o->horse >= 0)
                 reachf = reachf + 0.7f;
             ItemRef op0 = o->slot_pair(0);
             if (op0.item != -1)
                 r2base = (float)g_items[op0.item].weapon_length * 0.01f + 1.9f;
-            r2f = r2base * 1.3f;
+            float r2 = r2base * 1.3f;
+            r2f = r2;
             b5b = false;
             {
             ItemRef op1 = o->slot_pair(1);
@@ -5500,78 +5545,62 @@ melee:
                     if (this->kind == 0 && horse == -1)
                         ai.in_prev.bits = (ai.in_prev.bits & 0xfffffffe) | 2;
                     if (b3f) {
-                        {
-                            float fr = frand();      // one rand call, doubled (0x44b4a0 fadd st0,st0)
-                            ((Timer*)&ai.timer2)->set_delay(-((fr + fr) + 1.3f));
-                        }
-                        ai.combat_state = 7;
+                    {
+                        float fr = frand();      // one rand call, doubled (0x44b4a0 fadd st0,st0)
+                        ((Timer*)&ai.timer2)->set_delay(-((fr + fr) + 1.3f));
                     }
-                    goto bb72;
-                }
-                if (b5a && !b3e && (frand() < wprof * 0.004f + 0.5f || horse >= 0)) {
+                    ai.combat_state = 7;
+                    }
+                } else if (b5a && !b3e && (frand() < wprof * 0.004f + 0.5f || horse >= 0)) {
                     ((Timer*)&ai.timer)->set_delay(0.0f);
                     ai.combat_state = 3;
-                    goto bb72;
-                }
-                if (b3f) {
-                    if (op0.item == -1)
-                        goto b53e;
-                    if (!b3e && g_items[op0.item].is_melee() && ai.timer2.elapsed() > 0.0f &&
-                        ((o->active == 1 && frand() < 0.3f - (float)g_game->troops[troop].level * 0.01f) ||
-                         (o->active == 2 && frand() < (float)g_game->troops[troop].level * 0.05f + 0.5f)) &&
-                        b58) {
-b508:
-                        {
-                            float fr = frand();      // one rand call, doubled (0x44b4a0 fadd st0,st0)
-                            ((Timer*)&ai.timer2)->set_delay(-((fr + fr) + 1.3f));
-                        }
-                        ai.combat_state = 7;
-                        goto bb72;
+                } else if (b3f && op0.item != -1 && !b3e && g_items[op0.item].is_melee() && ai.timer2.elapsed() > 0.0f &&
+                           ((o->active == 1 && frand() < 0.3f - (float)g_game->troops[troop].level * 0.01f) ||
+                            (o->active == 2 && frand() < (float)g_game->troops[troop].level * 0.05f + 0.5f)) &&
+                           b58) {
+                    {
+                        float fr = frand();      // one rand call, doubled (0x44b4a0 fadd st0,st0)
+                        ((Timer*)&ai.timer2)->set_delay(-((fr + fr) + 1.3f));
                     }
-                }
-                if (op0.item == -1) {
-b53e:
-                    if (p.item == -1 && ai.timer2.elapsed() > 0.0f && ofacing > 0.0f &&
-                        ((o->active == 1 && frand() < (float)g_game->troops[troop].level * 0.01f + 0.5f) ||
-                         (o->active == 2 && frand() < (float)g_game->troops[troop].level * 0.05f + 0.5f)) &&
-                        outlen < r2f)
-                        goto b508;
-                }
-                if (!b3f && !b3e && wk->is_melee() && (wk->type_flags & 0x4000) == 0 && ai.timer2.elapsed() > 0.0f &&
-                    op0.item != -1 && g_items[op0.item].is_melee() && o->active != 0 && b58 &&
-                    frand() < wprof * 0.01f + 0.1f) {
+                    ai.combat_state = 7;
+                } else if (op0.item == -1 && p.item == -1 && ai.timer2.elapsed() > 0.0f && ofacing > 0.0f &&
+                           ((o->active == 1 && frand() < (float)g_game->troops[troop].level * 0.01f + 0.5f) ||
+                            (o->active == 2 && frand() < (float)g_game->troops[troop].level * 0.05f + 0.5f)) &&
+                           outlen < r2f) {
+                    {
+                        float fr = frand();      // one rand call, doubled (0x44b4a0 fadd st0,st0)
+                        ((Timer*)&ai.timer2)->set_delay(-((fr + fr) + 1.3f));
+                    }
+                    ai.combat_state = 7;
+                } else if (!b3f && !b3e && wk->is_melee() && (wk->type_flags & 0x4000) == 0 && ai.timer2.elapsed() > 0.0f &&
+                           op0.item != -1 && g_items[op0.item].is_melee() && o->active != 0 && b58 &&
+                           frand() < wprof * 0.01f + 0.1f) {
                     ((Timer*)&ai.timer2)->set_delay(-(frand() * 0.5f + 0.6f));
                     ai.combat_state = 2;
-                    goto bb72;
-                }
-                if (dist < 15.0f && frand() < 0.005f && horse == -1 && (g_mission->flags & 1) == 0 &&
-                    (!(frand() < 0.2f) || (g_mission->flags & 1) != 0)) {
+                } else if (dist < 15.0f && frand() < 0.005f && horse == -1 && (g_mission->flags & 1) == 0 &&
+                           (!(frand() < 0.2f) || (g_mission->flags & 1) != 0)) {
                     int kind = 4;
                     play_class_sound(&kind);
                 }
-                goto bb72;
-            }
-            if (st == 2) {
+            } else if (st == 2) {
                 ai.input = ai.input | 0x200;
                 if (ai.timer2.elapsed() > 0.0f)
                     ai.combat_state = 0;
-                if (o->active != 0 || !(frand() < 0.9f))
-                    goto bb72;
-                if (frand() < 0.4f) {
-                    ((Timer*)&ai.timer)->set_delay(-0.2f);
-                    ai.combat_state = 3;
-                    goto bb72;
+                if (o->active == 0 && frand() < 0.9f) {
+                    if (frand() < 0.4f) {
+                        ((Timer*)&ai.timer)->set_delay(-0.2f);
+                        ai.combat_state = 3;
+                    } else {
+                        ai.combat_state = 0;
+                    }
                 }
-                goto bb68;
-            }
-            if (st == 3) {
+            } else if (st == 3) {
                 if (frand() < 0.02f && horse == -1 && (g_mission->flags & 1) == 0) {
                     int kind = 4;
                     play_class_sound(&kind);
                 }
-                unsigned fl = ai.input;
                 int fa = active;
-                ai.input = fl | 0x100;
+                ai.input = ai.input | 0x100;
                 if (fa <= 4 && ai.timer.elapsed() > 0.0f && fa == 1) {
                     if (b5a) {
                         int sv = p.speed_rating();
@@ -5579,15 +5608,13 @@ b53e:
                         ((Timer*)&ai.timer)->set_delay(-((4.9f / (float)sk + (float)g_options.difficulty * 0.25f + 0.6f) * (100.0f / (float)sv)));
                         ai.combat_state = 4;
                     } else if (ai.timer.elapsed() > 8.0f || reach0 * 4.0f < distL) {
-                        ai.input = fl | 0x300;
+                        ai.input = ai.input | 0x200;
                         ai.combat_state = 0;
                     }
                 }
                 if (flag_0x400_or_0x114())
-                    goto bb68;
-                goto bb72;
-            }
-            if (st == 4) {
+                    ai.combat_state = 0;
+            } else if (st == 4) {
                 if (ai.timer.elapsed() > 0.0f) {
                     ai.combat_state = 0;
                 } else if (in_id_set(anim[1].cur)) {
@@ -5601,19 +5628,17 @@ b53e:
                         zero[0] = 0.0f;
                         zero[1] = 0.0f;
                         zero[2] = 0.0f;
-                        if (can_hit(pool_id, ai.target, 0, 0, zero) == 0) {
-                            if (wprof > 100.0f && frand() < 0.03f)
+                        if (can_hit(pool_id, ai.target, 0, 0, zero) != 0) {
+                            if (frand() < ((4.0f - (float)g_options.difficulty) * wprof) * 0.0005f)
                                 ai.combat_state = 0;
-                        } else if (frand() < ((4.0f - (float)g_options.difficulty) * wprof) * 0.0005f) {
+                        } else if (wprof > 100.0f && frand() < 0.03f) {
                             ai.combat_state = 0;
                         }
                     }
                 }
                 if (flag_0x400_or_0x114())
-                    goto bb68;
-                goto bb72;
-            }
-            if (st == 7) {
+                    ai.combat_state = 0;
+            } else if (st == 7) {
                 ai.input = ai.input | 0x200;
                 if ((op0.item == -1 || g_items[op0.item].is_melee()) && o->active == 0) {
                     if (frand() < 0.4f) {
@@ -5626,10 +5651,10 @@ b53e:
                     }
                 }
                 if (ai.timer2.elapsed() > 0.0f)
-                    goto bb68;
-                goto bb72;
+                    ai.combat_state = 0;
+            } else {
+                ai.combat_state = 0;
             }
-            goto bb68;
         }
     } else {
 no_target:
@@ -5640,14 +5665,9 @@ bb68:
     ai.combat_state = 0;
 bb72:
     ai.in_prev.move = ai.move_dir;
-    if ((!(strafe < -0.001f) || !(strafe < 0.001f)) && (ai.in_prev.bits & 0xf) != 0 &&
+    if ((!(-0.001f > strafe) || !(strafe < 0.001f)) && (ai.in_prev.bits & 0xf) != 0 &&
         ((ai.input | g_input_mask) & 0x100) == 0 && ai.combat_state != 4) {
-        double a = -asin((double)strafe);
-        float c = (float)cos(a);
-        double s = sin(a);
-        float py = ai.in_prev.move.y;
-        ai.in_prev.move.y = (float)(s * ai.in_prev.move.x + c * ai.in_prev.move.y);
-        ai.in_prev.move.x = (float)(c * ai.in_prev.move.x - s * py);
+        rot_xy(ai.in_prev.move, -(float)asin(strafe));
     }
     ai.in_prev.move.normalize();
 }
@@ -10944,6 +10964,92 @@ static void port_flat_normal(vector4* n, float dx, float dy, const vector4& fwd)
     n->z = 0.0f;
 }
 #endif
+static __forceinline void set_order_0(Agent* a, int id, unsigned prio, float rate)
+{
+    if (id >= -1 && id < a->defs->count) {
+        if (aset_fx(a->anim[0], id, prio)) {
+            a->anim[0].rate = rate < 0.1f ? 0.1f : (rate >= 10.0f ? 10.0f : rate);
+            if (prio & 0x4000000)
+                a->body->fx->set_rec_phase(0, 0.0f);
+            if (id >= 0 && (a->defs->data[id].flags & 0x400) && a->anim[1].cur != -1 &&
+                (prio & 0x1ffff) > (a->anim[1].events & 0x1ffff))
+                a->anim[1].set(-1, prio & 0x1ffff);
+        }
+    }
+}
+inline __declspec(noinline) int ItemRef::horse_charge()      // 0x435040
+{
+    if (item < 0) return 0;
+    int v = g_items[item].thrust_damage & 0xff;
+    if (v != 0) {
+        switch (b.mod) {
+        case 0x12: v += 4; break;
+        case 0x23: v += 1; break;
+        case 0x24: v += 2; break;
+        }
+        if (v < 1) v = 1;
+    }
+    return v;
+}
+struct mv_v4 : vector4 { void operator*=(const float& k) { x = x * k; y = y * k; z = z * k; } };
+inline __declspec(noinline) void rgl::world::floor_at(const vector4* p, float* out_z, face** out_face)
+{
+    int n = 0;
+    *out_z = -1000000.0f;
+    shape_base* shapes[0x2000];
+    int count;
+    {
+        int use3d = 0;
+        int ci[2];
+        to_cell(&p->x, ci);
+        count = 0;
+        cells[ci[0]][ci[1]].collect_point(p, &use3d, 0x304, shapes, &count);
+    }
+    {
+        float pt[2];
+        pt[0] = p->x;
+        pt[1] = p->y;
+        *out_face = 0;
+        face* far_face = 0;
+        float far_z = 100000.0f;
+        for (; n < count; n++) {
+            face* s = (face*)shapes[n];
+            if (s->m4 >= 0 && s->contains_xy(pt)) {
+                float z = s->w[0].z - ((pt[0] - s->w[0].x) * s->normal.x + (pt[1] - s->w[0].y) * s->normal.y) / s->normal.z;
+                if (z < p->z + 1.0f) {
+                    if (*out_z < z) {
+                        *out_z = z;
+                        *out_face = s;
+                    }
+                } else if (*out_z < far_z) {
+                    far_z = z;
+                    far_face = s;
+                }
+            }
+        }
+        if (*out_z <= -900000.0f) {
+            *out_z = far_z;
+            *out_face = far_face;
+        }
+    }
+}
+static __forceinline float mv_dt(const vector4& a, const vector4& b) { return a.y * b.y + a.z * b.z + b.x * a.x; }
+static __forceinline float mv_normalize(vector4& v)          // vector4::normalize 0x407d60, expanded
+{
+    float len = (float)sqrt(v.x * v.x + v.z * v.z + v.y * v.y);
+    if (len > 1e-10f) {
+        float inv = 1.0f / len;
+        v.x = v.x * inv;
+        v.y = v.y * inv;
+        v.z = v.z * inv;
+    } else {
+        v.x = 0.0f;
+        v.y = 1.0f;
+        v.z = 0.0f;
+    }
+    return len;
+}
+static __forceinline float mv_sq2(vec2 a) { return a.x * a.x + a.y * a.y; }
 // @ 0x45d820
 void Agent::move_step(float dt)
 {
@@ -10961,47 +11067,41 @@ void Agent::move_step(float dt)
     {
     ::pos m = *(::pos*)&body->local;
     if ((flags3c & 1) && elapsed_inl(t40) >= 0.0f) {
-        vector4 a(m.s.x * vel_xy.x, m.s.y * vel_xy.x, m.s.z * vel_xy.x);
-        vector4 b(m.f.x * vel_xy.y, m.f.y * vel_xy.y, m.f.z * vel_xy.y);
-        push = vector4(a.x + b.x, a.y + b.y, a.z + b.z);
+        vector4 a = m.s * vel_xy.x;
+        vector4 b = m.f * vel_xy.y;
+        push = a + b;
         int fid = floor_face->mc;
         if (fid >= 0) {
             rgl::entity* ent = g_mission->scene->find_entity(fid);
             if (ent && (char)ent->is_dirty()) {                  // the floor moved this frame: carry the agent with it
                 vector4 loc = ent->prev.transform_point_to_local(pos);
                 vector4 wp = ((::pos*)&ent->local)->transform_point(loc);
-                vector4 d = mv_vsub(wp, pos);
+                vector4 d = wp - pos;
                 if (dt > 0.0f) {
                     float inv = 1.0f / dt;
-                    vector4 t = mv_vscale(inv, d);
-                    mv_vadd_to(push, t);
+                    vector4 t = inv * d;
+                    push += t;
                 }
             }
         }
     } else {
         v = v56a4;
         impulse.z = impulse.z - dt * 9.8f;
-        mv_vadd_to(v, impulse);
+        v += impulse;
     }
-    float k = 1.0f - ((flags3c & 1) ? dt * 0.4f : dt * 0.1f);
-    v.x = v.x * k;
-    v.y = v.y * k;
-    v.z = k * v.z;
+    (mv_v4&)v *= 1.0f - ((flags3c & 1) ? dt * 0.4f : dt * 0.1f);
     if (body && anim[0].cur != -1 && anim[0].sub != -1) {
         AnimDef* r = &defs->data[anim[0].cur];
         if (r->flags & 0x4000) {
             float inv = 1.0f / r->subs[anim[0].sub].scale;
-            gv = mv_vscale(inv, ((const ::pos&)body->local).rot(r->subs[anim[0].sub].displacement));
+            gv = inv * ((const ::pos&)body->local).rot(r->subs[anim[0].sub].displacement);
         }
     }
-    float nvx = v.x + push.x;
-    float nvy = v.y + push.y;
-    float nvz = v.z + push.z;
-    v56a4 = vector4(nvx, nvy, nvz);
+    v56a4 = v + push;
+    gv = v + push + gv;
     push.x = 0.0f;
     push.y = 0.0f;
     push.z = 0.0f;
-    gv = vector4(nvx + gv.x, nvy + gv.y, nvz + gv.z);
     np.x = gv.x * dt;
     np.y = gv.y * dt;
     np.z = gv.z * dt;
@@ -11009,15 +11109,16 @@ void Agent::move_step(float dt)
     camera_params(&cap);
     m.o = vector4(np.x + pos.x, np.y + pos.y, np.z + pos.z);
     cap.transform(&m);
-    vector4 t;
     vector4 bmin, bmax;
     {
+        vector4 t;
         vector4* q = cap.get_min(&t);
         bmin.x = q->x - 0.1f;
         bmin.y = q->y - 0.1f;
         bmin.z = q->z - 0.1f;
     }
     {
+        vector4 t;
         vector4* q = cap.get_max(&t);
         bmax.x = q->x + 0.1f;
         bmax.y = q->y + 0.1f;
@@ -11038,9 +11139,11 @@ void Agent::move_step(float dt)
         std::vector<rgl::entity*> ents;
         g_mission->scene->collect_boxed(&bmin, &bmax, &ents);
         for (std::vector<rgl::entity*>::iterator it = ents.begin(); it < ents.end(); ++it) {
-            rgl::entity* e = *it;
-            if (e->shape != 0 && e->game_kind == 0xb && e->game_id != pool_id && e->game_id != (unsigned)horse && e->game_id != (unsigned)rider) {
-                unsigned eid = e->game_id;
+#if !(defined(_MSC_VER) && !defined(__clang__))
+            rgl::entity* e = *it;               // port: the entity under test, for the port blocks below
+#endif
+            if ((*it)->shape != 0 && (*it)->game_kind == 0xb && (*it)->game_id != pool_id && (*it)->game_id != (unsigned)horse && (*it)->game_id != (unsigned)rider) {
+                unsigned eid = (*it)->game_id;
                 Agent* o = &g_mission->agents.pages[eid >> 4][eid & 0xf];
 #if !(defined(_MSC_VER) && !defined(__clang__))
                 const bool port_hit = o->state == 1 && shape_contact_count(&cap, e->shape, 1, &contact) != 0;
@@ -11048,10 +11151,11 @@ void Agent::move_step(float dt)
                     port_flat_normal(&contact.normal, np.x + pos.x - o->pos.x, np.y + pos.y - o->pos.y, body->local.f);
                 if (port_hit && port_moving) {
 #else
-                if (o->state == 1 && shape_contact_count(&cap, e->shape, 1, &contact) != 0) {
+                if (o->state == 1 && shape_contact_count(&cap, (*it)->shape, 1, &contact) != 0) {
 #endif
                     vector4 old = np;
-                    vector4 rv = *bounce(&t, &np, &contact.normal);
+                    vector4 bt;
+                    vector4 rv = *bounce(&bt, &np, &contact.normal);
                     if (this->kind == 1 && vel_xy.y > 4.0f && o->kind == 0 && o->horse == -1) {
                         int st = item.horse_charge();
                         float f = (float)st * 0.03f + 0.1f;
@@ -11061,15 +11165,13 @@ void Agent::move_step(float dt)
                             f = 0.0f;
                         else if (f > 0.96f)
                             f = 0.96f;
-                        float g = 1.0f - f;
-                        rv.x = rv.x * g;
-                        rv.y = rv.y * g;
-                        rv.z = rv.z * g;
-                        np = (np - old) * g + old;
+                        (mv_v4&)rv *= 1.0f - f;
+                        np = (np - old) * (1.0f - f) + old;
                     } else if (this->kind == 1 && vel_xy.y > 3.0f && o->kind == 1) {
                         hit_ok = !(rgl::dot(body->local.f, o->body->local.f) > 0.0f) || !(o->vel_xy.y > 0.2f);
                     }
-                    if (this->kind == 0 && o->kind == 0 && o->horse == -1) {
+                    int kd = this->kind;
+                    if (kd == 0 && o->kind == 0 && o->horse == -1) {
                         vec2 p2 = {np.x + pos.x, np.y + pos.y};
                         vec2 d2;
                         d2.x = o->pos.x - p2.x;
@@ -11085,8 +11187,8 @@ void Agent::move_step(float dt)
                     }
                     m.o = vector4(np.x + pos.x, np.y + pos.y, np.z + pos.z);
                     cap.transform(&m);
-                    mv_vadd3(push, mv_vneg(rv));
-                    if (this->kind == 1 && vel_xy.y > 3.5f && o->kind == 0 && o->horse == -1 && (o->flags3c & 1) &&
+                    push += vneg(rv);
+                    if (kd == 1 && vel_xy.y > 3.5f && o->kind == 0 && o->horse == -1 && (o->flags3c & 1) &&
                         o->t40.elapsed() >= 0.0f) {
                         if (rider == -1 || g_mission->agents.get(rider)->is_enemy(o)) {
                             Blow b;
@@ -11094,10 +11196,10 @@ void Agent::move_step(float dt)
                             vector4 nn(-contact.normal.x, -contact.normal.y, -contact.normal.z);
                             b.bone = 7;
                             float s2 = (float)(item.horse_charge() + 5);
-                            b.dmg_in = (((nn.z * v56a4.z + nn.y * v56a4.y + nn.x * v56a4.x) + 0.1f) * s2 * g_module_settings.horse_charge_damage_multiplier) * vel_xy.y * 0.015f;
+                            b.dmg_in = ((a_dot3r(v56a4, nn) + 0.1f) * s2 * g_module_settings.horse_charge_damage_multiplier) * vel_xy.y * 0.015f;
                             if (b.dmg_in < 0.0f)
                                 b.dmg_in = 0.0f;
-                            b.dir = vector4(nn.x, nn.y, nn.z);
+                            b.dir = vector4(-contact.normal.x, -contact.normal.y, -contact.normal.z);
                             b.dir2 = b.dir;
                             b.attacker = pool_id;
                             b.pos = contact.point;
@@ -11138,36 +11240,25 @@ void Agent::move_step(float dt)
                     }
                 }
 #endif
-            } else if (e->shape != 0 && e->game_kind == 0) {
+            } else if ((*it)->shape != 0 && (*it)->game_kind == 0) {
 #if !(defined(_MSC_VER) && !defined(__clang__))
                 if (port_moving && shape_contact_count(&cap, e->shape, 1, &contact) != 0) {
 #else
-                if (shape_contact_count(&cap, e->shape, 1, &contact) != 0) {
+                if (shape_contact_count(&cap, (*it)->shape, 1, &contact) != 0) {
 #endif
-                    vector4 fv;
-                    fv.x = contact.normal.x * contact.depth;
-                    fv.y = contact.depth * contact.normal.y;
-                    fv.z = contact.depth * contact.normal.z;
-                    np.x = fv.x + np.x;
-                    np.y = np.y + fv.y;
-                    np.z = np.z + fv.z;
-                    MV3 nn = mv_vneg(contact.normal);
+                    vector4 fv = contact.normal * contact.depth;
+                    np += fv;
+                    vector4 nn = vneg(contact.normal);
                     vector4 mir;
                     mir.x = nn.x + nn.x;
                     mir.y = nn.y + nn.y;
                     mir.z = nn.z + nn.z;
                     // the rigid body's impulse slot (26); an agent's body is a strategic_entity, whose slot 26 is
                     // clear_emitters: the original calls it with these two arguments too
-                    static_cast<rgl::collision_entity*>(e)->apply_impulse(&contact.point, &mir);
-                    cap.p0.x = cap.p0.x + fv.x;
-                    cap.p0.y = cap.p0.y + fv.y;
-                    cap.p0.z = cap.p0.z + fv.z;
-                    cap.p1.x = cap.p1.x + fv.x;
-                    cap.p1.y = cap.p1.y + fv.y;
-                    cap.p1.z = cap.p1.z + fv.z;
-                    push.x = fv.x + push.x;
-                    push.y = fv.y + push.y;
-                    push.z = fv.z + push.z;
+                    static_cast<rgl::collision_entity*>(*it)->apply_impulse(&contact.point, &mir);
+                    cap.p0 += fv;
+                    cap.p1 += fv;
+                    push += fv;
                 }
             }
         }
@@ -11178,9 +11269,8 @@ void Agent::move_step(float dt)
     int count;
     g_mission->scene->query_box(&bmin, &bmax, mask, shapes, &count);
     nh = 0;
-    float best = 0.0f;
     obstacle = 0;
-    vector4* hp = hits;
+    float best = 0.0f;
     for (int i = 0; i < count; i++) {
         shape_base* sh = shapes[i];
         if (shape_contact_count(&cap, sh, 1, &contact) == 0)
@@ -11205,9 +11295,8 @@ void Agent::move_step(float dt)
             }
         }
         if (ok && nh < 16) {
-            *hp = contact.normal;
+            hits[nh] = contact.normal;
             nh++;
-            hp++;
         }
     }
     }
@@ -11216,26 +11305,17 @@ void Agent::move_step(float dt)
         bool ok2;
         do {
             ok2 = true;
-            int jj = nh;
-            vector4* hq = hits;
-            if (jj > 0) do {
-                vector4& n = *hq;
+            for (int jj = 0; jj < nh; jj++) {
+                vector4& n = hits[jj];
                 vector4 nn(-n.x, -n.y, -n.z);
-                float tq = np.y * nn.y + np.z * nn.z + nn.x * np.x;
+                float tq = mv_dt(np, nn);
                 if (tq > 1e-6f) {
                     ok2 = false;
-                    float tx = tq * n.x;
-                    float ty = tq * n.y;
-                    float tz = tq * n.z;
-                    np.x = tx + np.x;
-                    np.y = np.y + ty;
-                    np.z = np.z + tz;
-                    push.x = push.x + tx;
-                    push.y = push.y + ty;
-                    push.z = push.z + tz;
+                    vector4 t = tq * n;
+                    np += t;
+                    push += t;
                 }
-                hq++;
-            } while (--jj != 0);
+            }
             it++;
             if (it > 16) {
                 if (!ok2) {
@@ -11248,7 +11328,6 @@ void Agent::move_step(float dt)
         } while (!ok2);
     }
     face* nf;
-    int tries;
     float fz;
 #if !(defined(_MSC_VER) && !defined(__clang__))
     if (gv.y * gv.y + gv.z * gv.z + gv.x * gv.x == 0.0f && !port_pushed) {      // a standing agent pushed out of another moves
@@ -11256,8 +11335,6 @@ void Agent::move_step(float dt)
     if (gv.y * gv.y + gv.z * gv.z + gv.x * gv.x == 0.0f) {
 #endif
         np = pos;
-        nf = 0;
-        tries = 0;
     } else {
         np = vector4(np.x + pos.x, np.y + pos.y, np.z + pos.z);
         vector4 raw = np;
@@ -11271,14 +11348,13 @@ void Agent::move_step(float dt)
             np.y = g_mission->max_y;
         push.x = (np.x - raw.x) + push.x;
         push.y = (np.y - raw.y) + push.y;
-        nf = 0;
-        tries = 0;
     }
-    do {
+    nf = 0;
+    for (int tries = 0; nf == 0; ) {
         ((rgl::world*)g_mission->scene)->floor_at(&np, &fz, &nf);
         face* cur = floor_face;
         if (cur == 0) {
-            np = mv_vadd(mv_vscale(0.95f, mv_vsub(np, pos)), pos);
+            np = 0.95f * (np - pos) + pos;
         }
         tries++;
         if (tries > 30) {
@@ -11290,24 +11366,24 @@ void Agent::move_step(float dt)
             np = pos;
             fz = pos.z;
         }
-    } while (nf == 0);
+    }
+    face* floor = nf;
     if (flags3c & 1) {
         float dz = pos.z - fz;
-        if (dt * vel_xy.y + 0.4f < dz || nf->normal.z < 0.1f) {
-            vector4 probe = mv_vadd(mv_vscale(0.4f, mv_unit_up(mv_vsub(np, pos))), pos);
+        if (dt * vel_xy.y + 0.4f < dz || floor->normal.z < 0.1f) {
+            gv.x = np.x - pos.x;
+            gv.y = np.y - pos.y;
+            gv.z = np.z - pos.z;
+            mv_normalize(gv);
+            vector4 probe = 0.4f * gv + pos;
             float fz2;
             face* tf;
             ((rgl::world*)g_mission->scene)->floor_at(&probe, &fz2, &tf);
             float dz2 = pos.z - fz2;
             int up = 0;
-            if (nh > 0) {
-                int jj = nh;
-                vector4* hq = hits;
-                do {
-                    if (hq->z > 0.0f)
-                        up = 1;
-                    hq++;
-                } while (--jj != 0);
+            for (int jj = 0; jj < nh; jj++) {
+                if (hits[jj].z > 0.0f)
+                    up = 1;
             }
             if (pool_id == (unsigned)g_mission->player_id || (!(dz2 > 2.5f) && !(fz < g_mission->base_z - 1.5f))) {
                 if (!up)
@@ -11321,7 +11397,7 @@ void Agent::move_step(float dt)
                 v98.z = dz + v98.z;
         } else {
 reset_pos:
-            nf = floor_face;
+            floor = floor_face;
             np = pos;
         }
     } else if (np.z < fz) {
@@ -11329,13 +11405,7 @@ reset_pos:
         flags3c |= 1;
         int snd;
         if (this->kind == 1) {
-            if (defs->count > 0x19e && ((anim[0].events & 0x1ffff) <= 0x21 || (anim[0].cur == -1 && anim[0].next == -1))) {
-                anim[0].next = 0x19e;
-                anim[0].events = 0x1000021;
-                anim[0].rate = 1.0f;
-                if ((defs->data[0x19e].flags & 0x400) && anim[1].cur != -1 && (anim[1].events & 0x1ffff) < 0x21)
-                    anim[1].set(-1, 0x21);
-            }
+            set_order_0(this, 0x19e, 0x1000021, 1.0f);
             float var = 0.1f;
             if (fz < g_mission->base_z) {
                 snd = 0x24;
@@ -11345,13 +11415,7 @@ reset_pos:
                 play_sound_var(&snd, &var);
             }
         } else {
-            if (defs->count > 3 && ((anim[0].events & 0x1ffff) <= 0x21 || (anim[0].cur == -1 && anim[0].next == -1))) {
-                anim[0].next = 3;
-                anim[0].events = 0x1000021;
-                anim[0].rate = 1.0f;
-                if ((defs->data[3].flags & 0x400) && anim[1].cur != -1 && (anim[1].events & 0x1ffff) < 0x21)
-                    anim[1].set(-1, 0x21);
-            }
+            set_order_0(this, 3, 0x1000021, 1.0f);
             float var = 0.1f;
             if (fz < g_mission->base_z) {
                 snd = 0x20;
@@ -11362,33 +11426,23 @@ reset_pos:
             }
         }
         vector4 vn = v;
-        float len2 = (float)sqrt(vn.x * vn.x + vn.z * vn.z + vn.y * vn.y);
-        if (len2 > 1e-10f) {
-            float inv = 1.0f / len2;
-            vn.x = vn.x * inv;
-            vn.y = vn.y * inv;
-            vn.z = vn.z * inv;
-        } else {
-            vn.x = 0.0f;
-            vn.y = 1.0f;
-            vn.z = 0.0f;
-        }
+        float len2 = mv_normalize(vn);
         if ((this->kind == 1 && len2 > 11.0f) || len2 > 13.0f) {
-            vector4 nrm = nf->normal;
+            vector4 nrm = floor->normal;
             vector4 nn(-nrm.x, -nrm.y, -nrm.z);
             Blow b;
             b.init();
             vector4 hpos = vector4(np.x, np.y, fz + 0.01f);
             b.pos = hpos;
-            b.dir = nf->normal;
-            b.dir2 = nf->normal;
+            b.dir = floor->normal;
+            b.dir2 = floor->normal;
             b.dmg_in = nn.z * vn.z + nn.y * vn.y + vn.x * nn.x;
             b.dmg_in = b.dmg_in * len2;
             b.dmg_in = b.dmg_in + b.dmg_in;
             b.flags = 0;
-            b.attacker = -1;
             b.bone = (this->kind != 1) ? 2 : 9;
             b.kind = 2;
+            b.attacker = -1;
             int kind = 5;
             play_hit_sound(&kind);
             if ((this->kind != 0 || horse != -1) && this->kind == 1)
@@ -11406,13 +11460,10 @@ reset_pos:
     if (dt > 1e-5f) {
         float k5 = dt * 5.0f;
         float inv = 1.0f / dt;
-        v = vector4(gv.x * inv, gv.y * inv, gv.z * inv);
+        v = gv * inv;
         float om = 1.0f - k5;
-        v56b4 = mv_vadd(mv_vscale(om, v56b4), mv_vscale(k5, v));
-        vec2 pp;
-        pp.x = push.x;
-        pp.y = push.y;
-        if (pp.y * pp.y + pp.x * pp.x > 0.0f) {
+        v56b4 = om * v56b4 + k5 * v;
+        if (mv_sq2(push) > 0.0f) {
             float sp = (float)sqrt(gv.z * gv.z + gv.y * gv.y + gv.x * gv.x) * inv;
             if (sp < vel_xy.y) {
                 if (this->kind == 1 && vel_xy.y > 3.0f && sp < 0.5f && hit_ok) {
@@ -11427,7 +11478,7 @@ reset_pos:
     }
     if (np.z > -9000.0f && np.z < 9000.0f) {
         pos = np;
-        floor_face = nf;
+        floor_face = floor;
     }
     impulse = vector4(0.0f, 0.0f, 0.0f);
 }

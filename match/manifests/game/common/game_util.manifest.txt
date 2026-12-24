@@ -1,4 +1,3 @@
-../src/game/common/game_util.cpp  ?is_enemy@Agent@@QBE_NPBU1@@Z  00432350  /O2 /MT /Gy /TP
 ../src/game/common/game_util.cpp  ?is_friend@Agent@@QBE_NPBU1@@Z  004323a0  /O2 /MT /Gy /TP
 ../src/game/common/game_util.cpp  ?is_neutral@Agent@@QBEHPBU1@@Z  004323f0  /O2 /MT /Gy /TP
 ../src/game/common/game_util.cpp  ?speed_scale@Agent@@QBEMXZ  00432450  /O2 /MT /Gy /TP

@@ -44,8 +44,8 @@ __declspec(dllimport) void __cdecl NewtonBodyAddTorque(const NewtonBody* body, c
 
 // ---- team relations ---------------------------------------------------------------------------------
 // The mission object (g_mission, 0x5e292c) keeps the relation matrix (stride 0x5b ints) at +0x53c8: -1 enemy, 1 friend.
-// @ 0x432350
-bool Agent::is_enemy(const Agent* o) const
+// Agent::is_enemy 0x432350: game/agent/agent_logic.cpp owns the row (update_ai 0x4465e0 sees it as an ordinary definition); body visible here
+inline bool Agent::is_enemy(const Agent* o) const
 {
     if (team >= 0 && team < 8 && o->team >= 0 && o->team < 8)
         return g_mission->teams[team].relation[o->team] == -1;
