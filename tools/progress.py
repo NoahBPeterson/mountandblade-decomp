@@ -269,10 +269,12 @@ def fold_new_results():
     if not add:
         return
     print("verdicts: folding in results newer than %s: %s" % (when, ", ".join(add)))
+    sys.stdout.flush()
+    # stderr is not captured: the proof check recompiles its source files after a header change and says how far it is
     p = subprocess.run([sys.executable, W("tools", "difftest", "verdicts.py"), "--add"] + add, cwd=ROOT,
-                       capture_output=True, text=True)
+                       stdout=subprocess.PIPE, text=True)
     if p.returncode:
-        print("verdicts: the update failed, the treemap keeps the old sweep: %s" % (p.stderr or p.stdout).strip()[-300:])
+        print("verdicts: the update failed, the treemap keeps the old sweep (reason above) %s" % p.stdout.strip()[-300:])
 
 
 def changed_since_verdicts():

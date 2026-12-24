@@ -341,7 +341,7 @@
    "proved": "2026-11-27"
   },
   "0049deb0": {
-   "src": "src/game/script/script_interpreter.cpp",
+   "src": "src/game/script/operation_execute.cpp",
    "symbol": "??0Camera@@QAE@XZ",
    "layer": "rename",
    "level": "L1",
@@ -528,7 +528,7 @@
    "proved": "2026-11-14"
   },
   "00529130": {
-   "src": "src/game/mission5/mission_5.cpp",
+   "src": "src/game/mission/mission_hud_and_orders.cpp",
    "symbol": "?update_marks@MissionBlocker@@QAEXXZ",
    "layer": "rename",
    "level": "L1",
@@ -539,7 +539,7 @@
    "proved": "2026-11-20"
   },
   "00529840": {
-   "src": "src/game/mission5/mission_5.cpp",
+   "src": "src/game/mission/mission_hud_and_orders.cpp",
    "symbol": "?apply_agent_results@Mission@@QAEXH@Z",
    "layer": "region",
    "level": "L1",

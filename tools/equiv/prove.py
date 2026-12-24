@@ -301,11 +301,33 @@ def proof_state(va, row):
     return "stale", "proof of %s is of an older build of %s (build hash differs)" % (row.get("proved", "?"), row["src"])
 
 
+def warm_objects(rows, jobs=3):
+    """Compile the proofs' source files into the object cache, `jobs` at a time, saying so on stderr. After a shared header
+    changes every one of them compiles again (15-60 s each on a busy machine): one by one and silent, `progress.py --plot`
+    looked hung for 7 minutes (2026-12-23). Failures are left for proof_state to report."""
+    from concurrent.futures import ThreadPoolExecutor, as_completed
+    srcs = sorted({os.path.join(ROOT, r["src"]) for r in rows.values() if r.get("build") and r.get("src")})
+    srcs = [s for s in srcs if os.path.exists(s)]
+    def one(s):
+        t = time.time()
+        try:
+            FN.compile_src(s)
+        except (SystemExit, Exception):
+            pass
+        return s, time.time() - t
+    with ThreadPoolExecutor(jobs) as ex:
+        for k, f in enumerate(as_completed([ex.submit(one, s) for s in srcs]), 1):
+            s, dt = f.result()
+            if dt > 1:
+                print("proofs: compiled %d/%d %s (%.0f s)" % (k, len(srcs), os.path.relpath(s, ROOT), dt), file=sys.stderr, flush=True)
+
+
 def current_proofs(rows=None):
     """({va: row} of the proofs that still hold, {va: note} of the stale ones, {va: note} of the unverifiable ones kept).
     Everything that turns docs/equiv_proofs.json into a verdict goes through here."""
     if rows is None:
         rows = load_proofs().get("rows", {})
+    warm_objects(rows)
     ok, stale, unknown = {}, {}, {}
     for va, row in rows.items():
         st, note = proof_state(va, row)
