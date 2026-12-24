@@ -170,6 +170,60 @@ static inline rgl::psys* new_psys() { return new rgl::psys(0); }
 #define RECT(i) ((&min_x)[i])      // the play-area rectangle as four lanes
 #define PROP(i) (this->props[i])
 // ---------------------------------------------------------------------------
+#if defined(_MSC_VER) && !defined(__clang__)
+// The mesh push and the emitter's creation, written on VC7.1's own vector fields: a real push_back or the curves' default constructor loops
+// make cl fold page loads through the whole function, and the original does not (docs/codegen.md 6.6).
+static __forceinline void push_mesh(std::vector<rgl::mesh*>& v, rgl::mesh* const& m)
+{
+    if (v.size() < v.capacity()) { rgl::mesh** q = v._Mylast; *q = m; v._Mylast = q + 1; }
+    else v.insert(v.end(), m);
+}
+static __forceinline void add_mesh_inline(rgl::entity* e, rgl::mesh* m) { push_mesh(e->meshes, m); e->recalc(); }
+static __forceinline rgl::psys* init_psys(rgl::psys* p)
+{
+    {
+    std::vector<rgl::particle>* v = (std::vector<rgl::particle>*)&p->particles;
+    v->_Myfirst = 0; v->_Mylast = 0; v->_Myend = 0;
+    }
+    p->noise_index = 0;
+    p->init();
+    return p;
+}
+static __forceinline rgl::psys* new_psys2()
+{
+    rgl::psys* p = (rgl::psys*)operator new(sizeof(rgl::psys));
+    return p ? init_psys(p) : 0;
+}
+#else
+static inline void add_mesh_inline(rgl::entity* e, rgl::mesh* m) { e->add_mesh(m); }
+static inline rgl::psys* new_psys2() { return new_psys(); }
+#endif
+// one value written into its bit field of the terrain key, clamped to the field's mask
+static __forceinline void putx(unsigned& dst, const unsigned mask, int shift, const int& val)
+{
+    unsigned v = val;
+    if (v > mask) v = mask;
+    dst &= ~(mask << shift);
+    dst |= v << shift;
+}
+static __forceinline float next_rand()
+{
+    g_rand_seed = lcg(g_rand_seed);
+    return (float)(g_rand_seed % 0x3dc9);
+}
+static __forceinline int ifloorx(float x)
+{
+    return x > 0.0f ? (int)x : (int)(x - 0.999999881f);
+}
+struct vec2c { float x, y; vec2c(const float& a, const float& c) { x = a; y = c; } };
+static __forceinline void set_min(RectF& r, const vec2c& p) { (vec2c&)r.x0 = p; }
+static __forceinline int iround2(float x)
+{
+    float f = floor(x);
+    float d = x - f;
+    int r = (int)f;
+    return d <= 0.5f ? r : r + 1;
+}
 // @ 0x484590
 // ---------------------------------------------------------------------------
 void Mission::start_setup()
@@ -187,12 +241,9 @@ void Mission::start_setup()
     g_phys.reset();
 
     std::vector<PlacedObj>& props = this->props;
-    int mi0 = mode;   // stand-in: named indices, neutral here, kept only because the symbol ids they add flip x87 operand order in the prop-frame loop to the original's (docs/codegen.md 6.2)
-    int li0 = scene_idx;
-    ModeRec* mrec = &g_mission_templates[mi0];
     frame_counter = 0;
-    SceneFile* scenes = g_game->scenes;   // a named local: neutral in the head, its symbol id flips the cross2 y-product operands to the original's (docs/codegen.md 6.2)
-    SceneFile* lrec = &scenes[li0];
+    ModeRec* mrec = &g_mission_templates[mode];
+    SceneFile* lrec = &g_game->scenes[scene_idx];
     bank_of(mrec)->randomize();
     if (lrec->loaded == 0)
         g_game->load_scene(scene_idx);
@@ -271,7 +322,7 @@ void Mission::start_setup()
     (int&)this->rain_amount = 0;
     precip_mode = 0;
 
-    this->cloudiness = iround(((temper + 1.5f) * g_game->cloud_amount) * 1.5f);
+    this->cloudiness = iround2(((temper + 1.5f) * g_game->cloud_amount) * 1.5f);
 
     this->fog_density = ((g_game->cloud_amount + 0.3f) * (temper + 0.5f)) * g_game->haze_amount *
                 g_game->haze_amount * 0.00800000038f + 9.99999975e-05f;
@@ -327,7 +378,7 @@ void Mission::start_setup()
         this->props[i].m14 = i;
     }
 
-    g_script.param1 = ptype;
+    g_script.param1 = party_terrain_type;
 
     {
         TriggerVec* b = bank_of(&g_mission_templates[mode]);
@@ -347,14 +398,12 @@ void Mission::start_setup()
         float r = RND() * 6.32231149e-07f;
         s->rank = r;
         if (this->day_time > 7.0f && this->day_time < 17.0f) {
-            if ((s->sky_flags & 3) != 0) goto no_bonus;
+            if ((s->sky_flags & 3) == 0) s->rank = r + 1.0f;
         } else if (this->day_time > 4.0f && this->day_time < 20.0f) {
-            if ((s->sky_flags & 3) != 1) goto no_bonus;
+            if ((s->sky_flags & 3) == 1) s->rank = r + 1.0f;
         } else {
-            if ((s->sky_flags & 3) != 2) goto no_bonus;
+            if ((s->sky_flags & 3) == 2) s->rank = r + 1.0f;
         }
-        s->rank = r + 1.0f;
-    no_bonus:
         s->rank = s->rank - abs(this->cloudiness - ((s->sky_flags >> 4) & 0xf)) * 0.100000001f;
     }
     env_row = 0;
@@ -372,107 +421,80 @@ void Mission::start_setup()
             int y = (int)party_rec(pm2, gg->main_party)->pos.y;
             int parity = this->scene_counter % 3;
             int fr = gg->f4;
-            int a = fr * 0x1b0b + parity + y * 0x230b + x * 17;
-            int c = fr * 0xf4d + parity + y * 0x16a1 + x * 19;
-            int b = y * 0x19c9 + parity + fr * 0x1e6f + x * 31;
-            a &= 0x7fffff; c &= 0x7fffff; b &= 0x7fffff;
-
-            put(g_terrain.bits[0], (unsigned)g_bit[31] - 1, 0, a);
-            put(g_terrain.bits[2], (unsigned)g_bit[31] - 1, 0, c);
-            put(g_terrain.bits[1], (unsigned)g_bit[31] - 1, 0, b);
+            {
+            int h[3];
+            h[0] = (fr * 0x1b0b + parity + y * 0x230b + x * 17) & 0x7fffff;
+            h[1] = (fr * 0xf4d + parity + y * 0x16a1 + x * 19) & 0x7fffff;
+            h[2] = (y * 0x19c9 + parity + fr * 0x1e6f + x * 31) & 0x7fffff;
+            putx(g_terrain.bits[0], (unsigned)g_bit[31] - 1, 0, h[0]);
+            putx(g_terrain.bits[2], (unsigned)g_bit[31] - 1, 0, h[1]);
+            putx(g_terrain.bits[1], (unsigned)g_bit[31] - 1, 0, h[2]);
+            }
 
 
             int storm = 0;
-            int pt = ptype;   // a block copy (ptype is dead after this block): puts the weather-bit locals in the original's slot groups (slot hunks 347 -> 160)
-            unsigned seed = (this->scene_counter % 3 + g_game->f4 * 0x4abb + y * 0xb1 + x * 0x17 + 0x8a767) *
-                            0x1ddcf5f + 0x2f784719;
-            float chance = RNDU(seed) * 6.32231167e-05f;
-            if (!(pt == 7)) { if (temp[8] > 27.0f) {
+            g_rand_seed = this->scene_counter % 3 + g_game->f4 * 0x4abb + y * 0xb1 + x * 0x17;
+            float chance = next_rand() * 6.32231167e-05f;
+            if (ptype == 7) {
                 storm = 1;
-            } else if ((pt == 3 || pt == 0xb) && chance < 0.150000006f) {
+                ptype = 3;
+            } else if (temp[8] > 27.0f) {
                 storm = 1;
-            } } else {
+            } else if (ptype == 3 && chance < 0.150000006f) {
                 storm = 1;
-                pt = 3;
+            } else if (ptype == 0xb && chance < 0.150000006f) {
+                storm = 1;
             }
-            put(g_terrain.bits[4], (unsigned)g_bit[4] - 1, 28, pt);
-            {
-                seed = lcg(seed);
-                unsigned m1 = (unsigned)g_bit[1] - 1;
-                unsigned v1 = (unsigned)(storm != 0) <= m1 ? (unsigned)(storm != 0) : m1;
-                g_terrain.bits[3] &= ~(m1 << 31);
-                g_terrain.bits[3] |= v1 << 31;
-                g_terrain.bits[3] &= ~(m1 << 30);
-            }
-            g_rand_seed = seed;
-            float ff = RNDU(seed) * 6.32231149e-06f + 0.449999988f;
-            if (storm) {
-                seed = lcg(seed);
-                g_rand_seed = seed;
-                ff = ff + RNDU(seed) * 6.32231149e-06f + 0.349999994f;
-            } else if (pt == 0xb || pt == 0xc) {
-                seed = lcg(seed);
-                g_rand_seed = seed;
-                ff = ff - (RNDU(seed) * 1.2644623e-05f + 0.25f);
-            } else if (temp[1] > 35.0f) {
+            putx(g_terrain.bits[4], (unsigned)g_bit[4] - 1, 28, ptype);
+            putx(g_terrain.bits[3], (unsigned)g_bit[1] - 1, 31, storm != 0);
+            putx(g_terrain.bits[3], (unsigned)g_bit[1] - 1, 30, 0);
+            float ff = next_rand() * 6.32231149e-06f + 0.449999988f;
+            if (storm)
+                ff = ff + next_rand() * 6.32231149e-06f + 0.349999994f;
+            else if (ptype == 0xb || ptype == 0xc)
+                ff = ff - (next_rand() * 1.2644623e-05f + 0.25f);
+            else if (temp[1] > 35.0f)
                 ff -= 0.300000012f;
-            }
             if (ff < 0.0f) ff = 0.0f;
             else if (ff > 1.0f) ff = 1.0f;
-            int ai = iround(ff * 100.0f);
+            int ai = iround2(ff * 100.0f);
             if (ai < 0) ai = 0;
             else if (ai >= 100) ai = 99;
-            put(g_terrain.bits[4], (unsigned)g_bit[7] - 1, 0, ai);
-
-            seed = lcg(g_rand_seed);
-            int cc = (int)(RNDU(seed) * 0.00126446225f + 12.0f);
-            seed = lcg(seed);
-            if (pt == 0xb) {
-                cc = ifloor(RNDU(seed) * 0.00189669349f) + 30;
-            } else if (pt == 0xc) {
-                cc = ifloor(RNDU(seed) * 0.00158057781f) + 25;
-            } else {
-                g_rand_seed = seed;
-                cc += iround((RNDU(seed) * 6.32231167e-05f + 0.400000006f) * temp[1] * 0.449999988f);
-            }
+            putx(g_terrain.bits[4], (unsigned)g_bit[7] - 1, 0, ai);
+            int cc = (int)(next_rand() * 0.00126446225f + 12.0f);
+            if (ptype == 0xb)
+                cc = ifloorx(next_rand() * 0.00189669349f) + 30;
+            else if (ptype == 0xc)
+                cc = ifloorx(next_rand() * 0.00158057781f) + 25;
+            else
+                cc += iround2((next_rand() * 6.32231167e-05f + 0.400000006f) * temp[1] * 0.449999988f);
             if (cc > 0x41) cc = 0x41;
-            put(g_terrain.bits[4], (unsigned)g_bit[7] - 1, 14, cc);
-
-            // the register seed in every arm: the original's 0xb/0xc arms jump past the else arm's reload of the global
-            // (orig 0x4856b5, which only reads back the seed that arm stored), so they step the unstored register seed
-            seed = lcg(seed);
-            g_rand_seed = seed;
-            float tot = RNDU(seed) * 0.000948346744f + 10.0f;
+            putx(g_terrain.bits[4], (unsigned)g_bit[7] - 1, 14, cc);
+            float tot = next_rand() * 0.000948346744f + 10.0f;
             float tb = (temp[12] + temp[11]) * 0.349999994f + temp[1] * 0.600000024f;
             if (tb < 0.0f) tb = 0.0f;
             else if (tb >= 50.0f) tb = 50.0f;
             tot = tot + tb;
             if (storm) tot = tot * 0.5f;
-            int ti = ifloor(tot);
+            int ti = ifloorx(tot);
             if (ti < 0) ti = 0;
             else if (ti >= 0x80) ti = 0x7f;
-            put(g_terrain.bits[4], (unsigned)g_bit[7] - 1, 7, ti);
-
-            int ri = iround((RND() * 1.2644623e-05f + 0.800000012f) * 100.0f);
+            putx(g_terrain.bits[4], (unsigned)g_bit[7] - 1, 7, ti);
+            int ri = iround2((RND() * 1.2644623e-05f + 0.800000012f) * 100.0f);
             if (ri < 0) ri = 0;
             else if (ri >= 100) ri = 99;
-            put(g_terrain.bits[4], (unsigned)g_bit[7] - 1, 21, ri);
+            putx(g_terrain.bits[4], (unsigned)g_bit[7] - 1, 21, ri);
         }
         {
-            vec2 z;
-            z.x = 0.0f;
-            z.y = 0.0f;
-            scene_box.x0 = z.x;
-            scene_box.y0 = z.y;
+            vec2c z(0.0f, 0.0f);
+            set_min(scene_box, z);
             scene_box.x1 = (float)(g_terrain.bits[3] & ((unsigned)g_bit[10] - 1));
             scene_box.y1 = (float)((g_terrain.bits[3] >> 10) & ((unsigned)g_bit[10] - 1));
-            // statement order found by enumeration (24 orders): this one makes the else arm's scratch rotation the original's (its 18 copies start at ecx);
-            // the original's own order of this arm (0x6538 loaded first, then stores 0x6540, 0x654c, 0x653c, 0x6544, 0x6548, z in ecx/edx) is still not reached
             base_z = -0.300000012f;
-            (int&)max_x = (int&)scene_box.x1;
-            min_x = z.x;
-            min_y = z.y;      // from z, not a copy of 0x652c: the original stores both pairs from the registers holding z (0x485a8a..)
             (int&)max_y = (int&)scene_box.y1;
+            (int&)max_x = (int&)scene_box.x1;
+            (int&)min_y = (int&)z.y;
+            (int&)min_x = (int&)z.x;
         }
     } else {
         (int&)base_z = (int&)lrec->base_z;
@@ -547,7 +569,7 @@ void Mission::start_setup()
     rgl::mesh* sm = g_resmgr.get_object(&g_env_rows[env_row].name)->clone();
     sm->scale(200.0f);
     sm->mask &= 0xfffeffff;
-    sun->add_mesh(sm);
+    add_mesh_inline(sun, sm);
     {
         GameData* g1 = g_game;
         int secs = (int)((g_ticks[g1->game_clock.clock] - g1->game_clock.start) * 1e-5f);
@@ -671,12 +693,11 @@ void Mission::start_setup()
     // ---- per-prop frame copy into the table ----------------------------------------------------
     {
     vector4 t20;
-    for (int ip = 0; (unsigned)ip < props.size(); ip++) {
-        PlacedObj* p = &PROP(ip);
-        if (p->kind == 1) {
-            int sl = p->value;
+    for (unsigned ip = 0; ip < this->props.size(); ip++) {
+        if (PROP(ip).kind == 1) {
+            int sl = PROP(ip).value;
             if (sl >= 0 && sl < 0x40) {
-                recs[sl].origin.o = p->frame.o;
+                recs[sl].origin.o = PROP(ip).frame.o;
                 static_cast<mat3&>(recs[sl].origin) = *(mat3*)&PROP(ip).frame;
                 recs[sl].m = recs[sl].origin;
                 vector4 yup;
@@ -701,10 +722,8 @@ void Mission::start_setup()
     // ---- prop ground / spawn pass --------------------------------------------------------------
     {
     int pc = 0;
-    int pi;
-    int& pr = pi;
-    pr = pc;
-    while ((unsigned)pc < this->props.size()) {
+    int pi = pc;
+    for (; (unsigned)pc < this->props.size(); pc = ++pi) {
         PROP(pc).ent = 0;
         if (g_cfg.enable_edit_mode == 0 && PROP(pc).kind == 4 && g_game->scenes[scene_idx].bits.b8) {
             PlacedObj* p = &PROP(pc);
@@ -717,9 +736,8 @@ void Mission::start_setup()
             g_terrain.emit_by_type(j, &p->frame, &p->scale, p->value);
         } else {
             int foundv = -1;
-            spawn_prop(&pr, &foundv);
+            spawn_prop(&pi, &foundv);
         }
-        pc = ++pr;
     }
     }
     update_prop_flags();
@@ -760,7 +778,7 @@ void Mission::start_setup()
             mx.o.y = 6.5f;
             ix = g_emit_defs.used[0];
             if (g_emit_defs.used[0] >= 0 && g_emit_defs.used[0] < g_emit_defs.count) {
-                rgl::psys* em = new_psys();
+                rgl::psys* em = new_psys2();
                 g_emit_defs.setup(em, ix, (const rgl::vector4*)&mx.o);
                 if (em != 0) {
                     float inv = 1.0f / em->drag;
@@ -768,7 +786,7 @@ void Mission::start_setup()
                     em->accel = t20;
                     em->axis_z = t20;
                     norm3(&em->axis_z.x);
-                    em->spawn_rate *= this->rain_amount;
+                    { float ra = this->rain_amount; em->spawn_rate *= ra; }
                     em->lifetime = 11.0f / (float)(10.0 / em->drag);
                     {
                     rgl::curve4* cv = em->curve;   // through a pointer: the original scales the curve values after the vc4/vb4 copies, not interleaved with them
@@ -787,7 +805,7 @@ void Mission::start_setup()
             mx.o.y = 6.5f;
             ix = g_emit_defs.used[1];
             if (g_emit_defs.used[1] >= 0 && g_emit_defs.used[1] < g_emit_defs.count) {
-                rgl::psys* em = new_psys();
+                rgl::psys* em = new_psys2();
                 g_emit_defs.setup(em, ix, (const rgl::vector4*)&mx.o);
                 if (em != 0) {
                     em->accel = t20;
@@ -803,7 +821,7 @@ void Mission::start_setup()
                     vector4* vb = &em->axis_z;
                     *vb = t20;
                     norm3(&vb->x);
-                    em->spawn_rate *= this->rain_amount;
+                    { float ra = this->rain_amount; em->spawn_rate *= ra; }
                     static_cast<rgl::strategic_entity*>(precip_fx)->add_emitter(em);   // create_entity(9) makes a strategic_entity
                 }
             }
@@ -829,7 +847,7 @@ void Mission::start_setup()
         this->sun_fx_mesh->slots[0].f4 = 1;
         this->sun_fx_mesh->slots[1].f4 = 1;
         {
-            sun_fx->add_mesh(this->sun_fx_mesh);
+            add_mesh_inline(sun_fx, this->sun_fx_mesh);
         {
             tstring nm("sun");
             this->sun_mesh = g_resmgr.get_object(&nm)->clone();
@@ -848,7 +866,7 @@ void Mission::start_setup()
         this->sun_mesh->mask &= 0xfffeffff;
         this->sun_mesh->scale(50.0f);
         {
-            sun_fx->add_mesh(this->sun_mesh);
+            add_mesh_inline(sun_fx, this->sun_mesh);
         }
     }
 
@@ -864,14 +882,14 @@ void Mission::start_setup()
         this->cursor_mesh = g_resmgr.get_object(&nm)->clone();
     }
     {
-        cursor->add_mesh(this->cursor_mesh);
+        add_mesh_inline(cursor, this->cursor_mesh);
     }
     this->cursor_fill = new rgl::mesh;
     {
         tstring nm("vertex_color_add_mat");
         this->cursor_fill->res = (skin*)g_resmgr.get_material(nm);
     }
-    cursor->add_mesh(this->cursor_fill);
+    { void (rgl::entity::*add)(rgl::mesh*) = &rgl::entity::add_mesh; (cursor->*add)(this->cursor_fill); }   // the out-of-line copy 0x442110
     sel_marker = 0;
     sel_marker = ((rgl::world*)scene)->create_entity(9);
     {
@@ -883,7 +901,7 @@ void Mission::start_setup()
         tstring nm("vertex_color_add_mat");
         this->sel_mesh->res = (skin*)g_resmgr.get_material(nm);
     }
-    sel_marker->add_mesh(this->sel_mesh);
+    { void (rgl::entity::*add)(rgl::mesh*) = &rgl::entity::add_mesh; (sel_marker->*add)(this->sel_mesh); }   // the out-of-line copy 0x442110
     edit_obj = ((rgl::world*)scene)->create_entity(9);
     {
         float f33 = 33.5f;
@@ -906,13 +924,12 @@ void Mission::start_setup()
     for (int k = 0; k < 0x40; k++) {
         float outY;
         MarkRec* sl = &recs[k];
-        Timer* tm = &sl->timer;
-        face** fp = &sl->floor;
+        Timer* tm = &recs[k].timer;
+        recs[k].floor = 0;
         int n = 0;
-        *fp = 0;
         do {
-            ((rgl::world*)scene)->floor_at(&recs[k].m.o, &outY, fp);     // 0x439be0
-            if (*fp == 0) {
+            ((rgl::world*)scene)->floor_at(&recs[k].m.o, &outY, &recs[k].floor);     // 0x439be0
+            if (recs[k].floor == 0) {
                 recs[k].m.o.x = (frand() - 0.5f) * 0.01f + recs[k].m.o.x;
                 recs[k].m.o.y = (frand() - 0.5f) * 0.01f + recs[k].m.o.y;
                 n++;
@@ -920,10 +937,10 @@ void Mission::start_setup()
                     recs[k].m.o.x = (frand() - 0.5f) * 100.0f;
                     recs[k].m.o.y = (frand() - 0.5f) * 100.0f;
                     if (n > 10000)
-                        *fp = as_face(scene->objs[0]);
+                        recs[k].floor = as_face(scene->objs[0]);
                 }
             }
-        } while (*fp == 0);
+        } while (recs[k].floor == 0);
         sl->m.o.z = outY;   // the tail copies through sl (+4)
         sl->m1 = sl->m;
         sl->m2 = sl->m;
@@ -934,11 +951,9 @@ void Mission::start_setup()
 
     // ---- party spawn counters, troops, mode records ----------------------------------------------
     {
-        int* lists = &list[0][0];
-        int* cnts = cnt;
         for (int sd = 0; sd < 2; sd++)
-            for (int i = 0; i < cnts[sd]; i++)
-                reset_spawned(lists[sd * 128 + i]);
+            for (int i = 0; i < cnt[sd]; i++)
+                reset_spawned(list[sd][i]);
     }
     for (int i = 0; i < g_game->ntroops; i++)
         g_game->troops[i].used = 0;
@@ -962,18 +977,14 @@ void Mission::start_setup()
         if (p->kind == 0 && (g_propkinds[p->id].flags & 0x1000)) {
             float outY;
             void* sink;
-            // v2 = cl's register-allocated copy of the jitter origin here: it carries w across floor_at so the prop position is
-            // stored from [v.x], [v.y], [v.z] plus a register (the original's edi at 0x487371..0x4874c3). A vector4 copy gets a
-            // 16-byte slot instead (that is when rgl::world::floor_at's body is visible to the unit and w would not escape).
-            // This shape costs 7 extra copies in this loop but is 63 bytes closer overall than the lane copy it replaced.
-            vector4 q = player_spawn_pos;
-            vector4 v2 = v;
+            v = player_spawn_pos;
+            int w = (int&)v.w;
             v.x = (RND() * 6.32231167e-05f - 0.5f) * 2.0f + v.x;
             v.y = (RND() * 6.32231167e-05f - 0.5f) * 2.0f + v.y;
             ((rgl::world*)scene)->floor_at(&v, &outY, (face**)&sink);
             v.z = outY;
-            q.x = v.x; q.y = v.y; q.z = v.z;
-            p->frame.o = q;
+            p->frame.o.xyz() = v.xyz();
+            (int&)p->frame.o.w = w;
             if (p->ent != 0)
                 p->ent->set_local_scaled(&p->frame, &p->scale);
         }
