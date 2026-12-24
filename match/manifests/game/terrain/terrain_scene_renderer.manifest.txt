@@ -2,3 +2,4 @@
 ../src/game/terrain/terrain_scene_renderer.cpp  ?build_adjacency@PolyMesh@@QAEXXZ  00470920  /O2 /MT /Gy /TP
 ../src/game/terrain/terrain_scene_renderer.cpp  ?compute_face_normals@PolyMesh@@QAEXXZ  004705e0  /O2 /MT /Gy /TP
 ../src/game/terrain/terrain_scene_renderer.cpp  ?compute_edge_creases@PolyMesh@@QAEXXZ  00470750  /O2 /MT /Gy /TP
+../src/game/terrain/terrain_scene_renderer.cpp  ?render_scene@render_batch@@QAEXPAUscene@rgl@@@Z  0046e590  /O2 /MT /Gy /TP

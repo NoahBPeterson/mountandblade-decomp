@@ -110,6 +110,21 @@ struct vec4n : vector4 {
     }
 };
 
+// vector4::normalize (0x407d60) as render_scene inlines it: the length variable is reused for its reciprocal
+struct vec4a : vector4 {
+    __forceinline float norm()
+    {
+        float len = length();
+        if (len > 1e-10f) {
+            len = 1.0f / len;
+            x *= len; y *= len; z *= len;
+        } else {
+            x = 0.0f; y = 1.0f; z = 0.0f;
+        }
+        return len;
+    }
+};
+
 // @ 0x46e590
 void render_batch::render_scene(scene* sc)
 {
@@ -121,7 +136,7 @@ void render_batch::render_scene(scene* sc)
         light_diffuse[i].w = 1.0f;
     }
     bool sun_shadow = false;
-    vec3 light_pos[10];
+    Vec3 light_pos[10];
     if (!sc->depth_pass && sc->mask_pass == 0) {
         ViewParams* sky = sc->fog;
         if (sky) {
@@ -148,7 +163,7 @@ void render_batch::render_scene(scene* sc)
                 g_effect->SetVector("vFogColor", (D3DXVECTOR4*)&fog_col);
             }
 
-            vec3 sky_dir;
+            Vec3 sky_dir;
             sky_dir.x = 0.0f; sky_dir.y = 0.0f; sky_dir.z = -1.0f;
             vector4 sky_col;
             sky_col.x = 0.0f; sky_col.y = 0.0f; sky_col.z = 0.0f; sky_col.w = 1.0f;
@@ -160,7 +175,7 @@ void render_batch::render_scene(scene* sc)
                     if (!found) {
                         sky_col = scene_lights(sc)[i]->color;
                         sky_col.w = 1.0f;
-                        sky_dir = vec3(scene_lights(sc)[i]->dir.x, scene_lights(sc)[i]->dir.y, scene_lights(sc)[i]->dir.z);
+                        sky_dir = scene_lights(sc)[i]->dir.xyz();
                         found = true;
                     }
                 } else {
@@ -190,7 +205,7 @@ void render_batch::render_scene(scene* sc)
                 if (scene_lights(sc)[i]->type == 0) {
                     light_diffuse[n] = scene_lights(sc)[i]->sample();
                     light_diffuse[n].w = 1.0f;
-                    light_pos[n] = vec3(scene_lights(sc)[i]->pos.x, scene_lights(sc)[i]->pos.y, scene_lights(sc)[i]->pos.z);
+                    light_pos[n] = scene_lights(sc)[i]->pos.xyz();
                     n++;
                 }
             }
@@ -198,18 +213,18 @@ void render_batch::render_scene(scene* sc)
             g_effect->SetValue("vLightDiffuse", light_diffuse, 0xa0);
 
             vector4 sun_col;
-            vec3 sun_dir;
+            Vec3 sun_dir;
             if (scene_lights(sc).size() != 0 && scene_lights(sc)[0]->type == 2) {
                 sun_col = scene_lights(sc)[0]->color;
                 sun_col.w = 0.0f;
-                sun_dir = vec3(scene_lights(sc)[0]->dir.x, scene_lights(sc)[0]->dir.y, scene_lights(sc)[0]->dir.z);
+                sun_dir = scene_lights(sc)[0]->dir.xyz();
                 if (scene_lights(sc)[0]->color.length() > 0.1f && !(scene_lights(sc)[0]->flags & 2))
                     sun_shadow = true;
                 else
                     sun_shadow = false;
             } else {
                 sun_col = make4(0.0f, 0.0f, 0.0f, 0.0f);
-                sun_dir = vec3(0.0f, 0.0f, -1.0f);
+                sun_dir = Vec3(0.0f, 0.0f, -1.0f);
             }
             g_effect->SetValue("vSunDir", &sun_dir, 12);
             g_effect->SetValue("vSunColor", &sun_col, 16);
@@ -571,9 +586,9 @@ void render_batch::render_scene(scene* sc)
                 }
                 int cull = g_render.cull_setting;
                 if (it->m->mirrored) {
-                    if (cull == 3)
+                    if (g_render.cull_setting == 3)
                         cull = 2;
-                    else if (cull == 2)
+                    else if (g_render.cull_setting == 2)
                         cull = 3;
                 }
                 if (cull != g_render.cull_cache) {
@@ -590,11 +605,7 @@ void render_batch::render_scene(scene* sc)
                         as_frame(world).o = sc->fr.m.o;
                         world._43 *= 0.75f;
                     } else {
-                        {
-                            const matrix& wf = it->m->world_frame;
-                            world = D3DXMATRIX(wf.s.x, wf.s.y, wf.s.z, wf.s.w, wf.f.x, wf.f.y, wf.f.z, wf.f.w,
-                                               wf.u.x, wf.u.y, wf.u.z, wf.u.w, wf.o.x, wf.o.y, wf.o.z, wf.o.w);
-                        }
+                        world = *as_d3dx(&it->m->world_frame);
                     }
                 } else if (it->m->billboard == 1) {
                     matrix w;
@@ -602,7 +613,7 @@ void render_batch::render_scene(scene* sc)
                     w.u = it->m->world_frame.u;
                     w.s = sc->fr.m.s;
                     w.f = cross_ba(w.u, w.s);
-                    ((vec4n&)w.u).normalize_inl();
+                    ((vec4a&)w.u).norm();
                     w.s = cross_i(w.f, w.u);
                     world = *as_d3dx(&w);
                 } else {
@@ -629,9 +640,10 @@ void render_batch::render_scene(scene* sc)
             }
             if (cur_mat->flags20 & 0x80000000) {
                 if (it->m->bone_mats) {
-                    if (g_render.bone_origin_cache != (void*)it->m->bone_origins) {
-                        g_render.bone_origin_cache = (void*)it->m->bone_origins;
-                        g_effect->SetVectorArray("matBoneOriginArray", as_d3dx4(it->m->bone_origins->data), it->m->bone_origins->count);
+                    const vec_table* d = it->m->bone_origins;
+                    if (g_render.bone_origin_cache != (void*)d) {
+                        g_render.bone_origin_cache = (void*)d;
+                        g_effect->SetVectorArray("matBoneOriginArray", as_d3dx4(d->data), d->count);
                     }
                     g_effect->SetMatrixTransposeArray("matWorldArray", as_d3dx(it->m->bone_mats), it->m->nbones);
                 } else {
