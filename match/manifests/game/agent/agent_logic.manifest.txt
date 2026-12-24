@@ -147,3 +147,4 @@
 ../src/game/agent/agent_logic.cpp  ?pick_attack_dir@Agent@@QAEHI@Z  0043f970  /O2 /MT /Gy /TP
 ../src/game/agent/agent_logic.cpp  ?transform@mesh@rgl@@QAEXUmatrix@2@@Z  0044f3c0  /O2 /MT /Gy /TP
 ../src/game/agent/agent_logic.cpp  ?set_goal_agent@Agent@@QAEXI@Z  0043db90  /O2 /MT /Gy /TP
+../src/game/agent/agent_logic.cpp  ?update_nav_face@Agent@@QAEHXZ  0043cb30  /O2 /MT /Gy /TP

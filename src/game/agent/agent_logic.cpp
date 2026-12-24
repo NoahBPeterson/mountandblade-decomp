@@ -1060,23 +1060,20 @@ void Agent::poll_input(float unused, InputState* out)
 // @ 0x43cb30
 int Agent::update_nav_face()
 {
-    vector4& np = nav_pos;
-    vector4& pp = pos;
-    vector4 d(np.x - pp.x, np.y - pp.y, np.z - pp.z);
+    vector4 d = nav_pos - pos;
     if (d.y * d.y + (d.z * d.z + d.x * d.x) > 0.001f) {
         nav_pos = pos;
-        if (nav_face != -1) {
-            if (!g_mission->scene->nav->inside(&nav_face, &pos.x)) {
-                if (nav_face != -1) {
-                    int mode = 2;
-                    nav_face = g_mission->scene->locate_near(&pos, &nav_face, &mode);
-                    if (nav_face == -1)
-                        nav_face = g_mission->scene->nearest_face(&pos.x);
-                } else
-                    nav_face = g_mission->scene->nearest_face(&pos.x);
-            }
-        } else
-            nav_face = g_mission->scene->nearest_face(&pos.x);
+        int f = nav_face;
+        int* nf = &nav_face;
+        if (nav_face == -1 || !g_mission->scene->nav->inside(&nav_face, &pos.x)) {
+            if (f != -1) {
+                int mode = 2;
+                *nf = g_mission->scene->locate_near(&pos, &nav_face, &mode);
+                if (nav_face == -1)
+                    *nf = g_mission->scene->nearest_face(&pos.x);
+            } else
+                *nf = g_mission->scene->nearest_face(&pos.x);
+        }
     }
     return nav_face;
 }
