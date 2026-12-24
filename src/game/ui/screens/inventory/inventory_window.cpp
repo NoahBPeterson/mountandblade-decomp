@@ -63,7 +63,7 @@ static inline tstring* lookup(const tstring& k)
 // (x, y) pair handed to the widget methods: Vec2 of engine/math/vec.h (was Vec2 here)
 
 // @ 0x501a20
-void* PartyWindow::make_inventory_menu(int idx)
+void PartyWindow::make_inventory_menu(int idx)
 {
     float f_1 = 0.0f;
     if (idx == 1)
@@ -147,7 +147,6 @@ void* PartyWindow::make_inventory_menu(int idx)
         }
     }
     container->add_child(panels[idx]);
-    return 0;
 }
 
 // @ 0x5021b0

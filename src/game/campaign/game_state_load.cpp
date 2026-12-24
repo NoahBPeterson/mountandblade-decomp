@@ -528,39 +528,33 @@ void NavData::solve(int* arg1, int* arg2, int* arg3)
 }
 
 // @ 0x51d7c0
-MB_NOINLINE int* NavData::walk(int* a, int* idx, int* seen, int* n)
+MB_NOINLINE void NavData::walk(int* a, int* idx, int* seen, int* n)
 {
-    NavCell* node = &cells[*idx];
-    for (int j = 0; j < node->npts; j++, node = &cells[*idx]) {
-        int child = node->target[j];
+    for (int j = 0; j < cells[*idx].npts; j++) {
+        int child = cells[*idx].target[j];
         int num = *n;
         for (int k = 0; k <= *n; k++)
             if (child == seen[k])
                 goto next;
-        if (child < 0)
-            continue;
-        {
+        if (child >= 0) {
             if (cells[child].zone != 0x5f5e0ff) {
                 if (cells[*a].zone_pair[0] == -1)
                     cells[*a].zone_pair[0] = cells[child].zone;
                 else if (cells[*a].zone_pair[0] != cells[child].zone) {
-                    NavCell* c = &cells[child];
-                    cells[*a].zone_pair[1] = c->zone;
-                    return (int*)c;
+                    cells[*a].zone_pair[1] = cells[child].zone;
+                    return;
                 }
             } else {
                 *n = num + 1;
                 seen[*n] = *idx;
                 walk(a, &child, seen, n);
                 *n = num;
-                NavCell* r = &cells[*a];
-                if (r->zone_pair[1] != -1)
-                    return (int*)r;
+                if (cells[*a].zone_pair[1] != -1)
+                    return;
             }
         }
     next:;
     }
-    return (int*)node;
 }
 
 // @ 0x51d920    MB_NOINLINE int NavData::find_trigger(...)   (thiscall, ret 0x1c)

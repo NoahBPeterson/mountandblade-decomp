@@ -76,7 +76,7 @@ struct PartyWindow : head_rec {   // vtable 0x595764
     virtual char pure_7() { return 1; }     // slot 7: 0x48b170
 
     void money_label(int which);                                // 0x501940 (ret 4: src/game/ui/screens/inventory/inventory_window_create.cpp)
-    void* make_inventory_menu(int idx);                         // 0x501a20 (ret 4)
+    void make_inventory_menu(int idx);                          // 0x501a20 (ret 4)
     MissionUi* make_slot(ItemRef* slot);                        // 0x502230 (ret 4)
     PartyPanel* build_page(int page);                           // 0x502320 (ret 4)
     void add_strip_icon(StripIcon** slot, const tstring& name, int troop, int kind);   // 0x5024e0 (ret 0x10)

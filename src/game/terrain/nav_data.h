@@ -82,7 +82,7 @@ struct NavData {                // 0x68 bytes
                   unsigned* mask_req, unsigned* mask_ban, char* avoid);       // 0x4b6b40 (ret 0x28)
     // ---- src/game/campaign/game_state_load.cpp: the new-game zone numbering of the world map (0x51d3a0..0x51db70) ----
     void solve(int* arg1, int* arg2, int* arg3);                // 0x51d3a0 (ret 0xc)
-    int* walk(int* a, int* idx, int* seen, int* n);             // 0x51d7c0 (ret 0x10)
+    void walk(int* a, int* idx, int* seen, int* n);             // 0x51d7c0 (ret 0x10)
     int find_trigger(int* idp, int* a2, int* arr, int* cnt, unsigned* m1, unsigned* m2, int* flag);   // 0x51d920 (ret 0x1c)
     void score_triggers(int* a, int* b, int* c);                // 0x51dac0 (ret 0xc)
     float trigger_score(int row, int idx, unsigned a, unsigned b, unsigned c);                         // 0x51db70 (ret 0x14)

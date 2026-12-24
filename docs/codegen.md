@@ -1516,6 +1516,18 @@ merged by discovery; split the extent instead of treating it as one ABI.
 - `bool found = x != 0; return found;` gives `test; setne al`. Returning the
   comparison directly gives the 32-bit `neg; sbb; neg` normalize.
 
+- **Check the return type before anything else.** A return value we invented keeps
+  a variable alive in eax to the `ret`, which moves every other register. Signs,
+  together: no caller in the original reads eax after the call; eax at `ret` is
+  only the last address, load or call result; it means something different on
+  each path; and our source needs a cast to return it. Then the function is
+  `void`. An `xor al, al` / `mov al, 1` / `xor eax, eax` placed just before the
+  epilogue is a real return even when every caller ignores it.
+  `NavData::walk` (0x51d7c0): `int*` with three `return (int*)...` was 15
+  instructions off, `void` with plain indexing is byte-exact. The scan is
+  `tools/contrib/voidscan.py` (both directions: also void functions whose result
+  a caller reads).
+
 ### 11.6 Virtual calls
 
 - Virtual calls need a stub class with the slot at the right index; dump the
