@@ -254,6 +254,7 @@
   "poly_mesh",
   "map_builder_and_data_load",
   "key_groups",
+  "agent_ragdoll",
   "terrain_cells",
   "wind_helpers",
   "renderer",
