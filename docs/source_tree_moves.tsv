@@ -953,3 +953,5 @@ cpp-split	src/game/campaign/map_panel.cpp	src/game/campaign/map_target.cpp	112	4
 sidecar	src/game/campaign/map_panel.nonmatching.txt	match/manifests/game/campaign/map_target.manifest.txt			0x5191e0	0x51a2d0	1		follows its .cpp (row 0x5191e0)
 cpp-split	src/game/campaign/map_builder_and_data_load.cpp	src/game/campaign/map_scan_arrays.cpp	1014	1027	0x523630	0x5236f0	14		Game::scan_arrays alone: build_map_trees 0x5213d0 calls it, so the original did not see its body there
 sidecar	src/game/campaign/map_builder_and_data_load.manifest.txt	match/manifests/game/campaign/map_scan_arrays.manifest.txt			0x523630	0x5236f0	1		follows its .cpp (row 0x523630)
+cpp-split	src/game/agent/agent_logic.cpp	src/game/agent/agent_ragdoll.cpp			0x44fc60	0x451710			Agent::start_ragdoll alone: the matrix bodies it needs visible change pick_sound_ids 0x440070
+sidecar	src/game/agent/agent_logic.nonmatching.txt	match/manifests/game/agent/agent_ragdoll.nonmatching.txt			0x44fc60	0x451710	1		follows its .cpp (row 0x44fc60)

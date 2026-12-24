@@ -6962,211 +6962,7 @@ static __forceinline void rot3v_w(vector4& r, const matrix& m, float x, float y,
     r.z = z * m.u.z + y * m.f.z + x * m.s.z;
 }
 
-// @ 0x44fc60
-void Agent::start_ragdoll()
-{
-    int idx = (int)g_phys.create_world();
-    phys_idx = idx;
-    g_phys.recs[idx].ragdoll = NewtonCreateRagDoll(g_phys.recs[idx].world);
-    NewtonRagDollBegin(g_phys.recs[idx].ragdoll);
-
-    rgl::strategic_entity* b = body;
-    frame_set* sd = b->fx->res;
-    int n = sd->nbones;
-    vector4 wacc[32], vacc[32];
-    M4 Wr[32], Ar[32];
-    matrix* W = (matrix*)Wr;
-    matrix* A = (matrix*)Ar;
-    int i;
-
-    // zero the accumulators
-    for (i = 0; i < n; i++) {
-        wacc[i] = vector4(0.0f, 0.0f, 0.0f);
-        vacc[i] = vector4(0.0f, 0.0f, 0.0f);
-    }
-    vector4 v, w;                                           // velocity / angular velocity handed to Newton
-
-    // sum the ancestors' angular velocities into every bone
-    FxElem* regs = b->fx->elems;
-    for (i = 0; i < n; i++) {
-        float px, py, pz;
-        {
-            const vector4& o = regs[i].m84.o;
-            px = b->local.f.x * o.y + b->local.u.x * o.z + o.x * b->local.s.x + b->local.o.x;
-            py = b->local.f.y * o.y + b->local.u.y * o.z + b->local.s.y * o.x + b->local.o.y;
-            pz = b->local.f.z * o.y + b->local.u.z * o.z + b->local.s.z * o.x + b->local.o.z;
-        }
-        int j = sd->bones[i].parent;
-        if (j >= 0) {
-            FxElem* regs2 = b->fx->elems;
-            Bone* items = sd->bones;
-            Bone* jr = &items[j];
-            do {
-                float qx = b->local.f.x * regs[j].m84.o.y + b->local.u.x * regs[j].m84.o.z + b->local.s.x * regs[j].m84.o.x + b->local.o.x;
-                float qy = b->local.f.y * regs[j].m84.o.y + b->local.s.y * regs[j].m84.o.x + b->local.u.y * regs[j].m84.o.z + b->local.o.y;
-                float qz = b->local.f.z * regs[j].m84.o.y + b->local.s.z * regs[j].m84.o.x + b->local.u.z * regs[j].m84.o.z + b->local.o.z;
-                float rx = px - qx;
-                float ry = py - qy;
-                float rz = pz - qz;
-                float lx = regs2[j].m84.f.x * regs2[j].vf4.y + regs2[j].m84.u.x * regs2[j].vf4.z + regs2[j].m84.s.x * regs2[j].vf4.x;     // 0x4500ac: (f*wy + u*wz) + s*wx
-                float ly = regs2[j].m84.f.y * regs2[j].vf4.y + regs2[j].m84.u.y * regs2[j].vf4.z + regs2[j].m84.s.y * regs2[j].vf4.x;
-                float lz = regs2[j].m84.f.z * regs2[j].vf4.y + regs2[j].m84.u.z * regs2[j].vf4.z + regs2[j].m84.s.z * regs2[j].vf4.x;
-                float vx = lx * b->local.s.x + lz * b->local.u.x + ly * b->local.f.x;
-                float vy = lx * b->local.s.y + lz * b->local.u.y + ly * b->local.f.y;
-                float vz = lx * b->local.s.z + lz * b->local.u.z + ly * b->local.f.z;
-                float cx = vy * rz - vz * ry;
-                float cz = vx * ry - rx * vy;
-                vacc[i].x = cx + vacc[i].x;
-                vacc[i].y = (rx * vz - vx * rz) + vacc[i].y;
-                vacc[i].z = cz + vacc[i].z;
-                wacc[i].x = vx + wacc[i].x;
-                wacc[i].y = vy + wacc[i].y;
-                wacc[i].z = vz + wacc[i].z;
-                // the next ancestor that has capsules. The original's loop, exactly: when the chain ends it steps to items[-1]
-                // and tests whatever bytes precede the array (the allocator's header: non-empty there, so it falls out with
-                // j = -1). Restored 2026-11-29 at the user's request (ef666c7c had ended the walk at parent < 0).
-#if defined(_MSC_VER) && !defined(__clang__)
-                do {
-                    j = jr->parent;
-                    jr = &items[j];
-                } while (jr->bodies.size() == 0);
-#else
-                // port: items[-1] is not the allocator header at 64 bits (its vector reads as empty), so the original walk
-                // never left the loop: the game froze in Agent::start_ragdoll as soon as an agent ragdolled (2026-12-06).
-                // Stop at the end of the chain instead, which is what the original's header bytes amounted to.
-                do {
-                    j = jr->parent;
-                    if (j < 0)
-                        break;
-                    jr = &items[j];
-                } while (jr->bodies.size() == 0);
-#endif
-            } while (j >= 0);
-        }
-    }
-
-    // create the bones
-    for (i = 0; i < n; i++) {
-        Bone* rec = &sd->bones[i];
-        int p = rec->parent;
-        matrix T;
-        if (p < 0) {
-            W[i] = b->local * b->fx->elems[i].m84;
-            T = b->local * rec->local;
-            A[i] = T;
-        } else {
-            W[i] = ((rgl::matrix&)W[p]) * b->fx->elems[i].m44;
-            matrix cur = rec->local;
-            int j = p;
-            for (;;) {
-                if (sd->bones[j].bodies.size() != 0)
-                    break;
-                cur = sd->bones[j].local * cur;
-                j = sd->bones[j].parent;
-            }
-            T = cur;
-            float a0 = rec->rotate.x * 0.017453292f;
-            T.rotate_about_s(&a0);
-            float a1 = rec->rotate.y * 0.017453292f;
-            T.rotate_about_f(&a1);
-            float a2 = rec->rotate.z * 0.017453292f;
-            T.rotate_about_u(&a2);
-            A[i] = ((rgl::matrix&)A[j]) * T;
-        }
-        if (rec->bodies.size() != 0) {
-            float radius = 0.0f, height = 0.01f;
-            matrix R;
-            vector4 z0(0.0f, 0.0f, 0.0f);
-            rgl::mat3 t;
-            rgl::mat3* ip = identity3(&t);
-            static_cast<mat3&>(R) = *ip;
-            R.o = z0;
-            for (unsigned k = 0; k < rec->bodies.size(); k++) {
-                const CapDef& d = rec->bodies[k];
-                radius = d.r * scale;
-                vector4 dir;
-                dir.x = d.b.x - d.a.x; dir.y = d.b.y - d.a.y; dir.z = d.b.z - d.a.z;
-                float len = vnorm(dir);
-                height = len * scale;
-                make_frame(R, dir);
-                vector4 mid(d.b.x + d.a.x, d.b.y + d.a.y, d.b.z + d.a.z);
-                R.o = vector4(mid.x * 0.5f * scale, mid.y * 0.5f * scale, mid.z * 0.5f * scale);
-            }
-            // physics parent: nearest ancestor that already has a bone
-            const NewtonRagDollBone* pbone = 0;
-            int q = p;
-            if (q >= 0) {
-                if (b->fx->elems[q].ragdoll_bone == 0) {
-                    do {
-                        q = sd->bones[q].parent;
-                    } while (b->fx->elems[q].ragdoll_bone == 0);
-                }
-                pbone = b->fx->elems[q].ragdoll_bone;
-            }
-            vector4 cone;
-            rot3v_cone(cone, A[i], rec->socket_dir.x, rec->socket_dir.y, rec->socket_dir.z);
-            b->fx->elems[i].ragdoll_bone = g_phys.add_bone(phys_idx, pbone, &rec->bone_mass, T, &radius, &height, R, &cone.x,
-                                                     &rec->cone_min, &rec->cone_max, &rec->twist_limit);
-            v = v56a4;
-            link_vel = vector4(0.0f, 0.0f, 0.0f);
-            if ((unsigned)horse != (unsigned)-1) {
-                const Agent* other = &g_mission->agents[(unsigned)horse];
-                link_vel = other->v56a4;
-                v = vector4(0.0f, 0.0f, 0.0f);
-            }
-            vector4 rv;
-            rot3v_x(rv, b->local, b->fx->root_vel.x, b->fx->root_vel.y, b->fx->root_vel.z);
-            v.x = rv.x + v.x;
-            v.y = rv.y + v.y;
-            v.z = v.z + rv.z;
-            v.x = v.x + vacc[i].x;
-            v.y = v.y + vacc[i].y;
-            v.z = v.z + vacc[i].z;
-            NewtonBody* nb = NewtonRagDollBoneGetBody(b->fx->elems[i].ragdoll_bone);
-            FxElem* e = &b->fx->elems[i];
-            vector4 wl;
-            rot3v_x(wl, e->m84, e->vf4.x, e->vf4.y, e->vf4.z);
-            rot3v_w(w, b->local, wl.x, wl.y, wl.z);
-            w.x = w.x + wacc[i].x;
-            w.y = w.y + wacc[i].y;
-            w.z = w.z + wacc[i].z;
-            NewtonBodySetVelocity(nb, &v.x);
-            NewtonBodySetOmega(nb, &w.x);
-        }
-    }
-
-    NewtonRagDollSetForceAndTorqueCallback(g_phys.recs[phys_idx].ragdoll, apply_force_and_torque);
-    NewtonRagDollEnd(g_phys.recs[phys_idx].ragdoll);
-    for (i = 0; i < sd->nbones; i++) {
-        if (body->fx->elems[i].ragdoll_bone != 0)
-            NewtonBodySetMatrix(NewtonRagDollBoneGetBody(body->fx->elems[i].ragdoll_bone), &W[i].s.x);
-    }
-    build_static_collision();
-
-    // the mount: a capsule body for the horse
-    unsigned mid = mount_id;
-    if ((int)mid >= 0 && g_mission->agents[mid].body != 0) {
-        const Agent* h = &g_mission->agents[mid];
-        vector4 z0(0.0f, 0.0f, 0.0f);
-        rgl::mat3 t;
-        matrix R;
-        rgl::mat3* ip = identity3(&t);
-        static_cast<mat3&>(R) = *ip;
-        float radius = 0.2114f * h->scale;
-        vector4 dir(0.0f, 1.0f, 0.0f);                       // 0x45117c: the original folds the unit axis and the 1.2886 length
-        float height = 1.2886f * h->scale;
-        make_frame(R, dir);
-        R.o = vector4(0.0f * h->scale, 0.5443f * h->scale, -0.0629f * h->scale);
-        matrix m0 = h->body->local * h->body->fx->elems->m84;
-        float zero = 0.0f;
-        mount_body = g_phys.add_capsule_body(phys_idx, &radius, &height, &zero, &m0, &R, false);
-    }
-    disabled = 1;
-    floor_sound_done = 0;
-    mount_sync = 1;
-    mount_vel_sync = 1;
-    body->fx->pose_src = 1;
-}
+// Agent::start_ragdoll 0x44fc60: game/agent/agent_ragdoll.cpp
 
 // ---- blood and dust on the meshes of an agent ------------------------------------------------------------------------------
 static inline float dust_clamp01(float v) { return v < 0.0f ? 0.0f : (v >= 1.0f ? 1.0f : v); }
@@ -10182,6 +9978,16 @@ static __forceinline vector4 sw_smul(const float& k, const vector4& v) { return 
 static __forceinline vector4 sw_vadd(const vector4& a, const vector4& b) { return vector4(a.x + b.x, a.y + b.y, a.z + b.z); }
 static __forceinline vector4 sw_vsub(const vector4& a, const vector4& b) { return vector4(a.x - b.x, a.y - b.y, a.z - b.z); }
 
+#undef SND
+#define SND(who, n) { float var_ = 0.1f; int sid_ = (n); (who)->play_sound_var(&sid_, &var_); }
+static __forceinline bool rel_ref(int a, const int& b, int v, int* rel)
+{
+    if (a < 0 || a >= 8 || b < 0 || b >= 8)
+        return false;
+    *rel = ((const int*)&g_mission->teams[0].relation[0])[a * 0x5b + b];
+    return *rel == v;
+}
+struct CandList { unsigned v[0x400]; unsigned& operator[](const unsigned& i) { return v[i]; } };
 // @ 0x45a170
 int Agent::swing_trace(int hand, Missile* missile, Blow* out, float* scale)
 {
@@ -10189,7 +9995,8 @@ int Agent::swing_trace(int hand, Missile* missile, Blow* out, float* scale)
     ItemRef sp = slot_pair(hand);
     float reach = 0.2f;
     float inner = 0.0f;
-    vector4 tA, bA, tB, bB, dT, dB, bBs;
+    vector4 tA, bA, tB, bB, dT, dB;
+    vector4 wall;
     int steps;
     float len;
     if (missile == 0) {
@@ -10205,13 +10012,12 @@ int Agent::swing_trace(int hand, Missile* missile, Blow* out, float* scale)
             float t = reach - 1.0f;
             inner = (0.0f > t) ? 0.0f : t;
         }
-        tA = sw_vadd(sw_smul(reach, fr1.f), fr1.o);
-        bA = sw_vadd(sw_smul(inner, fr1.f), fr1.o);
-        tB = sw_vadd(sw_smul(reach, fr2.f), fr2.o);
-        bB = sw_vadd(sw_smul(inner, fr2.f), fr2.o);
-        bBs = bB;
-        dT = sw_vsub(tA, tB);
-        dB = sw_vsub(bA, bB);
+        tA = reach * fr1.f + fr1.o;
+        bA = inner * fr1.f + fr1.o;
+        tB = reach * fr2.f + fr2.o;
+        bB = inner * fr2.f + fr2.o;
+        dT = tA - tB;
+        dB = bA - bB;
         steps = round_inl((len = sw_vlen(dT)) * 20.0f) + 1;
         sweep.p0 = bB;
         sweep.p1 = tA;
@@ -10231,10 +10037,10 @@ int Agent::swing_trace(int hand, Missile* missile, Blow* out, float* scale)
         pc.radius = 0.0f;
         if (missile == 0 && mode1 != 0) {
             can = 1;
-            probed = ::probe_shape_contact(&pc, &bB, &found, &can);
+            probed = probe_shape_contact(&pc, &wall, &found, &can);
         } else {
             can = 0;
-            probed = ::probe_shape_contact(&pc, &bB, &found, &can);
+            probed = probe_shape_contact(&pc, &wall, &found, &can);
         }
     }
     int ncand = 0;
@@ -10244,36 +10050,35 @@ int Agent::swing_trace(int hand, Missile* missile, Blow* out, float* scale)
     bool hit_flag = false;
     float maxdist = 1000.0f;
     if (probed) {
-        vector4 d = sw_vsub(bB, sweep.p0);
+        vector4 d = wall - sweep.p0;
         maxdist = (float)sqrt(d.x * d.x + (d.y * d.y + d.z * d.z));
     }
-    unsigned cand[0x400];
+    CandList cand;
     unsigned i;
     if (!prop_done && (missile != 0 || probed == 0)) {
-        vector4 sd = sw_vsub(sweep.p0, sweep.p1);
+        vector4 sd = sweep.p0 - sweep.p1;
         float limit2 = (sd.x * sd.x + (sd.y * sd.y + sd.z * sd.z)) + 50.0f;
-        unsigned end = g_mission->agents.count;
-        for (i = g_mission->agents.first_used(); i < end; g_mission->agents.next_used(&i)) {
+        AgentTable& agents = g_mission->agents;
+        i = agents.first_used();
+        unsigned end = agents.count;
+        for (; i < end; g_mission->agents.next_used(&i)) {
             if (ncand >= 0x400)
                 break;
             if (i != (unsigned)pool_id && i != (unsigned)horse) {
-                Agent* o = agent_by_id(i);
-                bool ok = o->body_state == 2;
-                if (!ok && is_friend(o) && agent_by_id(i)->body_state == 3 &&
-                    g_mission->agents.get(i)->tm.elapsed() < 2.0f)
-                    ok = true;
-                if (ok) {
-                    vector4 dd = sw_vsub(o->pos, sweep.p0);
+                Agent*& page = g_mission->agents.pages[i >> 4];
+                unsigned slot = i & 0xf;
+                if (agent_by_id(i)->body_state == 2 ||
+                    (is_friend(&page[slot]) && page[slot].body_state == 3 &&
+                    g_mission->agents.get(i)->tm.elapsed() < 2.0f)) {
+                    vector4 dd = page[slot].pos - sweep.p0;
                     float d2 = dd.x * dd.x + (dd.y * dd.y + dd.z * dd.z);
                     if (d2 < limit2) {
                         cand[ncand] = i;
                         if (d2 < best_d2) {
                             best = ncand;
-                            ncand++;
                             best_d2 = d2;
-                        } else {
-                            ncand++;
                         }
+                        ncand++;
                     }
                 }
             }
@@ -10283,170 +10088,47 @@ int Agent::swing_trace(int hand, Missile* missile, Blow* out, float* scale)
             cand[0] = cand[best];
             cand[best] = t;
         }
-        for (i = 0; (int)i < ncand; i++) {
-            Agent* o = agent_by_id(cand[i]);
+        for (int k = 0; result == 0 && k < ncand; k++) {
+            Agent* o = agent_by_id(cand.v[k]);
             bool hit = false;
+            vector4 hitpt;
+            vector4 hp;
+            vector4 nrm;
+            int bone;
+            int flg;
             if (o->kind == 0) {
                 capsule oc;
                 o->get_label_box(&oc);
                 contact ct;
-                vector4 hitpt;
                 if (missile != 0) {
                     hit = shape_contact_count(&sweep, &oc, 1, &ct) != 0;
                     hitpt = ct.point;
                 } else {
-                    sweep.p0 = bBs;
+                    sweep.p0 = bB;
                     sweep.p1 = tA;
                     sweep.radius = 0.9f;
                     if (shape_contact_count(&oc, &sweep, 0, 0) != 0) {
                         sweep.radius = 0.1f;
                         int n = round_inl(len * 10.0f) + 1;
                         for (int j = 0; j < n && !hit; j++) {
-                            float t = (float)j / (float)n;
-                            vector4 T = sw_vadd(sw_smul(t, dT), tB);
-                            vector4 Bp = sw_vadd(sw_smul(t, dB), bBs);
-                            vector4 d = sw_vsub(T, Bp);
+                            vector4 T = (((float)j / (float)n) * dT) + tB;
+                            vector4 Bp = (((float)j / (float)n) * dB) + bB;
+                            vector4 d = T - Bp;
                             d.normalize();
-                            float k = (reach - inner) - 0.15f;
                             sweep.p0 = Bp;
-                            sweep.p1 = sw_vadd(sw_smul(k, d), Bp);
+                            sweep.p1 = (((reach - inner) - 0.15f) * d) + Bp;
                             hit = shape_contact_count(&oc, &sweep, 1, &ct) != 0;
                             hitpt = ct.point;
                         }
                     }
                 }
-                if (hit) {
-                    int rel;
-                    if (!rel_is(team, o->team, -1, &rel)) {
-                        if (!rel_is(team, o->team, 1, &rel))
-                            return 2;
-                    }
-                    bool fr = rel == 1;
-                    if (fr) {
-                        if (missile == 0) {
-                            vector4 dv(o->pos.x - pos.x, o->pos.y - pos.y, o->pos.z - pos.z);
-                            float dl = dv.normalize();
-                            if (horse == -1 && o->horse == -1 &&
-                                0.8f < dv.x * vel.x + (dv.y * vel.y + dv.z * vel.z) && dl < 1.3f)
-                                return 2;
-                            goto next;
-                        }
-                        if (pool_id != g_mission->player_id)
-                            return 2;
-                    }
-                    ItemRef cur = slot_pair_fi(0);
-                    sp = cur;
-                    int twohand = 0;
-                    if (cur.item >= 0 && (g_items[cur.item].type_flags & 0x20000) != 0)
-                        twohand = 1;
-                    can = can_hit(pool_id, cand[i], hand, missile, &hitpt.x) != 0;
-                    if (can) {
-                        ItemRef os = o->slot_pair_fi(1);
-                        if (os.item >= 0 && (g_items[os.item].type_flags & 0xff) == itp_type_shield) {
-                            float dmg;
-                            unsigned fl2[2];
-                            hit_damage(hand, missile, &dmg, fl2, o->pool_id, scale);
-                            ItemRef ms = slot_pair_fi(0);
-                            unsigned wf = ms.item < 0 ? 0 : g_items[ms.item].type_flags;
-                            if ((wf & 0x4000000) != 0)
-                                dmg = dmg + dmg;
-                            if (f100_is_0x48_and_charged())
-                                dmg = dmg + dmg;
-                            if (missile != 0 && ((unsigned)g_items[missile->launcher.item].flags & 0xff000) != 0x10000)
-                                o->refresh_carried(missile);
-                            o->shield_hit((int)dmg);
-                            if ((g_items[os.item].type_flags & 0x40000) != 0) {
-                                if (twohand) { SND(o, 0x71); } else { SND(o, 0x73); }
-                            } else {
-                                if (twohand) { SND(o, 0x74); } else { SND(o, 0x72); }
-                            }
-                        } else {
-                            ItemRef os0 = o->slot_pair_fi(0);
-                            if (sp.item == -1) {
-                                SND(this, 0x6d);
-                            } else if (os0.item >= 0 && (g_items[os0.item].type_flags & 0x40000) != 0) {
-                                if (twohand) { SND(this, 0x6e); } else { SND(this, 0x70); }
-                            } else {
-                                if (twohand) { SND(this, 0x70); } else { SND(this, 0x6f); }
-                            }
-                        }
-                        o->set_default_order();
-                        result = 2;
-                    } else {
-                        sweep.radius = 0.1f;
-                        for (int j = 0; j < steps && result == 0; j++) {
-                            if (missile == 0 && mode1 != 0) {
-                                float t = (float)j / (float)steps;
-                                vector4 T = sw_vadd(sw_smul(t, dT), tB);
-                                vector4 Bp = sw_vadd(sw_smul(t, dB), bBs);
-                                vector4 d = sw_vsub(T, Bp);
-                                d.normalize();
-                                float k = reach - inner;
-                                sweep.p0 = Bp;
-                                sweep.p1 = sw_vadd(sw_smul(k, d), Bp);
-                            }
-                            vector4 hp;
-                            vector4 nrm;
-                            int bone;
-                            result = o->capsule_hit(&sweep, &hp, &nrm, &bone) & 0xff;
-                            vector4 hv = sw_vsub(hp, sweep.p0);
-                            if (result != 0 && sw_vlen(hv) < maxdist) {
-                                hit_flag = true;
-                                if (pool_id == g_mission->player_id && is_friend(o)) {
-                                    g_gui.add(*g_strtable.lookup(tstring("ui_you_hit_a_friendly_troop")),
-                                                 0xffff0000);
-                                }
-                                out->flags = 0;
-                                out->attacker = pool_id;
-                                out->pos = hp;
-                                out->bone = bone;
-                                int flg;
-                                hit_damage(hand, missile, &out->dmg_in, (unsigned*)&flg, o->pool_id, scale);
-                                if (missile != 0) {
-                                    out->dir = missile->vel;
-                                    out->dir2 = missile->vel;
-                                    out->dir2.normalize();
-                                    out->item = missile->launcher.item;
-                                    out->item_mod = missile->launcher.m4;
-                                    out->kind = (g_items[missile->launcher.item].thrust_damage >> 8) & 3;
-                                    out->missile = missile;
-                                } else {
-                                    ItemRef s0 = slot_pair(hand);
-                                    out->dir = sw_vsub(o->pos, pos);
-                                    if (s0.item < 0)
-                                        out->kind = 2;
-                                    else if (flg == 0)
-                                        out->kind = (g_items[s0.item].swing_damage >> 8) & 3;
-                                    else
-                                        out->kind = (g_items[s0.item].thrust_damage >> 8) & 3;
-                                    out->dir2 = dT;
-                                    out->dir2.normalize();
-                                    out->dir.normalize();
-                                    out->item = s0.item;
-                                    out->item_mod = s0.m4;
-                                    if (f100_is_0x48_and_charged())
-                                        out->flags |= 0x10;
-                                }
-                                o->reduce_blow(out);
-                                if (o->has_blow == 0 || !(out->dmg_out < o->blow.dmg_out)) {
-                                    o->blow = *out;
-                                    o->has_blow = 1;
-                                }
-                                result = 1;
-                            }
-                        }
-                    }
-                }
             } else {
-                char skip = missile == 0 ? hit_once : missile->spent;
-                if (skip == 0) {
+                if (missile == 0) { if (hit_once) goto next; } else if (missile->spent) goto next;
+                {
                     int rd = o->rider;
                     if (rd < 0 || !(char)is_neutral(agent_by_id(rd))) {
                         if (missile != 0 || (rd >= 0 && is_enemy(agent_by_id(rd)))) {
                             bool h = false;
-                            vector4 hp;
-                            vector4 nrm;
-                            int bone;
                             if (missile != 0) {
                                 h = o->capsule_hit(&sweep, &hp, &nrm, &bone);
                             } else {
@@ -10454,39 +10136,41 @@ int Agent::swing_trace(int hand, Missile* missile, Blow* out, float* scale)
                                 sweep.radius = 0.1f;
                                 int n = round_float(&l6) + 1;
                                 for (int j = 0; j < n && !h; j++) {
-                                    float t = (float)j / (float)n;
-                                    vector4 T = sw_vadd(sw_smul(t, dT), tB);
-                                    vector4 Bp = sw_vadd(sw_smul(t, dB), bBs);
-                                    vector4 d = sw_vsub(T, Bp);
+                                    vector4 T = (((float)j / (float)n) * dT) + tB;
+                                    vector4 Bp = (((float)j / (float)n) * dB) + bB;
+                                    vector4 d = T - Bp;
                                     d.normalize();
-                                    float k = reach - inner;
                                     sweep.p0 = Bp;
-                                    sweep.p1 = sw_vadd(sw_smul(k, d), Bp);
+                                    sweep.p1 = ((reach - inner) * d) + Bp;
                                     h = o->capsule_hit(&sweep, &hp, &nrm, &bone);
                                 }
                             }
-                            if (h) {
+                            if (!h)
+                                goto next;
+                            {
                                 out->flags = 0;
                                 out->attacker = pool_id;
                                 out->pos = hp;
                                 out->bone = bone;
-                                int flg;
                                 hit_damage(hand, missile, &out->dmg_in, (unsigned*)&flg, o->pool_id, scale);
                                 if (missile != 0) {
                                     out->dir = missile->vel;
                                     out->dir2 = missile->vel;
+                                    out->kind = (g_items[missile->launcher.item].thrust_damage >> 8) & 3;
                                     out->item = missile->launcher.item;
                                     out->item_mod = missile->launcher.m4;
-                                    out->kind = (g_items[missile->launcher.item].thrust_damage >> 8) & 3;
                                     out->missile = missile;
                                 } else {
                                     ItemRef s0 = slot_pair(hand);
-                                    if (s0.item < 0)
+                                    if (s0.item >= 0) {
+                                        ItemKind& ik = g_items[s0.item];
+                                        if (flg == 0)
+                                            out->kind = (ik.swing_damage >> 8) & 3;
+                                        else
+                                            out->kind = (ik.thrust_damage >> 8) & 3;
+                                    } else {
                                         out->kind = 2;
-                                    else if (flg == 0)
-                                        out->kind = (g_items[s0.item].swing_damage >> 8) & 3;
-                                    else
-                                        out->kind = (g_items[s0.item].thrust_damage >> 8) & 3;
+                                    }
                                     out->dir = nrm;
                                     out->dir2 = nrm;
                                     out->item = s0.item;
@@ -10510,9 +10194,129 @@ int Agent::swing_trace(int hand, Missile* missile, Blow* out, float* scale)
                     }
                 }
             }
-        next:
-            if (result != 0)
-                break;
+            if (hit) {
+                int rel;
+                if (!rel_ref(team, o->team, -1, &rel) && !rel_ref(team, o->team, 1, &rel))
+                    return 2;
+                bool fr = rel == 1;
+                if (fr && missile != 0) {
+                    if (pool_id != g_mission->player_id)
+                        return 2;
+                } else if (fr) {
+                    vector4 dv(o->pos.x - pos.x, o->pos.y - pos.y, o->pos.z - pos.z);
+                    float dl = dv.normalize();
+                    if (horse == -1 && o->horse == -1 &&
+                        0.8f < dv.x * vel.x + (dv.y * vel.y + dv.z * vel.z) && dl < 1.3f)
+                    return 2;
+                    goto next;
+                }
+                sp = slot_pair_fi(0);
+                int twohand = 0;
+                if (sp.item >= 0 && (g_items[sp.item].type_flags & 0x20000) != 0)
+                    twohand = 1;
+                can = can_hit(pool_id, cand[k], hand, missile, &hitpt.x) != 0;
+                if (can) {
+                    ItemRef os = o->slot_pair_fi(1);
+                    if (os.item >= 0 && (g_items[os.item].type_flags & 0xff) == itp_type_shield) {
+                        float dmg;
+                        unsigned fl2[2];
+                        hit_damage(hand, missile, &dmg, fl2, o->pool_id, scale);
+                        ItemRef ms = slot_pair_fi(0);
+                        unsigned wf = ms.item < 0 ? 0 : g_items[ms.item].type_flags;
+                        if ((wf & 0x4000000) != 0)
+                            dmg = dmg + dmg;
+                        if (f100_is_0x48_and_charged())
+                            dmg = dmg + dmg;
+                        if (missile != 0 && (g_items[missile->launcher.item].flags & 0xff000) != 0x10000)
+                            o->refresh_carried(missile);
+                        o->shield_hit((int)dmg);
+                        if ((g_items[os.item].type_flags & 0x40000) != 0) {
+                            if (twohand) { SND(o, 0x71); } else { SND(o, 0x73); }
+                        } else {
+                            if (!twohand) { SND(o, 0x72); } else { SND(o, 0x74); }
+                        }
+                    } else {
+                        ItemRef os0 = o->slot_pair_fi(0);
+                        if (sp.item == -1) {
+                            SND(this, 0x6d);
+                        } else {
+                            bool metal = os0.item >= 0 && (g_items[os0.item].type_flags & 0x40000) != 0;
+                            if (metal && twohand) {
+                                SND(this, 0x6e);
+                            }
+                            else if (!metal && !twohand) {
+                                SND(this, 0x6f);
+                            }
+                            else {
+                                SND(this, 0x70);
+                            }
+                        }
+                    }
+                    o->set_default_order();
+                    result = 2;
+                } else {
+                    sweep.radius = 0.1f;
+                    for (int j = 0; j < steps && result == 0; j++) {
+                        if (missile == 0 && mode1 != 0) {
+                            vector4 T = (((float)j / (float)steps) * dT) + tB;
+                            vector4 Bp = (((float)j / (float)steps) * dB) + bB;
+                            vector4 d = T - Bp;
+                            d.normalize();
+                            sweep.p0 = Bp;
+                            sweep.p1 = ((reach - inner) * d) + Bp;
+                        }
+                        result = o->capsule_hit(&sweep, &hp, &nrm, &bone) & 0xff;
+                        vector4 hv = hp - sweep.p0;
+                        if (result != 0 && sw_vlen(hv) < maxdist) {
+                            hit_flag = true;
+                            if (pool_id == g_mission->player_id && is_friend(o)) {
+                                tstring key("ui_you_hit_a_friendly_troop");
+                                g_gui.add(*g_strtable.lookup(key), 0xffff0000);
+                            }
+                            out->flags = 0;
+                            out->attacker = pool_id;
+                            out->pos = hp;
+                            out->bone = bone;
+                            hit_damage(hand, missile, &out->dmg_in, (unsigned*)&flg, o->pool_id, scale);
+                            if (missile != 0) {
+                                out->dir = missile->vel;
+                                out->dir2 = missile->vel;
+                                out->dir2.normalize();
+                                out->item = missile->launcher.item;
+                                out->item_mod = missile->launcher.m4;
+                                out->kind = (g_items[missile->launcher.item].thrust_damage >> 8) & 3;
+                                out->missile = missile;
+                            } else {
+                                ItemRef s0 = slot_pair(hand);
+                                out->dir = o->pos - pos;
+                                if (s0.item >= 0) {
+                                    ItemKind& ik = g_items[s0.item];
+                                    if (flg == 0)
+                                        out->kind = (ik.swing_damage >> 8) & 3;
+                                    else
+                                        out->kind = (ik.thrust_damage >> 8) & 3;
+                                } else {
+                                    out->kind = 2;
+                                }
+                                out->dir2 = dT;
+                                out->dir2.normalize();
+                                out->dir.normalize();
+                                out->item = s0.item;
+                                out->item_mod = s0.m4;
+                                if (f100_is_0x48_and_charged())
+                                    out->flags |= 0x10;
+                            }
+                            o->reduce_blow(out);
+                            if (o->has_blow == 0 || !(out->dmg_out < o->blow.dmg_out)) {
+                                o->blow = *out;
+                                o->has_blow = 1;
+                            }
+                            result = 1;
+                        }
+                    }
+                }
+            }
+        next:;
         }
     }
 
@@ -10523,15 +10327,17 @@ int Agent::swing_trace(int hand, Missile* missile, Blow* out, float* scale)
             if (e != 0) {
                 int pi = e->game_id;
                 e->game_kind = 0xc;
-                if (pi >= 0 && (unsigned)pi < g_mission->props.size()) {
+                bool have = pi >= 0 && (unsigned)pi < g_mission->props.size();
+                if (have) {
                     PlacedObj* pr = &g_mission->props[pi];
                     prop_done = 1;
                     if (pr->kind == 0) {
-                        unsigned kf = g_propkinds[pr->id].flags & 0x8000;
-                        if ((kf != 0 && 0.0f < pr->hp) || kf == 0) {
+                        MissionObj& mo = g_propkinds[pr->id];
+
+                        if (((mo.flags & 0x8000) != 0 && pr->hp > 0.0f) || (mo.flags & 0x8000) == 0) {
                             float dmg = 0.0f;
                             int flg = 0;
-                            if (kf != 0 && 0.0f < pr->hp) {
+                            if ((mo.flags & 0x8000) != 0 && pr->hp > 0.0f) {
                                 hit_damage(0, missile, &dmg, (unsigned*)&flg, 0xffffffff, scale);
                                 pr->hp = pr->hp - dmg;
                             }
@@ -10541,7 +10347,7 @@ int Agent::swing_trace(int hand, Missile* missile, Blow* out, float* scale)
                             g_script.param1 = pi;
                             g_script.param2 = (__int64)dmg;
                             matrix frame;
-                            frame.o = bB;
+                            frame.o = wall;
                             if (missile != 0) {
                                 frame.f = missile->vel;
                                 frame.f.normalize();
@@ -10550,10 +10356,10 @@ int Agent::swing_trace(int hand, Missile* missile, Blow* out, float* scale)
                                 if ((kind->flags & 0x18000) != 0) {
                                     rgl::mesh* m = missile->make_ranged_mesh();
                                     if (m != 0) {
-                                        vector4 o2 = sw_vsub(frame.o, sw_vmul(frame.f, 0.2f));
+                                        vector4 o2 = frame.o - frame.f * 0.2f;
                                         matrix fm2;
-                                        static_cast<mat3&>(fm2) = *(rgl::mat3*)&frame;
                                         fm2.o = o2;
+                                        static_cast<mat3&>(fm2) = *(rgl::mat3*)&frame;
                                         *(rgl::mat4*)&m->local_frame = ((rgl::mat4*)&e->local)->relative((const rgl::mat4&)fm2);
                                         e->add_mesh((rgl::mesh*)m);
                                         ragdoll = true;
@@ -10572,10 +10378,12 @@ int Agent::swing_trace(int hand, Missile* missile, Blow* out, float* scale)
             }
         }
         if (missile != 0) {
-            if (ragdoll)
-                return 2;
-            missile->ent->local.o = bB;
-            result = 3;
+            if (ragdoll) {
+                result = 2;
+            } else {
+                missile->ent->local.o = wall;
+                result = 3;
+            }
         }
     }
     return result;
