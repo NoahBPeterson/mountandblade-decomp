@@ -63,8 +63,9 @@ static __forceinline lod_mesh* clone_char_mesh(int colour, lod_mesh* Skin::* mes
 
 // ---- bodies the original's object saw ---------------------------------------------------------------------------------
 // Copies of functions that other files own (append_mesh: terrain_water_regen.cpp; set_bone_index, set_color:
-// mesh_vertex_ops.cpp; the ItemRef getters: item_ref.cpp and agent_queries.cpp; identity3: collision_shapes.cpp). With the
-// bodies in view cl keeps the item pair and mesh_color in registers over the calls, as the original does.
+// mesh_vertex_ops.cpp, as lod_mesh::transform; lod_mesh::apply: terrain_render.cpp; the ItemRef getters: item_ref.cpp and agent_queries.cpp; identity3: collision_shapes.cpp). With the
+// bodies in view cl keeps the item pair and mesh_color in registers over the calls, as the original does, and knows that
+// the frame passed to transform and apply does not escape (the order of the troop's flag test depends on it).
 inline __declspec(noinline) Skin* append_mesh(int colour, int kind, lod_mesh** c, const PackedState* a, const PackedState* b, char carried, int* out)
 {
     if (colour < 0)
@@ -183,6 +184,21 @@ inline __declspec(noinline) mat3* __cdecl rgl::identity3(mat3* out)
     out->f = b;
     out->u = c;
     return out;
+}
+
+inline __declspec(noinline) void rgl::lod_mesh::transform(const matrix& m)
+{
+    for (int i = 0; i < count; i++) {
+        std::vector<mesh*>& l = lists[i];
+        for (std::vector<mesh*>::iterator it = l.begin(); it < l.end(); ++it)
+            ((rgl::mesh*)*it)->transform(m);
+    }
+}
+
+inline __declspec(noinline) void rgl::lod_mesh::apply(const matrix* m)
+{
+    for (int i = 0; i < count; i++)
+        lists[i].apply(*m);
 }
 
 // one mesh appended to the agent's lit body mesh, in white and in the frame of one skeleton element. The effect comes in as

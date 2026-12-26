@@ -1,22 +1,28 @@
-# build_appearance 0x482240: where the matching stands (24 Dec 2026)
+# build_appearance 0x482240: where the matching stands (26 Dec 2026)
 
-Edit distance **30** of 1144 instructions (823 before); landed in `src/game/mission/agent_appearance.cpp` on 26 Dec 2026.
+Edit distance **13** of 1138 instructions (823 on 24 Dec, 30 on the morning of 26 Dec); landed in
+`src/game/mission/agent_appearance.cpp`.
 
-Equivalence, 26 Dec, saved inputs only (snapshots, covers, regression inputs; no new random ones), two shards: 242 valid
-inputs, 0 mismatches. The original's edges covered: 85 of 158 in shard 0, 80 in shard 1 (not merged: run with
-`--full-edges` to merge). So the row is WEAK, not proven; shard 1 stopped at its time limit with a few inputs left.
+Equivalence, 26 Dec, on this text, saved inputs only (snapshots, covers, regression inputs; no new random ones): 250 valid
+inputs, 0 mismatches; edges: original 90 of 158, ours 89 of 156. The row is WEAK, not proven.
 
 ## What is left
 
-1. **Hero test, 0x257..0x2b0.** The original computes `troops[troop].flags & 0x10` (64-bit: and / xor ecx,ecx / or eax,ecx)
-   and never branches on it. Identical arms (`if (hero) { last 4 scalings } else { the same }`) give those instructions; only
-   their scheduling among the 0.95 scalings and the frame origin's copy differs. Tried: arms holding the last 1..7 or all 9
-   scalings; the origin copied before / inside the arms or from a local; a 64-bit `hero` local at three positions. An empty
-   body, a self-assignment or a dead store removes the test altogether. The arms are a device, not a known original shape.
-2. **Helmet, 0x5c2.** The original tests `h.item >= 0` again (test edi,edi / jl) after `legs_covered = 1`; cl folds ours.
-   Tried: bool / char flag, negated if, condition first, by-value helper, flag through shows_head, item re-read from eq.
-   `else legs_covered = 0;` turns the flag into shr/and: its lower distance at the time came from the frame size, not a fix.
-3. The loop-alignment padding at 0xefa, probably only a result of 1 and 2.
+1. **Helmet, 0x5c2.** The original tests `h.item >= 0` again (test edi,edi / jl) after `legs_covered = 1`; cl folds ours.
+   `c2.py icount`: folded in GlobalOptimize sweep 1 by the assertion `h.item >= 0` that the outer `if` puts on the same
+   variable. So the two tests read different variables at that point, which share a register later.
+   setup_item_meshes 0x47cfe0 (scene_entities.cpp) keeps the same test in the same place, after a join: solve one, try the other.
+   Folded all the same: bool / char flag; negated if; flag condition first; flag through shows_head; ItemKind reference;
+   `int id = h.item` or `const int&` for the outer test; pointer to h for either test; valid() / known() inlines; the
+   helper's test inverted. Kept, but worse elsewhere: the name helper with the pair by value or a copy of h (107-115: the
+   g_items address is computed twice); `int id = eq->helmet.item` for the outer test only (20: one more `mov esi, edi`).
+   `else legs_covered = 0;` turns the flag into shr/and.
+2. The loop-alignment padding at 0xefa, a result of 1 (the code before it is 4 bytes short).
+
+Solved: the **hero test, 0x257..0x2b0**, in the original without a jump: identical arms, and lod_mesh::transform and
+lod_mesh::apply visible in the unit, both of them (30 -> 13). `c2.py schedwant --dagdiff` showed the cause: with either body
+out of view `mtx` escapes, and the read of the troop's flags waits for the stores to it. With both in view any split of
+the scalings between common code and arms that was tried (last 1, 2, 4, 5) gives the same bytes; all nine in the arms gives 35.
 
 ## What worked (distance when found)
 
