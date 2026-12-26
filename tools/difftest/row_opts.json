@@ -1163,6 +1163,17 @@
     ],
     "why": "Faction ctor: the original builds its tstring names[8] member through the out-of-line vector constructor iterator ??_H (0x401800: push 0x42bbd0; push 8; push 0x10; a plain loop calling the ctor count times), ours expands that loop inline, so the original's 8 tstring::tstring calls were hidden inside one ??_H call at depth 1. Same constructor, same 8 this pointers (+0x10 stride) in the same order; replay of the saved FAIL input with --transparent 401800 shows no difference (bm7ct 2026-11-08)."
   },
+  "scene_entities 0047cfe0": {
+    "args": [
+      "--budget",
+      "30000000",
+      "--start-budget",
+      "30000000",
+      "--stub",
+      "418b30,418c10,418c80,418cf0,419540,48add0"
+    ],
+    "why": "2026-12-26: the captured calls whose items have a sound trigger (work/capture seq 522; capture_2026-11-01 seq 416, 455) were discarded: resmgr::make_lod_mesh runs for real on them and needs more than the default 100000 instructions, and SimpleTriggerVec::update 0x48add0 then plays the sound and faults at 0x418793 in both builds. Its call and arguments are still compared; 0x47d1b3->0x47d1b5 is covered instead of counted as leading to a fault."
+  },
   "mission_hud_and_orders 00529ec0": {
     "args": [
       "--stub",
