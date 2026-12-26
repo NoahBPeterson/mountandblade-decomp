@@ -12,6 +12,8 @@ inputs, 0 mismatches; edges: original 90 of 158, ours 89 of 156. The row is WEAK
    `c2.py icount`: folded in GlobalOptimize sweep 1 by the assertion `h.item >= 0` that the outer `if` puts on the same
    variable. So the two tests read different variables at that point, which share a register later.
    setup_item_meshes 0x47cfe0 (scene_entities.cpp) keeps the same test in the same place, after a join: solve one, try the other.
+   There (26 Dec, 39 -> 17) reading the outer test from the source slot keeps the inner one. Not usable here: calls sit between
+   the copy and the test, so the slot is read again (20).
    Folded all the same: bool / char flag; negated if; flag condition first; flag through shows_head; ItemKind reference;
    `int id = h.item` or `const int&` for the outer test; pointer to h for either test; valid() / known() inlines; the
    helper's test inverted. Kept, but worse elsewhere: the name helper with the pair by value or a copy of h (107-115: the

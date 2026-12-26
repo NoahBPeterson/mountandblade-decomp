@@ -162,7 +162,7 @@ void Mission::light_props()
 // ---- item mesh setup (0x47cfe0) ---------------------------------------------------------------------------------
 
 // ItemRef::mesh_name (0x434b20) as the original inlines it in the ranged arm: in-range test first, the kind read
-// through g_items[r.item] (the original also keeps the inline's item >= 0 test; ours folds it into the caller's)
+// through g_items[r.item]
 static inline tstring ir_mesh_name(const ItemRef& r)
 {
     if (r.item >= 0 && r.item < g_item_kind_count)
@@ -177,33 +177,30 @@ void setup_item_meshes(rgl::strategic_entity* body, int flag, int troop, rgl::lo
 {
     if (flag != 0)
         return;
-    int i = 0;
-    ItemRef* it = items;
-    rgl::lod_mesh** p = meshes + 4;
-    do {
-        ItemRef ir = *it;
-        if (ir.item >= 0) {
+    for (int i = 0; i < 4; i++) {
+        ItemRef ir = items[i];
+        if (items[i].item >= 0) {              // not ir.item: cl would then fold ir_mesh_name's own item >= 0 test
             ItemKind* kind = g_items + ir.item;
             unsigned t = (unsigned)kind->type_flags & 0xff;
             if (t == 8 || t == 9 || t == 10 || t == 0x10 || t == 0x11 ||
                 t == 2 || t == 3 || t == 4 || t == 7) {
                 // the name is a temporary of the full expression: the original destroys it (0x47d180) before add_group
-                *p = g_resmgr.make_lod_mesh(ir_mesh_name(ir), false);
-                body->fx->elems[19].add_group(*p);
-                (*p)->mask = 0;
+                meshes[i + 4] = g_resmgr.make_lod_mesh(ir_mesh_name(ir), false);
+                body->fx->elems[19].add_group(meshes[i + 4]);
+                meshes[i + 4]->mask = 0;
                 SimpleTriggerVec* snd = &kind->sound;      // the item's sound holder (ItemKind+0x228)
                 if (snd->count > 0) {
                     g_game->event_ctx.agent = id;
                     g_game->event_ctx.troop = troop;
                     g_game->event_ctx.slot = i;
-                    g_game->event_ctx.key_a = *p;
+                    g_game->event_ctx.key_a = meshes[i + 4];
                     g_game->event_ctx.mesh = 0;
                     g_script.param1 = id;
                     g_script.param2 = troop;
                     snd->update(-0x32);                    // 0x48add0
                 }
             } else if (t == 5 || t == 6) {
-                *p = g_resmgr.make_lod_mesh(ir.mesh_name(), false);
+                meshes[i + 4] = g_resmgr.make_lod_mesh(ir.mesh_name(), false);
                 if ((char)kind->type_flags == 6) {
                     matrix mtx;
                     identity_pos(&mtx);
@@ -211,10 +208,10 @@ void setup_item_meshes(rgl::strategic_entity* body, int flag, int troop, rgl::lo
                     mtx.o.z = -0.03f;
                     float angle = -1.5707964f;
                     mtx.rotate_about_f(&angle);
-                    (*p)->transform(mtx);
+                    meshes[i + 4]->transform(mtx);
                 }
-                body->fx->elems[19].add_group(*p);
-                (*p)->mask = 0;
+                body->fx->elems[19].add_group(meshes[i + 4]);
+                meshes[i + 4]->mask = 0;
             }
             if ((kind->flags & 0x7f0000000ull) != 0 &&
                 ((unsigned)kind->type_flags & 0xff) != 7 && ((unsigned)kind->type_flags & 0xff) != 9) {
@@ -225,15 +222,12 @@ void setup_item_meshes(rgl::strategic_entity* body, int flag, int troop, rgl::lo
                     int bone, other;
                     kind->get_carry_pos(&carry, &bone, &other);
                     m->frame = carry;
-                    p[8] = m;
+                    meshes[i + 12] = m;
                     body->fx->elems[bone].add_group(m);
                 }
             }
         }
-        i++;
-        it++;
-        p++;
-    } while (i < 4);
+    }
 }
 
 #include "game/agent/missile.h"   // Missile: settle 0x472650
