@@ -13,10 +13,15 @@ inputs, 0 mismatches; edges: original 84 of 190, ours 84 of 190. The row is WEAK
    `c2slots.py what SNAP 'uses:_this$=3^'` moves exactly these two and puts them right; so does `_i` with 2 uses.
 2. **The chest test, 0x52ab8f..0x52abc5** (the rest). The original loads the prop's value once into eax and keeps it for
    both compares; ours keeps it in esi and takes two more instructions (`add eax,edx`; `mov ecx,esi`).
-   Reading the value once (by-value helper, `const int&`, a reference to the prop, a local, an int-returning helper, an
-   assignment inside the condition: 29-37)
-   gives the original's shape but each scratch register one step off: the target index lands in eax, the original has edx.
-   So the likely answer is a single read with one scratch pick more or fewer before it. `c2.py scratch --why` lists them.
+   Every spelling tried gives one of two shapes:
+   - Two reads of the value (12-25): the second read keeps the prop's address alive in eax over the branch, so the first
+     value finds no free scratch register and goes to esi (`c2.py scratch --why`, `c2.py icount`). Same code for: the test
+     as a helper, through an accessor, as a method of the scene, as "the value or -1" with two reads (?:, if, early return).
+   - One read (29-37): the value is a named symbol in eax as in the original, but RegSimpleAssign merges the index into
+     it, so the index is in eax (original: edx) and every later scratch register is one step off. Same for: by-value
+     helper, `const int&`, pointer or reference to the prop, a local (new, or i / j / a function-level one), assignment in
+     the condition, clamp to -1, a method or helper taking the scene and the value.
+   Wanted: one read whose value is not merged with the index.
 
 ## What worked (distance when found)
 
