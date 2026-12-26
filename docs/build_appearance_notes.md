@@ -17,6 +17,11 @@ inputs, 0 mismatches; edges: original 90 of 158, ours 89 of 156. The row is WEAK
    helper's test inverted. Kept, but worse elsewhere: the name helper with the pair by value or a copy of h (107-115: the
    g_items address is computed twice); `int id = eq->helmet.item` for the outer test only (20: one more `mov esi, edi`).
    `else legs_covered = 0;` turns the flag into shr/and.
+   Also folded (26 Dec, second batch): the pair built from a separately read `int id = eq->helmet.item` with the outer test,
+   the flag and the sound on id; the outer test through `*(int*)&h`; a copy of the two fields for the name.
+   c2scope's probes of the shape (40 spellings, 13.10.3052): the fold needs the same value and the same constant in both
+   compares, and the join does not matter. A sign-bit test, `!= -1` or `> -1` on one side keeps the other test and shares the
+   address, but gives js / cmp -1; the original has `test; jl` at both (0x59b, 0x5c4). Still unknown.
 2. The loop-alignment padding at 0xefa, a result of 1 (the code before it is 4 bytes short).
 
 Solved: the **hero test, 0x257..0x2b0**, in the original without a jump: identical arms, and lod_mesh::transform and
