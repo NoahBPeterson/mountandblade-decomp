@@ -601,6 +601,153 @@ void Mission::sync_scene_props()
     }
 }
 
+// The segment query chain with its bodies visible, as the original's unit saw it (world::query_segment 0x439870,
+// cell::collect_masked 0x4396b0: game/agent/agent_stats.cpp; cell_grid::walk 0x437290: game/agent/agent_queries.cpp): the end point b and the
+// count do not escape, so b[0] is stored after the &count push as in the original
+inline __declspec(noinline) void rgl::cell_grid::walk(const float* a, const float* b, int (*cells)[2], int* count)
+{
+    vec2 d;
+    d.x = b[0] - a[0];
+    d.y = b[1] - a[1];
+    vec2 dir = d;
+    float l = (float)sqrt(dir.x * dir.x + dir.y * dir.y);
+    if (l > 0.0f) {
+        float inv = 1.0f / l;
+        dir.x = inv * dir.x;
+        dir.y = inv * dir.y;
+    } else {
+        dir.x = 0.0f;
+        dir.y = 1.0f;
+    }
+    int step[2], cur[2];
+    float tdelta[2], tmax[2], fpos[2];
+    float* dd = &dir.x;
+    for (int i = 0; i < 2; i++) {
+        if (dd[i] > 0.0f)
+            step[i] = 1;
+        else
+            step[i] = -1;
+        float inv = 1.0f / dd[i];
+        tdelta[i] = (float)fabs(inv * cell_size[i]);
+        fpos[i] = (a[i] - lo[i]) / cell_size[i];
+        cur[i] = (int)floor(fpos[i]) + 1;
+        if (cur[i] < 0)
+            cur[i] = 0;
+        else if (cur[i] > n[i] - 1)
+            cur[i] = n[i] - 1;
+        if (a[i] < lo[i]) {
+            if (step[i] < 0)
+                tmax[i] = 1e10f;
+            else
+                tmax[i] = (float)fabs((lo[i] - a[i]) * inv);
+        } else if (a[i] > hi[i]) {
+            if (step[i] > 0)
+                tmax[i] = 1e10f;
+            else
+                tmax[i] = (float)fabs((a[i] - hi[i]) * inv);
+        } else {
+            float fr = (float)fmod(a[i] - lo[i], cell_size[i]);
+            if (step[i] > 0)
+                fr = cell_size[i] - fr;
+            tmax[i] = (float)fabs((double)(fr * inv));
+        }
+    }
+    int* pc = cur;
+    *count = 0;
+    cells[0][0] = cur[0];
+    cells[0][1] = cur[1];
+    float acc = 0.0f;
+    (*count)++;
+    int n = *count;     // the incremented count is a temporary copied into n (mov edi,eax)
+    float total = (float)sqrt(d.y * d.y + d.x * d.x);
+    while (total > tmax[0] + acc || total > tmax[1] + acc) {
+        int idx;
+        if (tmax[0] < tmax[1])
+            idx = 0;
+        else
+            idx = 1;
+        cur[idx] += step[idx];
+        cells[n][0] = cur[0];
+        cells[n][1] = cur[1];
+        n = *count + 1;
+        *count = n;
+        float* tp = &tmax[idx];
+        float* to = &tmax[1 - idx];
+        *to -= *tp;
+        acc += *tp;
+        if (pc[idx] == 0)
+            *tp = 1e10f;
+        else if (pc[idx] == this->n[idx] - 1)
+            *tp = 1e10f;
+        else
+            *tp = tdelta[idx];
+    }
+}
+
+// max by value over const references (the shape of the engine's own helper: std::max returns a reference and leaves
+// stack temporaries, the windows.h macro tests v > 0)
+static inline int max_of(const int& a, const int& b) { return a < b ? b : a; }
+inline __declspec(noinline) void rgl::cell::collect_masked(unsigned mask, shape_base** out, int* count)
+{
+    int n = 0;
+    shape_base* buf[0x2000];
+    unsigned i = 0;
+    int k = 0;
+    while (i < a.size()) {
+        shape_base* sh = a[i];
+        if (sh->m8 & mask) {
+            i++;
+            continue;
+        }
+        if (k < *count) {
+            shape_base* o = out[k];
+            if (sh >= o) {
+                if (sh == o) {
+                    i++;
+                    buf[n++] = sh;
+                } else {
+                    buf[n++] = o;
+                }
+                k++;
+                continue;
+            }
+        }
+        buf[n++] = sh;
+        i++;
+    }
+    if (k < *count) {
+        int m = *count - k;
+        memcpy(&buf[n], &out[k], m * sizeof(shape_base*));
+        n += m;
+    }
+    *count = n;
+    for (int j = 0; j < *count; j++)
+        out[j] = buf[j];
+}
+
+// shapes of this cell containing the point p (xy box, or the 3-D box via in_box when *use3d != 0)
+inline __declspec(noinline) void rgl::world::query_segment(const vector4* a, const vector4* b, unsigned mask, shape_base** out, int* count)
+{
+    int pairs[0x2000][2];
+    int n;
+    walk(&a->x, &b->x, pairs, &n);
+    *count = 0;
+    for (int i = 0; i < n; i++)
+        cells[pairs[i][0]][pairs[i][1]].collect_masked(mask, out, count);
+}
+
+// capsule::capsule 0x433310 (agent_item_pick.cpp owns the row) and vector4::out_length 0x407c50 (collision_shapes.cpp): bodies visible in the
+// unit, so the probe's pos and front do not escape and g_mission survives the calls
+inline __declspec(noinline) capsule::capsule(float r, const vector4* a, const vector4* b) : shape_base(inline_init())
+{
+    radius = r;
+    l0 = *a;
+    l1 = *b;
+    p0 = l0;
+    p1 = l1;
+}
+inline __declspec(noinline) float rgl::vector4::out_length() const { return length(); }
+
 // ======================================================= slice s00529ec0: functions
 // the length the original inlines in this function: x*x + z*z + y*y (0x52a2af, 0x52a337, 0x52a786)
 static inline float len_xzy_s29ec0(const vector4& v)
@@ -617,6 +764,88 @@ static inline bool area_bit1_s29ec0()
 {
     return ((g_mission_templates[g_mission->mode].flags >> 1) & 1) != 0;
 }
+inline __declspec(noinline) rgl::mat3* __cdecl rgl::identity3(rgl::mat3* out)
+{
+    vector4 s(1.0f, 0.0f, 0.0f), f(0.0f, 1.0f, 0.0f), u(0.0f, 0.0f, 1.0f);
+    out->s = s;
+    out->f = f;
+    out->u = u;
+    return out;
+}
+inline __declspec(noinline) rgl::matrix* __cdecl rgl::identity_pos(rgl::matrix* out)
+{
+    vector4 o(0.0f, 0.0f, 0.0f);
+    rgl::mat3 m;
+    *(rgl::mat3*)out = *identity3(&m);
+    out->o = o;
+    return out;
+}
+inline __declspec(noinline) void capsule::transform(const pos* m)
+{
+    p0 = m->transform_point_inl(l0);
+    p1 = m->transform_point_inl(l1);
+}
+// ItemRef::difficulty (0x434c50) as the original inlines it here; g_items is indexed anew at each use
+static __forceinline int item_difficulty_s(ItemRef& r)
+{
+    if (r.item < 0)
+        return 0;
+    int stat = g_items[r.item].difficulty;
+    if (stat != 0) {
+        int mod = r.b.mod;
+        if ((unsigned char)g_items[r.item].type_flags == 1) {
+            if (mod == 0x21) stat -= 1;
+            else if (mod == 0x20) stat += 1;
+            else if (mod == 0x24) stat += 2;
+        } else {
+            if (mod == 0x12) stat += 1;
+            else if (mod == 0x13) stat += 2;
+            else if (mod == 0x11) stat += 4;
+        }
+    }
+    return stat;
+}
+// the text of a key, or the given default when the table has none
+static __forceinline tstring& text_or_s29ec0(tstring& key, tstring& def)
+{
+    tstring* s = g_strtable.find(&key);
+    return s ? *s : def;
+}
+// true when the prop's value names a chest of the current scene
+static __forceinline bool has_chest_s29ec0(int prop)
+{
+    return g_mission->props[prop].value < g_game->scenes[g_mission->scene_idx].chest_count && g_mission->props[prop].value >= 0;
+}
+// an item reference built in place from an item id and its value word (the name buffer is pushed before it is built)
+struct item_ref_s29ec0 : ItemRef {
+    __forceinline item_ref_s29ec0(int id, int value) { item = id; m4 = value; }
+};
+static inline bool mask_contains_vis(unsigned value, unsigned key) { if (value == key) return true; while (((value ^ key) & 1) == 0) { value >>= 1; key >>= 1; } return key == 0; }
+inline __declspec(noinline) void rgl::world::collect(unsigned key, entity** out, int* count)
+{
+    *count = 0;
+    for (std::vector<entity*>::iterator it = ents.begin(); it < ents.end(); ++it) {
+        if (mask_contains_vis((*it)->type_id(), key)) {
+            out[*count] = *it;
+            ++*count;
+        }
+    }
+}
+// t to unit length, (0, 1, 0) when it is too short (0x52a28f..0x52a2f6, inlined in the original)
+static __forceinline void normalize_xzy_s29ec0(vector4& t)
+{
+    float al = (float)sqrt(t.y * t.y + t.z * t.z + t.x * t.x);
+        if (al > 1e-10f) {
+            float inv = 1.0f / al;
+            t.x *= inv;
+            t.y *= inv;
+            t.z *= inv;
+        } else {
+            t.x = 0.0f;
+            t.y = 1.0f;
+            t.z = 0.0f;
+        }
+}
 // @ 0x529ec0
 void MissionBlocker::probe_interaction()
 {
@@ -625,8 +854,9 @@ void MissionBlocker::probe_interaction()
     int mode = -1;
     int target = -1;
     float second;
+    int i;
+    int j;
 
-    {
     vector4 pos = me->pos;
     float best;
 
@@ -636,21 +866,20 @@ void MissionBlocker::probe_interaction()
     pos = pos + me->in_now.move * 0.05f;
 
     capsule cap(1e-4f, &pos, &front);
-    matrix ident;
-    cap.transform((const ::pos*)identity_pos(&ident));
-
     union {                                     // one buffer: the face query's shapes, then the entity query's entities
         shape_base* shapes[0x2000];
         rgl::entity* ents[0x2000];
     } found;
-    int count;
+    int nfound[2];                              // [0] is the count; the original's object is 8 bytes (its slot is shared as one), [1] is never read
+    {
+    matrix ident;
+    cap.transform((const ::pos*)identity_pos(&ident));
 
     best = 1e9f;
     second = 1e9f;
-    g_mission->scene->query_segment(&pos, &front, 0x110, found.shapes, &count);
+    g_mission->scene->query_segment(&pos, &front, 0x110, found.shapes, nfound);
     {
-        int n = count;
-        for (int i = 0; i < n; i++) {
+        for (i = 0; i < nfound[0]; i++) {
             if (found.shapes[i]->shape_type() == 2) {
                 if (shape_contact_count(found.shapes[i], &cap, 1, &c)) {
                     vector4 hit = c.point;
@@ -666,22 +895,14 @@ void MissionBlocker::probe_interaction()
         }
     }
 
+    }
+
     // ---- phase B: the same probe as a 0.1 m capsule_s29ec0, 0.1 m further out, against the entities ---------
     // 0x52a124..0x52a1fa: Vector::normalize inlined, the squares summed x, z, y (not the outlined 0x407d60's x, y, z)
     cap.radius = 0.1f;
     {
         vector4 t = cap.p1 - cap.p0;
-        float al = (float)sqrt(t.y * t.y + t.z * t.z + t.x * t.x);
-        if (al > 1e-10f) {
-            float inv = 1.0f / al;
-            t.x = inv * t.x;
-            t.y = inv * t.y;
-            t.z = inv * t.z;
-        } else {
-            t.x = 0.0f;
-            t.y = 1.0f;
-            t.z = 0.0f;
-        }
+        normalize_xzy_s29ec0(t);
         vector4 s = t * 0.1f;
         cap.p0.x = cap.p0.x + s.x;
         cap.p0.y = cap.p0.y + s.y;
@@ -689,32 +910,29 @@ void MissionBlocker::probe_interaction()
     }
     best += 1.0f;
 
-    g_mission->scene->collect(9, found.ents, &count);
-    for (int i = 0; i < count; i++) {
-        rgl::entity* e = found.ents[i];
+    g_mission->scene->collect(9, found.ents, nfound);
+    for (j = 0; j < nfound[0]; j++) {
+        rgl::entity* e = found.ents[j];
         if (!e->shape)
             continue;
-        contact c;
-        if (!shape_contact_count(e->shape, &cap, 1, &c))
-            continue;
+        if (shape_contact_count(e->shape, &cap, 1, &c)) {
 
         vector4 d = c.point - pos;
-        float len = len_xzy_s29ec0(d);
-        if (!(len <= best))        // 0x52a2d1: test ah,0x41 / jp -- skips on len > best and on NaN
-            continue;
+        if (len_xzy_s29ec0(d) <= best) {
 
         if (e->game_kind == 0x0b) {
             Agent* a = table_agent_s29ec0(e->game_id);
-            if (a->kind == 0) {
+            int kind = a->kind;
+            if (kind == 0) {
                 // a human: talk target, unless it is the player or an enemy
                 if (e->game_id != g_mission->player_id && !me->is_enemy(a)) {
                     mode = 1;
                     target = e->game_id;
-                    best = len;
+                    best = len_xzy_s29ec0(d);
                     vector4 r = e->local.o - pos;
                     second = len_xzy_s29ec0(r);
                 }
-            } else if (a->kind == 1) {
+            } else if (kind == 1) {
                 // a ridden mount
                 if ((unsigned char)g_items[a->item.item].type_flags == 1 && a->rider == -1 && a->state == 1 && a->body_state == 2) {
                     target = e->game_id;
@@ -726,42 +944,32 @@ void MissionBlocker::probe_interaction()
             }
         } else if (e->game_kind == 0x0c) {
             int id = e->game_id;
+            int pid = g_mission->props[id].id;
             PlacedObj& p = g_mission->props[id];
             if (p.kind == 0) {
-                int flags = g_propkinds[p.id].flags & 0xff;
-                if (flags == 5) {
-                    mode = flags;
-                    best = len;
+                if ((g_propkinds[pid].flags & 0xff) == 5) {
+                    mode = 5;
                     target = id;
-                    second = len;
-                    continue;
-                }
-                if (flags == 10 && len < 4.0f) {
-                    target = id;
+                } else if ((g_propkinds[pid].flags & 0xff) == 10 && len_xzy_s29ec0(d) < 4.0f) {
                     mode = 8;
-                    best = len;
-                    second = len;
-                    continue;
+                    target = id;
                 }
             } else if (p.kind == 5) {
-                if (g_mission_ctx.passage_menu > 0 && p.m1a4 >= 0 && p.m1a4 < g_menus[g_mission_ctx.passage_menu].count) {
-                    target = id;
+                int passage = p.m1a4;
+                if (g_mission_ctx.passage_menu > 0 && passage >= 0 && passage < g_menus[g_mission_ctx.passage_menu].count) {
                     mode = 6;
-                    best = len;
-                    second = len;
-                    continue;
+                    target = id;
                 }
             } else if (p.kind == 6) {
                 mode = 7;
-                best = len;
                 target = id;
-                second = len;
-                continue;
             }
             if (mode >= 0) {
-                best = len;
-                second = len;
+                best = len_xzy_s29ec0(d);
+                second = best;
             }
+        }
+        }
         }
     }
 
@@ -775,7 +983,6 @@ void MissionBlocker::probe_interaction()
                    (g_mission->min_y + 0.5f > me->pos.y && me->in_now.move.y < -0.5f)) {
             mode = 8;
         }
-    }
     }
 
     {
@@ -794,26 +1001,7 @@ void MissionBlocker::probe_interaction()
         if (me->horse != -1)
             goto no_selection;
         {
-            ItemRef& ir = table_agent_s29ec0(target)->item;
-            int stat;
-            if (ir.item < 0)
-                stat = 0;
-            else {
-                ItemKind* k = &g_items[ir.item];
-                stat = k->difficulty;
-                if (stat != 0) {
-                    int mod = ir.b.mod;
-                    if ((unsigned char)k->type_flags == 1) {
-                        if (mod == 0x21) stat -= 1;
-                        else if (mod == 0x20) stat += 1;
-                        else if (mod == 0x24) stat += 2;
-                    } else {
-                        if (mod == 0x12) stat += 1;
-                        else if (mod == 0x13) stat += 2;
-                        else if (mod == 0x11) stat += 4;
-                    }
-                }
-            }
+            int stat = item_difficulty_s(table_agent_s29ec0(target)->item);
             if (stat > g_game->skill_level(g_game->player, 0x18))
                 goto no_selection;
             vector4 r = table_agent_s29ec0(target)->pos - me->pos;
@@ -836,30 +1024,31 @@ no_selection:
     tstring name;
     int color = -1;
     tstring action;
+    char buf[0x80];
 
     if (g_gui.overlay)
         delete g_gui.overlay;
     g_gui.panel_color = -1;
     g_gui.panel_bg = 0xff101010;
-    for (int i = 0; i < 80; i++)
+    for (i = 0; i < 80; i++)
         g_gui.lines[i].assign("");
     g_gui.widest = 0.0f;
     g_gui.line_x = -0.03f;
     g_gui.nlines = 0;
     g_gui.overlay = 0;
     g_gui.sel_ent = 0;
+    {
     float view[2];
     view[0] = 0.5f;
     view[1] = 0.23f;
     g_gui.set_view(view);
+    }
 
     // ---- phase F: name the selection -----------------------------------------------------------------
     if (mode == 1) {
-        Troop* rec = &g_game->troops[table_agent_s29ec0(target)->troop];
-        tstring* tr = g_strtable.find(&rec->key);
-        if (!tr)
-            tr = &rec->name;
-        name = *tr;
+        int ti = table_agent_s29ec0(target)->troop;
+        Troop& rec = g_game->troops[ti];
+        name = text_or_s29ec0(rec.key, rec.name);
         if (ok) {
             tstring k("ui_talk");
             action = *g_strtable.lookup(k);
@@ -869,15 +1058,13 @@ no_selection:
         else if (table_agent_s29ec0(g_mission->player_id)->is_friend(table_agent_s29ec0(target)))
             color = (int)0xff60d050;
     } else if (mode == 2) {
-        char buf[0x40];
         table_agent_s29ec0(target)->item.name(buf);
         name.assign(buf);
         if (ok) {
             tstring k("ui_mount");
             action = *g_strtable.lookup(k);
         } else if (me->horse == -1) {
-            int skill = g_game->skill_level(g_game->player, 0x18);
-            if (table_agent_s29ec0(target)->item.difficulty() > skill) {
+            if (table_agent_s29ec0(target)->item.difficulty() > g_game->skill_level(g_game->player, 0x18)) {
                 tstring k("ui_riding_skill_not_adequate_to_mount");
                 action = *g_strtable.lookup(k);
             }
@@ -896,7 +1083,7 @@ no_selection:
                 tstring k("ui_door_to");
                 name = *g_strtable.lookup(k);
             }
-            name.append(g_game->scenes[rec->f7c[target]].name);
+            name.append((g_game->scenes + rec->f7c[target])->name);
             name.underscores_to_spaces();
             if (ok) {
                 tstring k2("ui_open");
@@ -904,9 +1091,7 @@ no_selection:
             }
         }
     } else if (mode == 5) {
-        int inv = g_mission->props[target].value;
-        SceneFile* rec = &g_game->scenes[g_mission->scene_idx];
-        if (inv >= rec->chest_count || inv < 0) {
+        if (!has_chest_s29ec0(target)) {
             {
                 tstring k("ui_baggage");
                 name = *g_strtable.lookup(k);
@@ -934,11 +1119,7 @@ no_selection:
         }
     } else if (mode == 7) {
         PlacedObj& p = g_mission->props[target];
-        ItemRef ref;
-        ref.item = p.id;
-        ref.m4 = p.value;
-        char buf[0x40];
-        ref.name(buf);
+        item_ref_s29ec0(p.id, p.value).name(buf);
         name.assign(buf);
         if (ok) {
             tstring k("ui_equip");
@@ -953,8 +1134,9 @@ no_selection:
             tstring k("ui_leave_area");
             action = *g_strtable.lookup(k);
         }
-    } else if (mode == -1)
-        goto publish;
+    }
+
+    if (mode != -1) {
 
     // ---- phase G: draw -------------------------------------------------------------------------------
     if (name.len)
@@ -967,7 +1149,7 @@ no_selection:
         g_gui.draw_string(&action, 0.035f, 0xffff9d10, 1);
     }
 
-publish:
+    }
     // ---- phase H: publish ----------------------------------------------------------------------------
     sel_mode = mode;
     sel_target = target;
@@ -1346,141 +1528,6 @@ L_bd8a:
 // =====================================================================================================
 //  MissionBlocker::find_position
 // =====================================================================================================
-// The segment query chain with its bodies visible, as the original's unit saw it (world::query_segment 0x439870,
-// cell::collect_masked 0x4396b0: game/agent/agent_stats.cpp; cell_grid::walk 0x437290: game/agent/agent_queries.cpp): the end point b and the
-// count do not escape, so b[0] is stored after the &count push as in the original
-inline __declspec(noinline) void rgl::cell_grid::walk(const float* a, const float* b, int (*cells)[2], int* count)
-{
-    vec2 d;
-    d.x = b[0] - a[0];
-    d.y = b[1] - a[1];
-    vec2 dir = d;
-    float l = (float)sqrt(dir.x * dir.x + dir.y * dir.y);
-    if (l > 0.0f) {
-        float inv = 1.0f / l;
-        dir.x = inv * dir.x;
-        dir.y = inv * dir.y;
-    } else {
-        dir.x = 0.0f;
-        dir.y = 1.0f;
-    }
-    int step[2], cur[2];
-    float tdelta[2], tmax[2], fpos[2];
-    float* dd = &dir.x;
-    for (int i = 0; i < 2; i++) {
-        if (dd[i] > 0.0f)
-            step[i] = 1;
-        else
-            step[i] = -1;
-        float inv = 1.0f / dd[i];
-        tdelta[i] = (float)fabs(inv * cell_size[i]);
-        fpos[i] = (a[i] - lo[i]) / cell_size[i];
-        cur[i] = (int)floor(fpos[i]) + 1;
-        if (cur[i] < 0)
-            cur[i] = 0;
-        else if (cur[i] > n[i] - 1)
-            cur[i] = n[i] - 1;
-        if (a[i] < lo[i]) {
-            if (step[i] < 0)
-                tmax[i] = 1e10f;
-            else
-                tmax[i] = (float)fabs((lo[i] - a[i]) * inv);
-        } else if (a[i] > hi[i]) {
-            if (step[i] > 0)
-                tmax[i] = 1e10f;
-            else
-                tmax[i] = (float)fabs((a[i] - hi[i]) * inv);
-        } else {
-            float fr = (float)fmod(a[i] - lo[i], cell_size[i]);
-            if (step[i] > 0)
-                fr = cell_size[i] - fr;
-            tmax[i] = (float)fabs((double)(fr * inv));
-        }
-    }
-    int* pc = cur;
-    *count = 0;
-    cells[0][0] = cur[0];
-    cells[0][1] = cur[1];
-    float acc = 0.0f;
-    (*count)++;
-    int n = *count;     // the incremented count is a temporary copied into n (mov edi,eax)
-    float total = (float)sqrt(d.y * d.y + d.x * d.x);
-    while (total > tmax[0] + acc || total > tmax[1] + acc) {
-        int idx;
-        if (tmax[0] < tmax[1])
-            idx = 0;
-        else
-            idx = 1;
-        cur[idx] += step[idx];
-        cells[n][0] = cur[0];
-        cells[n][1] = cur[1];
-        n = *count + 1;
-        *count = n;
-        float* tp = &tmax[idx];
-        float* to = &tmax[1 - idx];
-        *to -= *tp;
-        acc += *tp;
-        if (pc[idx] == 0)
-            *tp = 1e10f;
-        else if (pc[idx] == this->n[idx] - 1)
-            *tp = 1e10f;
-        else
-            *tp = tdelta[idx];
-    }
-}
-
-// max by value over const references (the shape of the engine's own helper: std::max returns a reference and leaves
-// stack temporaries, the windows.h macro tests v > 0)
-static inline int max_of(const int& a, const int& b) { return a < b ? b : a; }
-inline __declspec(noinline) void rgl::cell::collect_masked(unsigned mask, shape_base** out, int* count)
-{
-    int n = 0;
-    shape_base* buf[0x2000];
-    unsigned i = 0;
-    int k = 0;
-    while (i < a.size()) {
-        shape_base* sh = a[i];
-        if (sh->m8 & mask) {
-            i++;
-            continue;
-        }
-        if (k < *count) {
-            shape_base* o = out[k];
-            if (sh >= o) {
-                if (sh == o) {
-                    i++;
-                    buf[n++] = sh;
-                } else {
-                    buf[n++] = o;
-                }
-                k++;
-                continue;
-            }
-        }
-        buf[n++] = sh;
-        i++;
-    }
-    if (k < *count) {
-        int m = *count - k;
-        memcpy(&buf[n], &out[k], m * sizeof(shape_base*));
-        n += m;
-    }
-    *count = n;
-    for (int j = 0; j < *count; j++)
-        out[j] = buf[j];
-}
-
-// shapes of this cell containing the point p (xy box, or the 3-D box via in_box when *use3d != 0)
-inline __declspec(noinline) void rgl::world::query_segment(const vector4* a, const vector4* b, unsigned mask, shape_base** out, int* count)
-{
-    int pairs[0x2000][2];
-    int n;
-    walk(&a->x, &b->x, pairs, &n);
-    *count = 0;
-    for (int i = 0; i < n; i++)
-        cells[pairs[i][0]][pairs[i][1]].collect_masked(mask, out, count);
-}
-
 // @ 0x52bdb0
 void MissionBlocker::find_position(char* ok, vector4* pos)
 {
