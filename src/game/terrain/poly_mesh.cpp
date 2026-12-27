@@ -223,26 +223,26 @@ rgl::vector4 GameData::blend(Vec2 at)
 {
     vector4 wn = wind_noise();
     WindBlend r;
-    r.p.x = 0.0f;
     r.p.y = 0.0f;
+    r.p.x = 0.0f;
     r.q = Vec2(0.0f, 0.0f);
     float sum = 0.0f;
     const Vec2* xy = pos;
-    const Block16* rec = val;
-    for (int n = 4; n != 0; n--) {
+    for (int i = 0; i < 4; i++, xy++) {
         float dx = xy->x - at.x;
         float dy = xy->y - at.y;
         float w = 1.0f / (float)sqrt(dx * dx + dy * dy);
-        r.p.x += w * rec->p.x;
-        r.p.y += w * rec->p.y;
-        accumulate(r.q, times(rec->q, w));
+        r.p.y += w * val[i].p.y;
+        r.p.x += w * val[i].p.x;
+        accumulate(r.q, times(val[i].q, w));
         sum += w;
-        xy++;
-        rec++;
     }
     float t = 1.0f / sum;
-    scale_pair(r.p, t);
-    scale_pair(r.q, t);
+    r.p.y *= t;
+    r.p.x *= t;
+    float k = t;
+    r.q.x *= k;
+    r.q.y *= k;
     r.p.y += wn.y;
     r.p.x += wn.x;
     r.q.x += wn.z;

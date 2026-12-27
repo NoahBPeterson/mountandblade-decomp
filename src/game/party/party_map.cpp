@@ -2559,22 +2559,22 @@ void Party::update_nav()
                 float d2 = dx * dx + dy * dy;
                 float v2 = order_pos.z * order_pos.z + order_pos.w * order_pos.w;
                 if (d2 > v2) {
-                    float* q = &m->get(d)->pos.x;
+                    Party* q = m->get(d);
                     float& tx = dest.x;
                     float& ty = dest.y;
-                    tx = q[0];
-                    ty = q[1];
+                    tx = q->pos.x;
+                    ty = q->pos.y;
                     tx = order_pos.z + dest.x;
                     ty = order_pos.w + dest.y;
-                    target_pos.x = tx;
-                    target_pos.y = ty;
+                    target_pos = dest;
                 }
             }
         }
     }
 
     face* tf;
-    if (kind == 1) {
+    int k = kind;                       // read once; the kind == 2 test reads the member
+    if (k == 1) {
         tf = tgt;
     } else {
         if (kind == 2) {
@@ -2586,7 +2586,7 @@ void Party::update_nav()
                 goto have_face;
             }
         }
-        if (kind == 3) {
+        if (k == 3) {
             int d = tgt_id;
             PartyMgr* m = &g_game->parties;
             if (m->is_live(d)) {
@@ -2599,37 +2599,37 @@ void Party::update_nav()
     }
 have_face:
 
-    if (needs_repath && tf && mesh->m4 != tf->m4) {
-        if (!(!start_path(tf->m4, dest.x, dest.y))) {
-            route_failed = 0;
-            face_id = tf->m4;
-            int lim = 10;                                    // 0x4b7758: the step budget ...
-            int max = 10;                                    // ... and the last can_move argument are separate locals
-            if (id == g_game->main_party) {
-                lim = 0x64;
-                max = 0x96;
-            }
-            int progress = 0;
-            while (progress < lim) {
-                int from = mesh->m4;
-                if (from < 0)
-                    break;
-                int cur = cursor;
-                if (cursor + 1 >= npath)
-                    break;
-                // the pair lives in slot +0x14 of the node record: +0x197c + cur * 16
-                vec2 p4 = detail[cur + 1];      // 0x4b77ac, 0x4b77b3
-                if (!((rgl::world*)g_script.level)->ground->can_move(from, pos.x, pos.y, path[cur + 1], &p4.x, 0, max))
-                    break;
-                cursor = cur + 1;
-                progress++;
-            }
-            moving = 1;
-            step_route();
-        } else {
-            route_failed = 1;
-            needs_repath = 0;
+    if (!needs_repath || !tf || mesh->m4 == tf->m4)
+        return;
+    if (start_path(tf->m4, dest.x, dest.y)) {
+        route_failed = 0;
+        face_id = tf->m4;
+        int lim = 10;                                    // 0x4b7758: the step budget ...
+        int max = 10;                                    // ... and the last can_move argument are separate locals
+        if (id == g_game->main_party) {
+            lim = 0x64;
+            max = 0x96;
         }
+        int progress = 0;
+        while (progress < lim) {
+            int from = mesh->m4;
+            if (from < 0)
+                break;
+            int cur = cursor;
+            if (cursor + 1 >= npath)
+                break;
+            // the pair lives in slot +0x14 of the node record: +0x197c + cur * 16
+            vec2 p4 = detail[cur + 1];      // 0x4b77ac, 0x4b77b3
+            if (!((rgl::world*)g_script.level)->ground->can_move(from, pos.x, pos.y, path[cur + 1], &p4.x, 0, max))
+                break;
+            cursor = cur + 1;
+            progress++;
+        }
+        moving = 1;
+        step_route();
+    } else {
+        route_failed = 1;
+        needs_repath = 0;
     }
 }
 
