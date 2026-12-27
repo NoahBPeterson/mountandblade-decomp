@@ -218,6 +218,20 @@ static __forceinline Vec2 times(const Vec2& a, const float& k) { return Vec2(a.x
 static __forceinline void accumulate(Vec2& a, const Vec2& b) { a.x += b.x; a.y += b.y; }
 static __forceinline void scale_pair(Vec2& a, const float& k) { a.x *= k; a.y *= k; }
 struct WindBlend { Vec2 p, q; };          // the running value, laid out as the anchors' Block16 (which has an out-of-line constructor)
+static __forceinline void add_noise(WindBlend& s, const rgl::vector4& n)
+{
+    s.p.y += n.y;
+    s.p.x += n.x;
+    s.q.x += n.z;
+    s.q.y += n.w;
+}
+static __forceinline void scale_blend(WindBlend& s, float k)
+{
+    s.p.y *= k;
+    s.p.x *= k;
+    s.q.x *= k;
+    s.q.y *= k;
+}
 // @ 0x471040
 rgl::vector4 GameData::blend(Vec2 at)
 {
@@ -238,15 +252,8 @@ rgl::vector4 GameData::blend(Vec2 at)
         sum += w;
     }
     float t = 1.0f / sum;
-    r.p.y *= t;
-    r.p.x *= t;
-    float k = t;
-    r.q.x *= k;
-    r.q.y *= k;
-    r.p.y += wn.y;
-    r.p.x += wn.x;
-    r.q.x += wn.z;
-    r.q.y += wn.w;
+    scale_blend(r, t);
+    add_noise(r, wn);
     if (g_script.level != 0)
         ground_height((rgl::world*)g_script.level, &at.x, &t);
     else

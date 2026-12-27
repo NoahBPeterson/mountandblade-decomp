@@ -14,6 +14,8 @@ TOOL (docs: ../vs2005-cpp/docs/c2/<name>.md; `c2.py doc NAME` prints one):
                against another's (what the passes from A up to B did); --plain / --grep RE / --count RE
   tsweep       compile every alternative of a template (`{{a<|>b<|>c}}` choices: the separator is <|>, not |; see doc tsweep) and rank by bdiff
   schedwant    which DAG changes give the original's instruction order in a scheduling region
+  regback      per value whose register differs: the condition the original's register needs, and what would meet it
+  rwsweep      mechanical rewrites of the function's body, scored against the original (--families a,b --budget SEC)
   helpersweep  inline-helper rewrites that fix a colouring order (--want 'A>B')
   effectmine   mutations mined for a wanted effect (mine; --want drop:N ...)
   --func NAME  use this decorated name instead of chk.py's marker (for rows chk.py binds only "~size")
@@ -42,9 +44,11 @@ TOOLS = {"regs": ["tools/c2trace.py", "regs"], "regmap": ["tools/c2trace.py", "r
          "schedwant": ["tools/schedwant.py"], "symkeys": ["tools/symkeys.py"], "sulever": ["tools/sulever.py"], "addrwhy": ["tools/addrwhy.py"],
          "slotwant": ["tools/slotwant.py"],   # frame layout inverse (docs/c2/slotwant.md); gets --image/--va below
          "realize": ["tools/realize.py"],
+         "regback": ["tools/regback.py"],     # per value: the condition its original register needs, or "no variable at all"
+         "rwsweep": ["tools/rwsweep.py"],     # mechanical rewrites of the body, scored against the original (--families, --want)
          "inline": ["tools/c2inline.py"],
          "x87round": ["tools/x87round.py"]}   # rounding points (float32/64 stores) paired by dataflow (docs/c2/x87round.md)     # per-site inliner decisions (docs/c2/inline.md): --func = the row (substring), --callee C     # register-allocation inverse (docs/c2/realize.md): --from scratch|slots, --from-rasim auto, edit EDIT..
-ASM = {"regmap", "icount", "tsweep", "helpersweep", "effectmine", "schedwant", "realize", "x87round"}      # take --asm-vs
+ASM = {"regmap", "icount", "tsweep", "helpersweep", "effectmine", "schedwant", "realize", "x87round", "regback", "rwsweep"}      # take --asm-vs
 SLOTS, MAXJOBS = 8, 4
 if os.path.exists(os.path.join(ROOT, "work", "locks", "laptop_off")):
     # every traced compile runs under wine on the 10-core Mac: 2026-11-25 three effectmine runs at --jobs 4 each
@@ -109,7 +113,7 @@ def main():
             rest[i] = os.path.abspath(rest[i])
     if "--jobs" in rest:
         i = rest.index("--jobs"); rest[i + 1] = str(min(MAXJOBS, int(rest[i + 1])))
-    elif tool in ("tsweep", "helpersweep", "effectmine"):
+    elif tool in ("tsweep", "helpersweep", "effectmine", "rwsweep"):
         rest += ["--jobs", str(MAXJOBS)]
 
     t = run([PY, "tools/contrib/task.py", "0x%08x" % va])
