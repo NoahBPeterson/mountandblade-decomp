@@ -1,7 +1,0 @@
-# c2force directives (docs/c2/c2force.md) for ngw_f.cpp, c2 13.10.3052: an oracle's input; a build forced with them is never a match
-order ?start_new_game@Game@@QAEXXZ 19 2 < 1 < 3 < 4 < 5 < 6 < 7 < 8 < 13
-order ?start_new_game@Game@@QAEXXZ 23 2 < 1 < 3 < 4 < 5 < 6 < 7 < 8 < 13
-swap ?start_new_game@Game@@QAEXXZ 241
-# trimmed (applied in part; the forced code holds without it): order ?start_new_game@Game@@QAEXXZ 2 26 < 28 < 29 < 27
-#   refused 29<27: not-ready (lex 29 waits on unissued lex 28)
-#   BLOCKS cut:27>28 true

@@ -254,7 +254,7 @@ void Game::start_new_game()
     PartyMgr* pm = &parties;                        // the original keeps &parties (edi) for the page table read
     pm->at(pm->lookup(main_party))->personality = 0x80;
 
-    for (i = 0; i < g_party_template_count; i++) {
+    for (int i = 0; i < g_party_template_count; i++) {
         PartyTemplate* r = &g_party_templates[i];
         r->num_created = 0;
         r->num_destroyed = 0;
@@ -265,7 +265,7 @@ void Game::start_new_game()
         g_items[i].slots.clear();
 
 #define TROOP(i) (troops[i])
-    for (int i = 0; i < ntroops; i++) {
+    for (i = 0; i < ntroops; i++) {
         if (i != 0)
             TROOP(i).level_up();
         TROOP(i).auto_equip(-1, 0, 0, 0);
@@ -286,7 +286,7 @@ void Game::start_new_game()
             int r = 3;
             if (g_skill_tbl[1].max_rank < 3)
                 r = g_skill_tbl[1].max_rank;
-            ((NibWord*)&t.nib[0])->n1 = r;
+            { NibWord* w = (NibWord*)&t.nib[0]; w->n1 = r; }
             hit = troop_max_hp(t);
             if ((float)hit < t.hp)
                 t.hp = (float)(troop_max_hp(t));
@@ -296,7 +296,7 @@ void Game::start_new_game()
             int r = 2;
             if (g_skill_tbl[2].max_rank < 2)
                 r = g_skill_tbl[2].max_rank;
-            ((NibWord*)&t.nib[0])->n2 = r;
+            { NibWord* w = (NibWord*)&t.nib[0]; w->n2 = r; }
             hit = troop_max_hp(t);
             if ((float)hit < t.hp)
                 t.hp = (float)(troop_max_hp(t));

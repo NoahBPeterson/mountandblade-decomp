@@ -8,3 +8,4 @@
 ../src/game/campaign/new_game_setup.cpp  ?reset@Animator@@QAEXPAUPackedState@@PBU2@@Z  00520520  /O2 /MT /Gy /TP
 ../src/game/campaign/new_game_setup.cpp  ?read@PartyMgr@@QAEXPAUstream_base@@H@Z  0051eb90  /O2 /MT /Gy /TP
 ../src/game/campaign/new_game_setup.cpp  ?level_up@Troop@@QAEXXZ  00520270  /O2 /MT /Gy /TP
+../src/game/campaign/new_game_setup.cpp  ?start_new_game@Game@@QAEXXZ  0051f1a0  /O2 /MT /Gy /TP

@@ -32,4 +32,3 @@
 ../src/game/terrain/scene_paths_and_wind_noise.cpp  ?fit_bounds@ShadowMap@@QAEXXZ  00463cc0  /O2 /MT /Gy /TP
 ../src/game/party/party_map.cpp  ?push_party_event@GameData@@QAEXHPBHPBM@Z  004b6070  /O2 /MT /Gy /TP
 ../src/game/campaign/map_builder_and_data_load.cpp  ?read_file@Troop@@QAEXAAUstream_base@@@Z  00524420  /O2 /MT /Gy /TP
-../src/game/campaign/new_game_setup.cpp  ?start_new_game@Game@@QAEXXZ  0051f1a0  /O2 /MT /Gy /TP

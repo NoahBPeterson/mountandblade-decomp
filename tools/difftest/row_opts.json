@@ -705,21 +705,6 @@
     ],
     "why": "calls the party lookup 0x48ad00: --party-table builds a consistent PartyMgr id map / page table / Party records so the code behind it is reachable"
   },
-  "new_game_setup 0051f1a0": {
-    "args": [
-      "--budget",
-      "30000000",
-      "--start-budget",
-      "30000000",
-      "--stub",
-      "418b30,418c10,418c80,418cf0,419540,51eb90,415930,415880",
-      "--stub-ret",
-      "415d60:1",
-      "--edge-proofs",
-      "tools/difftest/edge_proofs/new_game_setup_0051f1a0.json"
-    ],
-    "why": "2026-12-26: the emulator has no parties.txt, so every run ended at exit() after 8 of 60 edges. open_read_text returns success, the stream readers and PartyMgr::read are stubbed (calls and arguments compared), and the saved inputs run on capture_2026-10-31 seq 247, whose party table is loaded"
-  },
   "text_box 0050cc70": {
     "args": [
       "--party-table"
