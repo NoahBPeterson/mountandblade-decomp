@@ -130,10 +130,11 @@ HRESULT GameApp::FrameMove()
     }
     if (g_cfg.enable_edit_mode) {
         if (g_keyboard.down[0x32]) {
+            int was = g_keyboard.prev[0x32];    // only the second test reads the local
             if (!g_keyboard.prev[0x32] && (g_keyboard.down[0x9d] || g_keyboard.down[0x1d]) && (g_keyboard.down[0x36] || g_keyboard.down[42])) {
                 load_skyboxes();
                 g_gui.add(tstring("Animation data restored."), -1);
-            } else if (!g_keyboard.prev[0x32] && (g_keyboard.down[0x9d] || g_keyboard.down[0x1d])) {
+            } else if (!was && (g_keyboard.down[0x9d] || g_keyboard.down[0x1d])) {
                 load_data_files();
                 load_module_files();
                 g_gui.add(tstring("Module data restored."), -1);
