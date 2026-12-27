@@ -417,6 +417,14 @@ static __forceinline bool pressed_s261e0(const int* keys, int n)
     return r;
 }
 // MapFlags::commit 0x513710 and widget_mgr::pick 0x4d5410 ignore their argument; the original passes &flag13 and &val14.
+// The three results of the use-key block, held by reference: the original's frame has all three locals' addresses taken
+// (their slots come first, in this order), though only flag13's and val14's are passed on to a call.
+struct UseKeyResult {
+    bool& running;
+    unsigned char& open_slot;
+    int& slot_value;
+    UseKeyResult(bool& r, unsigned char& o, int& v) : running(r), open_slot(o), slot_value(v) {}
+};
 // @ 0x5261e0
 void MissionBlocker::frame_update(float dt)
 {
@@ -709,6 +717,7 @@ void MissionBlocker::frame_update(float dt)
     int player = g_mission->player_id;
     unsigned char flag13 = 0;   // esp+0x13 ("value valid")
     int val14 = -1;             // esp+0x14, the slot sdt had
+    UseKeyResult result(b6, flag13, val14);
     if (player >= 0) {
         if (pressed_s261e0(g_game_keys.entry[4], 2) && sel_mode == 4 && sel_valid != 0) {
             WL_MARKER(12)

@@ -1382,8 +1382,7 @@ inline void Agent::set_goal_point(vector4 p, int face)
         ai.path_active = 0;
     }
     ai.goal = p;
-    p = vector4(0.0f, 0.0f, 0.0f, p.w);
-    ai.goal_dir = p;
+    ai.goal_dir = vector4(0.0f, 0.0f, 0.0f);
     ai.goal_agent = -1;
     ai.goal_face = face;
     ai.path_state = 1;
