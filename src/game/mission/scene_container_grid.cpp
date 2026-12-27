@@ -514,7 +514,7 @@ void Mission::rebuild_nav(int which, int)
     body_part* r = 0;
     vector4 hi, lo;
     if (g_game->scenes[which].flags & 0x100) {
-        static_cast<vec2&>(lo) = V2(min_x - 1.0f, min_y - 1.0f);
+        static_cast<vec2&>(lo) = vector4(min_x - 1.0f, min_y - 1.0f, 0.0f);
         static_cast<vec2&>(hi) = V2(max_x + 1.0f, max_y + 1.0f);
     } else {
         core_ = new NavData;   // 0x478150
