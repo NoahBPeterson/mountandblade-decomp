@@ -2560,3 +2560,22 @@ Same shape: symptom -> edit -> when. All byte-exact on landing (`4bf271b1`, `ec3
 - **When.** A byte read differs by an `and`/`test` pair and nothing else, and every `>>`/`&` spelling folds. Read the
   IL at pass 2 and pass 3 entry first (`c2.py il ... --diff @dop2_InitialOptsAndSetup@4,@dop2_PreLowerGlobalOpts@4`):
   if the `OPAND` is there before and gone after, the lever is the signedness of the loaded value, not the mask.
+
+### 17.12 One value, two spellings: a local for some reads, the member for the others (2026-12-27)
+
+**Symptom.** The original loads a field once, keeps it in a register, and tests it again where the answer is already
+known (`cmp ebp, 2 / jne L / .. / L: cmp ebp, 3`; `cmp eax, ebx / jne` twice in a row), or keeps two identical arms
+apart. Ours folds the second test, merges the arms, or reuses / reloads the value differently.
+
+**Lever.** Read the field into a local, use the local in some of the tests and the member in the others:
+
+    int was = g_keyboard.prev[0x32];
+    if (!g_keyboard.prev[0x32] && ..) .. else if (!was && ..) ..
+
+cl still loads the value once (the reads become one in the later CSE sweep), but its branch folding runs before that and
+sees two different values. One spelling for every test, local or member, folds. Which test takes which spelling
+matters, so try each mix: for FrameMove only "first the member, then the local" matched.
+
+- `GameApp::FrameMove` 0x50ec40: 8 -> 0.
+- `Party::update_nav` 0x4b7460: 23 -> 12 (local for `== 1` and `== 3`, member for `== 2`), then 4 by other edits.
+- `GameData::pick_random_item` 0x48ca30: 21 -> 7 (any mix; `this` then also stays in its register).

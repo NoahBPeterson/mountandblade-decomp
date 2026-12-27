@@ -294,7 +294,7 @@ int GameData::pick_random_item(int t0, int t1, int t2, int t3)
         r.item = idx;
         r.m4 = 0;
         if (idx > 0) {
-            unsigned t = k->type_flags & 0xff;
+            unsigned t = g_items[idx].type_flags & 0xff;
             if (t == itp_type_thrown || t == itp_type_arrows || t == itp_type_bolts ||
                 t == itp_type_pistol || t == itp_type_musket || t == itp_type_crossbow ||
                 t == itp_type_bullets)
@@ -305,7 +305,7 @@ int GameData::pick_random_item(int t0, int t1, int t2, int t3)
         unsigned tf = k->type_flags;
         unsigned t = tf & 0xff;
         unsigned char f = tf >> 12;
-        if ((tf & 0x10000) != 0 && (f & 1) == 0 &&
+        if ((k->type_flags & 0x10000) != 0 && (f & 1) == 0 &&
             (t == (unsigned)t0 || t == (unsigned)t1 || t == (unsigned)t2 || t == (unsigned)t3)) {
             float v = (float)troops[player].level;
             float value = (float)k->value;
