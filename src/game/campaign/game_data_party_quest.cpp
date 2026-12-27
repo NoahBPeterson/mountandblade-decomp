@@ -594,16 +594,22 @@ void GameData::remove_party(int id)
     }
 }
 
+// PartyMgr::is_live as can_transfer has it inlined for its first party
+static __forceinline bool live_party(PartyMgr* m, unsigned id)
+{
+    if (id < m->serial) {
+        int idx = m->lookup(id);
+        if (idx >= 0 && m->atu((unsigned)idx)->type == 1) return true;
+    }
+    return false;
+}
+
 // ==== 0x4918d0: can a party be merged into another ================================================================
 // @ 0x4918d0
 bool GameData::can_transfer(unsigned id, int other, char flag)
 {
     PartyMgr* mgr = &parties;
-    if (id >= parties.serial) return false;
-    int idx = mgr->lookup(id);
-    if (idx < 0) return false;
-    if (mgr->atu((unsigned)idx)->type != 1) return false;
-    if (!mgr->is_live(other)) return false;
+    if (!live_party(mgr, id) || !mgr->is_live(other)) return false;
     int ia = mgr->lookup(id);
     Party* a = mgr->at(ia);
     int ib = mgr->lookup(other);
@@ -624,21 +630,18 @@ bool GameData::can_transfer(unsigned id, int other, char flag)
     int na = a->nstacks;
     int c1 = 0, c2 = 0;
     for (int k = 0; k < na; k++) {
+        Stack* s = &a->stacks[k];
         bool matched = false;
         if (!(troops[a->stacks[k].troop].flags30 & 0x10)) {
             for (int j = 0; b->nstacks > j; j++) {
-                if (a->stacks[k].troop == b->stacks[j].troop) {
-                    if (!flag) {
-                        if (((a->stacks[k].flags ^ b->stacks[j].flags) & 1) == 0) matched = true;
-                    } else {
-                        if (((a->stacks[k].flags ^ b->stacks[j].flags) & 1) != 0) matched = true;
-                    }
+                if (s->troop == b->stacks[j].troop) {
+                    if ((!flag && ((s->flags ^ b->stacks[j].flags) & 1) == 0) || (flag && ((s->flags ^ b->stacks[j].flags) & 1) != 0)) matched = true;
                 }
             }
             if (matched) continue;
         }
-        if (!flag) { if (a->stacks[k].flags & 1) c2++; else c1++; }
-        else       { if (!(a->stacks[k].flags & 1)) { c2++; } else { c1++; } }
+        if (!flag) { if (s->flags & 1) c2++; else c1++; }
+        else       { if (!(s->flags & 1)) { c2++; } else { c1++; } }
     }
     if (c1 > d1 || c2 > d2) return false;
     return true;
@@ -924,15 +927,9 @@ void GameData::transfer_stack(int a, int b, char flag)
         }
         int r = pb->add_members(s->troop, s->count, f, 0, 0);
         if (b == main_party && r >= 0) {
-            int shift = s->count;
-            if (shift < 0x20) {
-                int* d = &stack_seeds[r][shift];
-                int* p = stack_seeds[r].v;
-                for (int j = 0; j < 0x20 - shift; j++)
-                    d[j] = p[j];
-            } else {
-                shift = 0x20;
-            }
+            int shift = s->count < 0x20 ? s->count : 0x20;
+            for (int j = shift; j < 0x20; j++)
+                stack_seeds[r][j] = stack_seeds[r][j - shift];
             for (int j = 0; j < shift; j++) {
                 int v;
                 if (a == main_party) {

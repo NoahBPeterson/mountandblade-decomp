@@ -83,3 +83,5 @@
 ../src/game/campaign/game_data_party_quest.cpp  ?open@WindowMgrW@@QAEXH@Z  00494260  /O2 /MT /Gy /TP
 ../src/game/campaign/game_data_party_quest.cpp  ?set_pos@GameData@@QAEXUVec2@@HM@Z  00491e50  /O2 /MT /Gy /TP
 ../src/game/campaign/game_data_party_quest.cpp  ?add_wind_effect@Mission@@QAEXMM@Z  004952f0  /O2 /MT /Gy /TP
+../src/game/campaign/game_data_party_quest.cpp  ?transfer_stack@GameData@@QAEXHHD@Z  00492530  /O2 /MT /Gy /TP
+../src/game/campaign/game_data_party_quest.cpp  ?can_transfer@GameData@@QAE_NIHD@Z  004918d0  /O2 /MT /Gy /TP
