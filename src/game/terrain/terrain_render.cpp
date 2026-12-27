@@ -1148,46 +1148,74 @@ template ArrSet* std::_Uninit_copy(ArrSet*, ArrSet*, ArrSet*, std::allocator<Arr
 
 // ---- Direct3D vertex / index data of a mesh; transform of the child meshes of a lod_mesh ---------------------------------------------------
 
-// one Direct3D vertex-buffer element is appended at a time: a float or a packed colour word
-template <class T> static __forceinline void emit(char*& out, const T& v) { memcpy(out, &v, sizeof(T)); out += sizeof(T); }
-static __forceinline void emit3(char*& out, const rgl::vector4& v) { emit(out, v.x); emit(out, v.y); emit(out, v.z); }
+// ---- Direct3D vertex data: each vertex is written as the fields *fmt (the FVF word) names, in this order
 // @ 0x46c4f0
 void rgl::mesh::fill_vertices(void* dst, const unsigned* fmt)
 {
-    char* out = (char*)dst;
-    bool b18 = (res->shader->stages[0].b & 0x1f) == 0x18;
-    std::vector<rgl::vertex60>& vs = local_points ? vertices : parent->get50();
+    bool linear = (res->shader->stages[0].b & 0x1f) == 0x18;
+    std::vector<rgl::vertex60>* verts = local_points ? &vertices : &parent->get50();
     std::vector<rgl::point20>& ps = local_points ? points : parent->get70();
-    for (unsigned i = 0; i < vs.size(); i++) {
-        const rgl::vertex60& v = vs[i];
-        if (*fmt & 0x2000000)
-            emit3(out, ps[v.index].b);
-        else if (*fmt & 0x1000000)
-            emit3(out, ps[v.index].a);
-        if (*fmt & 1)
-            emit3(out, v.normal);
-        if (*fmt & 2)
-            emit(out, b18 ? v.linear_color : (int)v.color);
-        if (*fmt & 0x40)
-            emit(out, v.unused_after_linear_color);
+    float* out = (float*)dst;   // one float or packed colour per element; n = the next one
+    int n = 0;
+    for (unsigned i = 0; i < verts->size(); i++) {
+        if (*fmt & 0x2000000) {
+            out[n] = ps[(*verts)[i].index].b.x;
+            out[n + 1] = ps[(*verts)[i].index].b.y;
+            out[n + 2] = ps[(*verts)[i].index].b.z;
+            n += 3;
+        } else if (*fmt & 0x1000000) {
+            out[n] = ps[(*verts)[i].index].a.x;
+            out[n + 1] = ps[(*verts)[i].index].a.y;
+            out[n + 2] = ps[(*verts)[i].index].a.z;
+            n += 3;
+        }
+        if (*fmt & 1) {
+            out[n] = (*verts)[i].normal.x;
+            out[n + 1] = (*verts)[i].normal.y;
+            out[n + 2] = (*verts)[i].normal.z;
+            n += 3;
+        }
+        if (*fmt & 2) {
+            if (linear)
+                *(int*)&out[n] = (*verts)[i].linear_color;
+            else
+                *(unsigned*)&out[n] = (*verts)[i].color;
+            n++;
+        }
+        if (*fmt & 0x40) {
+            *(int*)&out[n] = (*verts)[i].unused_after_linear_color;
+            n++;
+        }
         if (*fmt & 0x10) {
-            emit(out, v.uv.x);
-            emit(out, 1.0f - v.uv.y);
+            out[n] = (*verts)[i].uv.x;
+            out[n + 1] = 1.0f - (*verts)[i].uv.y;
+            n += 2;
         }
         if (*fmt & 0x20) {
-            emit(out, v.uv2.x);
-            emit(out, 1.0f - v.uv2.y);
+            out[n] = (*verts)[i].uv2.x;
+            out[n + 1] = 1.0f - (*verts)[i].uv2.y;
+            n += 2;
         }
         if (*fmt & 0x100) {
-            emit3(out, v.f10);
-            emit3(out, v.f20);
+            out[n] = (*verts)[i].f10.x;
+            out[n + 1] = (*verts)[i].f10.y;
+            out[n + 2] = (*verts)[i].f10.z;
+            out[n + 3] = (*verts)[i].f20.x;
+            out[n + 4] = (*verts)[i].f20.y;
+            out[n + 5] = (*verts)[i].f20.z;
+            n += 6;
         }
         if (*fmt & 0x1000) {
-            const rgl::skin_vert& e = (local_points ? skin_verts : parent->get60())[i];
-            for (int k = 0; k < 4; k++)
-                emit(out, e.w[k]);
-            for (int k = 0; k < 4; k++)
-                emit(out, e.bonef[k]);
+            std::vector<rgl::skin_vert>& es = local_points ? skin_verts : parent->get60();
+            out[n] = es[i].w[0];
+            out[n + 1] = es[i].w[1];
+            out[n + 2] = es[i].w[2];
+            out[n + 3] = es[i].w[3];
+            out[n + 4] = es[i].bonef[0];
+            out[n + 5] = es[i].bonef[1];
+            out[n + 6] = es[i].bonef[2];
+            out[n + 7] = es[i].bonef[3];
+            n += 8;
         }
     }
 }
