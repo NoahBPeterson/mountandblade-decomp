@@ -2572,10 +2572,23 @@ apart. Ours folds the second test, merges the arms, or reuses / reloads the valu
     int was = g_keyboard.prev[0x32];
     if (!g_keyboard.prev[0x32] && ..) .. else if (!was && ..) ..
 
-cl still loads the value once (the reads become one in the later CSE sweep), but its branch folding runs before that and
-sees two different values. One spelling for every test, local or member, folds. Which test takes which spelling
-matters, so try each mix: for FrameMove only "first the member, then the local" matched.
+cl sends a jump past a test it has already answered at the very start of the pipeline, when the local and the member are
+still two values; the CSE that makes them one load comes later (traced by c2scope: `c2.py doc loadcse`, section 10, with
+a table of which spellings fold). Which test takes which spelling matters, so try each mix: for FrameMove only "first the
+member, then the local" matched. `c2.py rwsweep 0x<va> --families mix` finds the re-tested values and compiles every mix.
+Its result keeps the meaning only if nothing writes the member between the reads: check any call it names.
 
 - `GameApp::FrameMove` 0x50ec40: 8 -> 0.
 - `Party::update_nav` 0x4b7460: 23 -> 12 (local for `== 1` and `== 3`, member for `== 2`), then 4 by other edits.
 - `GameData::pick_random_item` 0x48ca30: 21 -> 7 (any mix; `this` then also stays in its register).
+
+### 17.13 Two locals whose slots touch may be one struct
+
+When the slots differ but the instructions agree, compare addresses before moving declarations. In
+`strategic_entity::update_ground_cache` 0x42a480 the original's `amb` starts exactly where the 64-byte matrix `m` ends,
+and `bmax` where `bmin` ends: one struct each (`{ matrix m; vector4 amb; }`, `{ vector4 lo, hi; }`). cl packs a struct
+as one element, so its members cannot share a slot with anything else, which separate locals do as soon as their
+lifetimes allow. The other half: values that share a slot in the original (`c2.py slotwant --diag` lists them) must not
+be function-scope locals whose address is taken; an inline helper returning the value gives each its own short life.
+Together 22 -> 6.
+

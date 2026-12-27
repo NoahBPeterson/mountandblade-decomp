@@ -110,26 +110,39 @@ void rgl::strategic_entity::update_shadows(scene* sc, bool a, bool b)
     }
 }
 
+namespace rgl {
+static __forceinline vector4 padded_min(capsule& c, float pad)
+{
+    vector4 tmp;
+    const vector4* p = c.capsule::get_min(&tmp);
+    return vector4(p->x - pad, p->y - pad, p->z - pad);
+}
+static __forceinline vector4 padded_max(capsule& c, float pad)
+{
+    vector4 tmp;
+    const vector4* p = c.capsule::get_max(&tmp);
+    return vector4(p->x + pad, p->y + pad, p->z + pad);
+}
+}
+struct box_range { rgl::vector4 lo, hi; };
+struct shadow_frame { rgl::matrix m; rgl::vector4 amb; };
 // @ 0x42a480
 void rgl::strategic_entity::update_ground_cache()
 {
-    matrix m;
-    vector4 amb;
-    build_shadow_frame(&m, &amb);
+    shadow_frame fr;
+    build_shadow_frame(&fr.m, &fr.amb);
     float reach = shadow_radius * 3.0f;
     capsule cap((capsule::outline_init()));
     cap.p0 = tp(local, center);
-    vector4 t(m.u.x * reach, m.u.y * reach, m.u.z * reach);
-    cap.p1 = vector4(cap.p0.x - t.x, cap.p0.y - t.y, cap.p0.z - t.z);
+    {
+        vector4 t; t.x = fr.m.u.x * reach; t.y = fr.m.u.y * reach; t.z = fr.m.u.z * reach;
+        cap.p1 = vector4(cap.p0.x - t.x, cap.p0.y - t.y, cap.p0.z - t.z);
+    }
     cap.radius = shadow_radius * 1.1f;
-    vector4 tmp;
-    const vector4* mn = cap.get_min(&tmp);
-    vector4 bmin(mn->x - 0.1f, mn->y - 0.1f, mn->z - 0.1f);
-    const vector4* mx = cap.get_max(&tmp);
-    vector4 bmax(mx->x + 0.1f, mx->y + 0.1f, mx->z + 0.1f);
+    box_range box = { padded_min(cap, 0.1f), padded_max(cap, 0.1f) };
     shape_base* found[0x2000];
     int nfound;
-    owner->query_box(&bmin, &bmax, 0x104, found, &nfound);
+    owner->query_box(&box.lo, &box.hi, 0x104, found, &nfound);
     nids = 0;
     for (int i = 0; i < nfound; i++) {
         if (nids >= 0x40)
@@ -137,7 +150,7 @@ void rgl::strategic_entity::update_ground_cache()
         if (found[i]->m4 < 0)
             continue;
         NavCell* face = &owner->ground->cells[found[i]->m4];
-        vector4 nu(-m.u.x, -m.u.y, -m.u.z);
+        vector4 nu(-fr.m.u.x, -fr.m.u.y, -fr.m.u.z);
         const float* nn = &face->trans.x;
         if (!(nu.x * nn[0] + (nu.y * nn[1] + nu.z * nn[2]) < 0.0f))   // 0x42a720: the z and y terms are summed first
             continue;
@@ -148,7 +161,7 @@ void rgl::strategic_entity::update_ground_cache()
         for (int k = 0; k < face->npts; k++) {
             NavVert* gv = &owner->ground->verts[face->vidx[k]];
             vector4 v = gv->p;
-            c[k] = m.transform_point_to_local(v);
+            c[k] = fr.m.transform_point_to_local(v);
             float inv = 0.5f / shadow_radius;     // after the call: inv stays on the x87 stack for the three products
             vector4& ck = c[k];
             ck.x = inv * ck.x;
