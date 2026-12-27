@@ -1,0 +1,6 @@
+# c2force directives (../vs2005-cpp docs/c2/c2force.md), cl 13.10.3052: ?probe_interaction@MissionBlocker@@QAEXXZ 0x529ec0.
+# C2FORCE-PROVEN (tools/matching/c2force_prove.py): the forced object is NOT the original's bytes; it is
+# proved equivalent by tools/equiv (docs/c2force_proofs.json). Not in forced.txt, never a match.
+# slots of this and i forced (ours swaps them); the chest test's two extra instructions proved by the region layer
+slot ?probe_interaction@MissionBlocker@@QAEXXZ _this$ -33040
+slot ?probe_interaction@MissionBlocker@@QAEXXZ _j$ -33036

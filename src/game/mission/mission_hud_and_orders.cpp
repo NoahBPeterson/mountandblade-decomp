@@ -1036,7 +1036,7 @@ no_selection:
     g_gui.line_x = -0.03f;
     g_gui.nlines = 0;
     g_gui.overlay = 0;
-    g_gui.sel_ent = 0;
+    g_gui.sel_ent = 0.0f;
     {
     float view[2];
     view[0] = 0.5f;

@@ -1,0 +1,23 @@
+{
+ "rows": {
+  "00529ec0": {
+   "src": "src/game/mission/mission_hud_and_orders.cpp",
+   "symbol": "?probe_interaction@MissionBlocker@@QAEXXZ",
+   "tier": "C2FORCE-PROVEN",
+   "layer": "region",
+   "level": "L1",
+   "frame_model": false,
+   "assumes": [],
+   "detail": "regions: 1069 cuts (1066 lock-step), 3 angr regions (3 proved, 3 with fine cuts), 0 switch tables, 170 relocation pairs, 2s",
+   "directives": 2,
+   "directive_file": "match/c2force/00529ec0.c2force",
+   "directive_sha1": "f66d22a6f9975dfc2ae226b33ebfe41a3f330468",
+   "build": "f2f7c0adee46d91cb0a74926a09f9f7ff5a6d19f63415a2c59c719a0024c2d48",
+   "flags": "/O2 /MT /Gy /TP",
+   "bundle": "docs/c2force_proofs/00529ec0.json",
+   "proved": "2026-12-26"
+  }
+ },
+ "what": "rows proved c2force + proof (tools/matching/c2force_prove.py, tier C2FORCE-PROVEN): the c2force-forced build of our source, under the directive file match/c2force/<va>.c2force, proved equivalent to the original by tools/equiv. The claim is about our source under those directives, not about the stock build; counted apart from byte-exact, PASS, PROVEN and c2force-equivalent rows.",
+ "when": "2026-12-26T19:49:06-06:00"
+}

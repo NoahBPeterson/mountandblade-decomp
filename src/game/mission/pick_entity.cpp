@@ -121,7 +121,7 @@ void MissionBlocker::pick_entity()
     g_gui.line_x = -0.03f;
     g_gui.nlines = 0;
     g_gui.widest = 0.0f;
-    g_gui.sel_ent = 0;
+    g_gui.sel_ent = 0.0f;
     vector2 pair(0.1f, 0.13f);
     g_gui.set_view((const float*)&pair);   // 0x4c5190
     if (sel_target == -1) {

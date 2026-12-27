@@ -93,7 +93,7 @@ struct gui_manager {
     unsigned panel_color, panel_bg; // +0x16e0, +0x16e4  g_panel_color / g_panel_bg: reset, set_overlay
     float vx, vy, vs, f16f4;        // +0x16e8  set_view 0x4c5190: the view x (clamped to [0.05, 0.95]), y, y scale; +0x16f4
     float box_x, box_y;             // +0x16f8, +0x16fc  g_box_x / g_box_y (the map label's offset, map_panel.cpp)
-    int sel_ent;                    // +0x1700  g_sel_ent
+    float sel_ent;                  // +0x1700  g_sel_ent
     float cursor_y;                 // +0x1704  g_5d8784: the label text's running vertical cursor (add_label 0x51a880; reset zeroes it with the label object)
     unsigned char dirty;            // +0x1708  g_gui_dirty: set to 1 whenever a window was installed (process 0x4ebfd0: keyboard cursor mode, stop processing)
     char close_pending;             // +0x1709  the top window asked to close (reset_screen 0x4c30b0, NodeA::key; process 0x4ebfd0 then runs clear_selection 0x4c5330)

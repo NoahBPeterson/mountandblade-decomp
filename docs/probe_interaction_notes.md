@@ -1,9 +1,13 @@
 # MissionBlocker::probe_interaction 0x529ec0: where the matching stands (26 Dec 2026)
 
-Edit distance **12** of 1023 instructions (408 before 26 Dec), in `src/game/mission/mission_hud_and_orders.cpp`.
+Edit distance **11** of 1023 instructions (408 before 26 Dec), in `src/game/mission/mission_hud_and_orders.cpp`.
 
-Equivalence: 26 Dec, on this text, saved inputs only (snapshots, covers, regression inputs; no new random ones): 98 valid
-inputs, 0 mismatches; edges: original 84 of 190, ours 84 of 190. The row is WEAK, not proven.
+Equivalence: 173 of 173 reachable edges tested in both builds, 0 mismatches, 147 valid inputs; 17 edges have written proofs.
+**C2FORCE-PROVEN**: with the slots of `this` and `i` forced (2 directives) the region prover shows the build equivalent
+to the original for all inputs (1069 cuts, 1066 in lock-step, 3 by Z3; 6 of 6 mutants rejected). Recheck:
+`.venv/bin/python tools/matching/c2force_prove.py 0x529ec0 --recheck`.
+The first try failed on one store, `mov [0x5d8780], 0` against our `ebp`: `gui_manager::sel_ent` was declared int and
+is a float (0x4e4544 loads it with fld).
 
 ## What is left
 

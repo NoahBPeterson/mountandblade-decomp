@@ -129,7 +129,7 @@ void gui_manager::draw_string(tstring* s, float height, int arg, char wrap)
         tstring font("ui_font");
         overlay->res = g_resmgr.get_material(font);
     }
-    float& pen = (float&)sel_ent;
+    float& pen = sel_ent;
     {
         float xmax = x + 1.0f;
         float xmin = x - 1.0f;
