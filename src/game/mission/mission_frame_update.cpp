@@ -416,12 +416,7 @@ static __forceinline bool pressed_s261e0(const int* keys, int n)
     } while ((intptr_t)p < (intptr_t)(keys + n));
     return r;
 }
-// MapFlags::commit 0x513710 and MissionSource::pick 0x4d5410 ignore their argument (commit overwrites the slot for its tail
-// call), and the callers pass the address of an unnamed temporary: here a byte that shares flag13's slot and a dword, in
-// Rec1208::frame_update a byte in the parameter's home. So the parameters are `const T&` of an empty class (commit) and of a
-// 4-byte class with an empty constructor (pick); these are the temporaries, passed through the headers' pointer types.
-struct CommitArg_s261e0 { CommitArg_s261e0() {} };
-struct PickArg_s261e0 { int v; PickArg_s261e0() {} };
+// MapFlags::commit 0x513710 and widget_mgr::pick 0x4d5410 ignore their argument; the original passes &flag13 and &val14.
 // @ 0x5261e0
 void MissionBlocker::frame_update(float dt)
 {
@@ -518,7 +513,7 @@ void MissionBlocker::frame_update(float dt)
     {
     // ---- "mission started" pending item ------------------------------------------------------------
     bool  b6;               // local at esp+0x12
-    b6 = g_mission->clock_set == 0 || !(0.0f <= timer_elapsed(&g_mission->clock)) || *(g_windows.dq.end() - 1) == 0;
+    b6 = g_mission->clock_set == 0 || !(0.0f <= timer_elapsed(&g_mission->clock)) || current_screen_id() == 0;
     if (g_pending_action != -1) {
         if (g_pending_action == 0) {
             g_mission->nav.build_geometry();
@@ -692,7 +687,7 @@ void MissionBlocker::frame_update(float dt)
     // ---- region-change / texture timers ------------------------------------------------------------
     {
         __int64 d = g_ticks[timer_a.clock] - timer_a.start;
-        if ((float)d * 1e-5f > g_f590b38 && g_mission->player_id >= 0) {
+        if ((float)d * 1e-5f > 8.0f && g_mission->player_id >= 0) {
             order_state = 0;
             gui_timer& tb = timer_b;
             __int64 d2 = g_ticks[tb.clock] - tb.start;
@@ -711,9 +706,10 @@ void MissionBlocker::frame_update(float dt)
     }
 
     // ---- item-use keys + sound slots ---------------------------------------------------------------
+    int player = g_mission->player_id;
     unsigned char flag13 = 0;   // esp+0x13 ("value valid")
     int val14 = -1;             // esp+0x14, the slot sdt had
-    if (g_mission->player_id >= 0) {
+    if (player >= 0) {
         if (pressed_s261e0(g_game_keys.entry[4], 2) && sel_mode == 4 && sel_valid != 0) {
             WL_MARKER(12)
             int v = g_game->scenes[g_mission->scene_idx].f7c[sel_target];
@@ -853,7 +849,7 @@ no_chest:
         }
     }
     if (g_presentation != 0) {
-        pres.pick((int*)&PickArg_s261e0());
+        pres.pick(&val14);
         __int64 d = g_ticks[pres.tick.clock] - pres.tick.start;
         if ((float)d * 1e-5f > pres.duration) {
             widget_mgr* p = &pres;
@@ -994,7 +990,7 @@ no_chest:
         g_mission_ctx.tick();
         g_mission_ctx.key_mask |= 8;
     }
-    g_map_flags.commit((char*)&CommitArg_s261e0());
+    g_map_flags.commit((char*)&flag13);
 
     }
 after:

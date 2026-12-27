@@ -310,13 +310,20 @@ def set_consts(f):
 
 
 def is_byte_exact(retail, ours):
-    """Same length and the same bytes outside our relocated fields, and every literal constant agrees."""
+    """Same length and the same bytes outside our relocated fields, every literal constant agrees, and every symbol our
+    fields name has one address in the original."""
     if len(retail.code) != len(ours.code):
         return False
     mask = {o + k for o in ours.relocs for k in range(4)}
     if any(retail.code[i] != ours.code[i] for i in range(len(ours.code)) if i not in mask):
         return False
     set_consts(ours)
+    base = {}            # one address per symbol: two loads with their members swapped have the same masked bytes
+    for o, t in ours.relocs.items():
+        if t[0] == "sym" and t[2] == 0x06:
+            b = (struct.unpack_from("<I", retail.code, o)[0] - t[3]) & 0xffffffff
+            if base.setdefault(t[1], b) != b:
+                return False
     for o, t in ours.relocs.items():
         if t[2] == 0x06 and not const_ok(("abs", struct.unpack_from("<I", retail.code, o)[0]), t):
             return False

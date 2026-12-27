@@ -1,5 +1,22 @@
 {
  "rows": {
+  "005261e0": {
+   "src": "src/game/mission/mission_frame_update.cpp",
+   "symbol": "?frame_update@MissionBlocker@@UAEXM@Z",
+   "tier": "C2FORCE-PROVEN",
+   "layer": "region",
+   "level": "L1",
+   "frame_model": false,
+   "assumes": [],
+   "detail": "regions: 1718 cuts (1717 lock-step), 1 angr regions (1 proved, 1 with fine cuts), 0 switch tables, 446 relocation pairs, 3s",
+   "directives": 5,
+   "directive_file": "match/c2force/005261e0.c2force",
+   "directive_sha1": "06ab0df013c036bbaa1af94a626ee5791a848ac6",
+   "build": "c2142796ffb517895a9e5a6f695a997f1ccc213649edce2f6fd37ded82cd78fc",
+   "flags": "/O2 /MT /Gy /TP",
+   "bundle": "docs/c2force_proofs/005261e0.json",
+   "proved": "2026-12-26"
+  },
   "00529ec0": {
    "src": "src/game/mission/mission_hud_and_orders.cpp",
    "symbol": "?probe_interaction@MissionBlocker@@QAEXXZ",
@@ -19,5 +36,5 @@
   }
  },
  "what": "rows proved c2force + proof (tools/matching/c2force_prove.py, tier C2FORCE-PROVEN): the c2force-forced build of our source, under the directive file match/c2force/<va>.c2force, proved equivalent to the original by tools/equiv. The claim is about our source under those directives, not about the stock build; counted apart from byte-exact, PASS, PROVEN and c2force-equivalent rows.",
- "when": "2026-12-26T19:49:06-06:00"
+ "when": "2026-12-26T20:25:08-06:00"
 }

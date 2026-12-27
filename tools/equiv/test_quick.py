@@ -147,3 +147,18 @@ def test_real_row_likely_equivalent():
     out = []
     r = quick.run(0x43dcb0, row["src"], row["symbol"], log=out.append, emu=False)
     assert r["verdict"] in ("likely-equivalent", "equivalent", "match"), out
+
+
+def test_swapped_members_are_not_byte_exact():
+    """mission_frame_update 0x5261e0: two loads with their members swapped (`dq` size / offset) have the same bytes
+    outside the relocated fields; one symbol would need two addresses, so the pair is not byte-exact"""
+    import struct
+
+    def load2(a, b):
+        return b"\x8b\x15" + struct.pack("<I", a) + b"\x8b\x0d" + struct.pack("<I", b) + b"\xc3"
+
+    def exact(m1, m2):
+        r = Func(0x401000, load2(0xa73a08, 0xa73a04), {2: ("abs", 0xa73a08), 8: ("abs", 0xa73a04)}, "r", "retail", {})
+        o = Func(0x401000, load2(m1, m2), {2: ("sym", "?g@@3HA", 6, m1), 8: ("sym", "?g@@3HA", 6, m2)}, "o", "ours", {})
+        return FN.is_byte_exact(r, o)
+    assert exact(0x88, 0x84) and not exact(0x84, 0x88)

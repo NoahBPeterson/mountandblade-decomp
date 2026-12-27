@@ -1,0 +1,9 @@
+# c2force directives (../vs2005-cpp docs/c2/c2force.md), cl 13.10.3052: ?frame_update@MissionBlocker@@UAEXM@Z 0x5261e0.
+# C2FORCE-PROVEN (tools/matching/c2force_prove.py): the forced object is NOT the original's bytes; it is
+# proved equivalent by tools/equiv (docs/c2force_proofs.json). Not in forced.txt, never a match.
+# slots of b6 and flag13, one scratch pair and one order forced; the leftover, the two loads of g_windows.dq's offset and size swapped before an add, proved by the region layer
+slot ?frame_update@MissionBlocker@@UAEXM@Z _b6$108033 -1082
+slot ?frame_update@MissionBlocker@@UAEXM@Z _flag13$108153 -1081
+scratch ?frame_update@MissionBlocker@@UAEXM@Z t3140 edx
+scratch ?frame_update@MissionBlocker@@UAEXM@Z t3139 eax
+corder ?frame_update@MissionBlocker@@UAEXM@Z _b6$108033 < _sdt$107998

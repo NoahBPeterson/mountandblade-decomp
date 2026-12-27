@@ -12,7 +12,7 @@
   }
  },
  "ours": {
-  "sha1": "cc492f8eb258badb7aacf3816d8d59d7d5f2372c",
+  "sha1": "517b6918aa7d0791622e1e10843c3090dfa952eb",
   "edges": {
    "380003d5->380003d7": "dead: edx = edx & 0xf is 0..15, so its sign is clear and the jge at 380003d5 is always taken: `and` leaves SF = OF = 0 and nothing between writes the flags (or the value is tested again unchanged). 380003d0 and edx, 0xf ; 380003d3 mov eax, edx ; 380003d5 jge 0x380003db",
    "380003fc->380003fe": "dead: edx = edx & 0xf is 0..15, so its sign is clear and the jge at 380003fc is always taken: `and` leaves SF = OF = 0 and nothing between writes the flags (or the value is tested again unchanged). 380003d0 and edx, 0xf ; 380003d3 mov eax, edx ; 380003d5 jge 0x380003db ; 380003d7 xor eax, eax ; 380003d9 jmp 0x380003e1 ; 380003db cmp eax, ebx ; 380003dd jle 0x380003e1 ; 380003df mov eax, ebx ; 380003e1 lea eax, [edi + eax*2 + 0x23] ; 380003e5 mov [esp + 0x14], eax ; 380003e9 fild [esp + 0x14] ; 380003ed fcomp [ecx + 0xa0] ; 380003f3 fnstsw ax ; 380003f5 test ah, 5 ; 380003f8 jp 0x3800041a ; 380003fa test edx, edx ; 380003fc jge 0x38000402",

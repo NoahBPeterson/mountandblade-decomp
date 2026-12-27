@@ -226,8 +226,8 @@ void Game::start_new_game()
     timer1a298.start = g_ticks[timer1a298.clock];
 
     if (g_cfg.skip_tutorial == 0) {
-        for (int i = 0; i < (int)(sizeof(g_windows.arr) / sizeof(g_windows.arr[0])); i++)   // every screen's w08
-            g_windows.arr[i]->w08 = 0;
+        for (int at = 0; at < (int)sizeof(g_windows.arr); at += sizeof(head_rec*))   // every screen's w08, by byte offset: the original counts 0..0x78 signed
+            (*(head_rec**)((char*)g_windows.arr + at))->w08 = 0;
     }
 
     current_hours = -1;
