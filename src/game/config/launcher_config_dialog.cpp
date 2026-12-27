@@ -109,14 +109,16 @@ void GameApp::fill_video_tab()
     RECT rc;
     GetWindowRect(options_hwnd, &dlg);
     GetWindowRect(tabs, &rc);
-    rc.bottom -= 0x3c;
-    rc.right -= 10;
     rc.left -= 10;
+    rc.right -= 10;
     rc.top -= 0x3c;
+    rc.bottom -= 0x3c;
     // the tab's design-unit edge scaled to the dialog's size (480 x 421 units, 0x4cf921..0x4cf995), less the corner
+    float dlg_width = (float)(dlg.right - dlg.left);
+    float dlg_height = (float)(dlg.bottom - dlg.top);
     SetWindowPos(tabs, NULL, rc.left - dlg.left, rc.top - dlg.top,
-                 (int)((float)(dlg.right - dlg.left) * (float)rc.right * g_width_scale - (float)rc.left),
-                 (int)((float)(dlg.bottom - dlg.top) * (float)rc.bottom * g_height_scale - (float)rc.top), 0x14);
+                 (int)(dlg_width * (float)rc.right * g_width_scale - (float)rc.left),
+                 (int)(dlg_height * (float)rc.bottom * g_height_scale - (float)rc.top), 0x14);
 
     HWND modes = GetDlgItem(options_hwnd, 0x45f);
     if (modes) {

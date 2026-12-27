@@ -9,15 +9,15 @@
 // The vector<tstring> destructor is expanded in place in both includers (the original's list_modes destroys each element with
 // an out-of-line ~tstring 0x42bc40 and frees the block itself; no 0x42d390 call in 0x4cf100..0x4d0620 nor in 0x4e05c0). The shared
 // headers declare the specialization out of line (0x42d390) for the callers that use it; this defines it inline for these TUs.
+// The body is the library's own _Tidy.
 namespace std {
 template<> __forceinline void vector<tstring, allocator<tstring> >::_Tidy()
 {
-    iterator f = begin();
-    if (&*f != 0) {
-        for (iterator p = f; p != end(); ++p)
-            p->~tstring();
-        operator delete(&*f);
+    if (_Myfirst != 0) {
+        _Destroy(_Myfirst, _Mylast);
+        this->_Alval.deallocate(_Myfirst, _Myend - _Myfirst);
     }
+    _Myfirst = 0, _Mylast = 0, _Myend = 0;
 }
 }
 
