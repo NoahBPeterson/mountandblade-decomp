@@ -180,6 +180,53 @@ def test_blocked_edges_are_listed():
     assert all(r.startswith("blocked: only reachable past call @00001000") for r in u.values()), u
 
 
+def _edge_report(code, covered, faulted=(), stopped=None, returned=None, mem=None):
+    """edge_report on a hand-made function: `covered` / `faulted` edges and calls that stopped a run."""
+    import types
+    c = cfg_of(code)
+    side = types.SimpleNamespace(cfg=c, edges=set(covered), site_stops=stopped or {}, site_returned=returned or {})
+    r = equiv.Runner.__new__(equiv.Runner)
+    r.orig, r.ours, r.fault_edges = side, None, {"orig": set(faulted), "ours": set()}
+    r.m = types.SimpleNamespace(read=lambda a, n: code[a - 0x1000:a - 0x1000 + n])
+    return equiv.edge_report(r, side, types.SimpleNamespace(nan=False, nan_edge=None, prove_dead=False, edge_proofs=None))
+
+
+def test_an_edge_that_only_faults_is_missed_not_unreachable():
+    """PASS = every edge an input can take was tested (user, 2026-12-26). setup_item_meshes 0x47cfe0 passed with its
+    item-sound edge excused as "leads straight to a fault in both builds"; captured game states take it."""
+    code = bytes.fromhex("85c0" "7401" "90" "c3")             # test eax, eax; je +1; nop; ret
+    r = _edge_report(code, {(0x1002, 0x1005)}, faulted={(0x1002, 0x1004)})
+    assert r["missed_n"] == 1 and not r["unreachable"] and r["required"] == r["total"] == 2, r
+    assert r["untested"][0]["reason"].startswith("leads straight to a fault"), r
+
+
+def test_edges_past_a_call_that_happened_to_exit_are_missed():
+    """start_new_game 0x51f1a0 passed on 8 of 60 edges: the emulator has no parties.txt, so every run ended at exit()
+    inside a reader. Only a call straight to a function that never returns (mb_error) ends the path for every input."""
+    import struct
+    tail = bytes.fromhex("85c0" "7401" "90" "c3")
+    call = lambda va: b"\xe8" + struct.pack("<i", va - 0x1005) + tail
+    stops = {0x1000: {"exit": 3}}
+    r = _edge_report(call(0x415880), set(), stopped=stops)
+    assert r["missed_n"] == 2 and not r["unreachable"] and len(r["untested"]) == 2, r
+    assert r["untested"][0]["reason"].startswith("blocked: only reachable past call @00001000"), r
+    r = _edge_report(call(0x42cc80), set(), stopped=stops)
+    assert r["missed_n"] == 0 and len(r["unreachable"]) == 2 and not r["untested"], r
+
+
+def test_stub_ret_returns_the_number():
+    """A plain --stub returns a pool object, whose low byte is 0: `test al, al` reads it as failure."""
+    r = equiv.Runner.__new__(equiv.Runner)
+    r.stub_callees, r.stub_kind, r.stub_ret = False, {}, {0x415d60: 1}
+    assert r._stub_result(0x415d60, 0x1234567) == 1
+    r.cur_forced = {0x415d60: 0}                                # one input can take the failure branch
+    assert r._stub_result(0x415d60, 0x1234567) == 0
+    r.cur_forced = {}
+    assert r._stub_result(0x48add0, 0x1234567) & 0xFF == 0
+    assert equiv.parse_args(["x", "415d60", "--stub-ret", "415d60:1"]).stub_ret == ["415d60:1"]
+
+
+
 # ---------------------------------------------------------------------- (f) harness regressions
 
 def test_state_is_restored_between_runs():
@@ -572,11 +619,12 @@ def test_forced_result_is_an_edit_and_a_steered_candidate():
         os.remove(path)
 
 
-def test_fault_only_edge_is_unreachable():
-    """0x48f480: the NULL-vector arm of the size idiom reads first[-1]: every input taking it faults in both builds,
-    so the edge is reported unreachable with that reason, not missed."""
+def test_fault_only_edge_is_missed():
+    """0x48f480: the NULL-vector arm of the size idiom reads first[-1]: every input taking it faults in both builds.
+    That was excused as unreachable; it is untested, so the row is not a PASS without a proof (--edge-proofs)."""
     r = _row("container_and_tableau_misc", 0x48f480, "src/game/ui/widgets/container_and_tableau_misc.cpp")
-    assert r["verdict"] == "PASS" and any("fault" in u["reason"] for u in r["edges"]["orig"]["unreachable"]), r
+    e = r["edges"]["orig"]
+    assert r["verdict"] == "WEAK" and e["missed_n"] and any("fault" in u["reason"] for u in e["untested"]), r
 
 
 def test_import_float_args_are_fp_judged():

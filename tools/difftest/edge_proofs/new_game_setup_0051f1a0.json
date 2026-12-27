@@ -1,0 +1,24 @@
+{
+ "row": "new_game_setup 0051f1a0",
+ "note": "2026-12-26: Game::start_new_game, the `if (v < 0) v = 0` arm of the clamped skill nibble (v & 0xf). Each instruction list was checked by work/equiv_results/2026-12-26/items/ngsp.py.",
+ "orig": {
+  "sha1": "e5f0577cc0caeb866a300e8c290b74790b47b387",
+  "edges": {
+   "0051f575->0051f577": "dead: edx = edx & 0xf is 0..15, so its sign is clear and the jge at 51f575 is always taken: `and` leaves SF = OF = 0 and nothing between writes the flags (or the value is tested again unchanged). 51f570 and edx, 0xf ; 51f573 mov eax, edx ; 51f575 jge 0x51f57b",
+   "0051f59c->0051f59e": "dead: edx = edx & 0xf is 0..15, so its sign is clear and the jge at 51f59c is always taken: `and` leaves SF = OF = 0 and nothing between writes the flags (or the value is tested again unchanged). 51f570 and edx, 0xf ; 51f573 mov eax, edx ; 51f575 jge 0x51f57b ; 51f577 xor eax, eax ; 51f579 jmp 0x51f581 ; 51f57b cmp eax, ebx ; 51f57d jle 0x51f581 ; 51f57f mov eax, ebx ; 51f581 lea eax, [edi + eax*2 + 0x23] ; 51f585 mov [esp + 0x14], eax ; 51f589 fild [esp + 0x14] ; 51f58d fcomp [ecx + 0xa0] ; 51f593 fnstsw ax ; 51f595 test ah, 5 ; 51f598 jp 0x51f5ba ; 51f59a test edx, edx ; 51f59c jge 0x51f5a2",
+   "0051f606->0051f608": "dead: edx = edx & 0xf is 0..15, so its sign is clear and the jge at 51f606 is always taken: `and` leaves SF = OF = 0 and nothing between writes the flags (or the value is tested again unchanged). 51f601 and edx, 0xf ; 51f604 mov eax, edx ; 51f606 jge 0x51f60c",
+   "0051f62d->0051f62f": "dead: edx = edx & 0xf is 0..15, so its sign is clear and the jge at 51f62d is always taken: `and` leaves SF = OF = 0 and nothing between writes the flags (or the value is tested again unchanged). 51f601 and edx, 0xf ; 51f604 mov eax, edx ; 51f606 jge 0x51f60c ; 51f608 xor eax, eax ; 51f60a jmp 0x51f612 ; 51f60c cmp eax, ebx ; 51f60e jle 0x51f612 ; 51f610 mov eax, ebx ; 51f612 lea eax, [edi + eax*2 + 0x23] ; 51f616 mov [esp + 0x14], eax ; 51f61a fild [esp + 0x14] ; 51f61e fcomp [ecx + 0xa0] ; 51f624 fnstsw ax ; 51f626 test ah, 5 ; 51f629 jp 0x51f64b ; 51f62b test edx, edx ; 51f62d jge 0x51f633",
+   "0051f6b1->0051f6b3": "dead: ecx = ecx & 0xf is 0..15, so its sign is clear and the jge at 51f6b1 is always taken: `and` leaves SF = OF = 0 and nothing between writes the flags (or the value is tested again unchanged). 51f6ae and ecx, 0xf ; 51f6b1 jge 0x51f6b7"
+  }
+ },
+ "ours": {
+  "sha1": "cc492f8eb258badb7aacf3816d8d59d7d5f2372c",
+  "edges": {
+   "380003d5->380003d7": "dead: edx = edx & 0xf is 0..15, so its sign is clear and the jge at 380003d5 is always taken: `and` leaves SF = OF = 0 and nothing between writes the flags (or the value is tested again unchanged). 380003d0 and edx, 0xf ; 380003d3 mov eax, edx ; 380003d5 jge 0x380003db",
+   "380003fc->380003fe": "dead: edx = edx & 0xf is 0..15, so its sign is clear and the jge at 380003fc is always taken: `and` leaves SF = OF = 0 and nothing between writes the flags (or the value is tested again unchanged). 380003d0 and edx, 0xf ; 380003d3 mov eax, edx ; 380003d5 jge 0x380003db ; 380003d7 xor eax, eax ; 380003d9 jmp 0x380003e1 ; 380003db cmp eax, ebx ; 380003dd jle 0x380003e1 ; 380003df mov eax, ebx ; 380003e1 lea eax, [edi + eax*2 + 0x23] ; 380003e5 mov [esp + 0x14], eax ; 380003e9 fild [esp + 0x14] ; 380003ed fcomp [ecx + 0xa0] ; 380003f3 fnstsw ax ; 380003f5 test ah, 5 ; 380003f8 jp 0x3800041a ; 380003fa test edx, edx ; 380003fc jge 0x38000402",
+   "38000466->38000468": "dead: edx = edx & 0xf is 0..15, so its sign is clear and the jge at 38000466 is always taken: `and` leaves SF = OF = 0 and nothing between writes the flags (or the value is tested again unchanged). 38000461 and edx, 0xf ; 38000464 mov eax, edx ; 38000466 jge 0x3800046c",
+   "3800048d->3800048f": "dead: edx = edx & 0xf is 0..15, so its sign is clear and the jge at 3800048d is always taken: `and` leaves SF = OF = 0 and nothing between writes the flags (or the value is tested again unchanged). 38000461 and edx, 0xf ; 38000464 mov eax, edx ; 38000466 jge 0x3800046c ; 38000468 xor eax, eax ; 3800046a jmp 0x38000472 ; 3800046c cmp eax, ebx ; 3800046e jle 0x38000472 ; 38000470 mov eax, ebx ; 38000472 lea eax, [edi + eax*2 + 0x23] ; 38000476 mov [esp + 0x14], eax ; 3800047a fild [esp + 0x14] ; 3800047e fcomp [ecx + 0xa0] ; 38000484 fnstsw ax ; 38000486 test ah, 5 ; 38000489 jp 0x380004ab ; 3800048b test edx, edx ; 3800048d jge 0x38000493",
+   "38000511->38000513": "dead: ecx = ecx & 0xf is 0..15, so its sign is clear and the jge at 38000511 is always taken: `and` leaves SF = OF = 0 and nothing between writes the flags (or the value is tested again unchanged). 3800050e and ecx, 0xf ; 38000511 jge 0x38000517"
+  }
+ }
+}

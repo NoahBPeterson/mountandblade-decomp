@@ -1,0 +1,20 @@
+{
+ "row": "collision_shapes 00408e60",
+ "note": "2026-12-26: renderer::draw_polygon, the loops' second pass of 4 points (n >= 8). These edges were excused as 'faults in both builds'; this is the argument. Ours has the same loops; its frame is 4 bytes smaller and the array still ends at the return address.",
+ "orig": {
+  "sha1": "6d0a3eb0f7470ffcd6da4cdde1e08222faacfca8",
+  "edges": {
+   "00408f14->00408eb0": "dead (every path through it ends in a wild return): the edge is the back edge of a loop that handles 4 points a pass, taken only with n >= 8 (0x408e82..0x408e9e, 0x408f55..0x408fb0, 0x40925b..0x40926a: count (n - 4) / 4 + 1 of the same n in edi). With n >= 8 the third loop always runs a second pass: its first pass writes the 24 floats of lines[24] at [esp+0xa8]..[esp+0x107] and adds 0x18 to ecx, so the second writes from [esp+0x108], the return address (0xf8 of locals + 4 pushes), with a point's coordinate (0x409286). Nothing restores it, so the function returns to that float; the arrays hold 4 points. Run with 8 points (2026-12-26) both builds return to 3fc2147b, the coordinate 1.516.",
+   "00409195->00408fc0": "dead (every path through it ends in a wild return): the edge is the back edge of a loop that handles 4 points a pass, taken only with n >= 8 (0x408e82..0x408e9e, 0x408f55..0x408fb0, 0x40925b..0x40926a: count (n - 4) / 4 + 1 of the same n in edi). With n >= 8 the third loop always runs a second pass: its first pass writes the 24 floats of lines[24] at [esp+0xa8]..[esp+0x107] and adds 0x18 to ecx, so the second writes from [esp+0x108], the return address (0xf8 of locals + 4 pushes), with a point's coordinate (0x409286). Nothing restores it, so the function returns to that float; the arrays hold 4 points. Run with 8 points (2026-12-26) both builds return to 3fc2147b, the coordinate 1.516.",
+   "004093a7->00409283": "dead (every path through it ends in a wild return): the edge is the back edge of a loop that handles 4 points a pass, taken only with n >= 8 (0x408e82..0x408e9e, 0x408f55..0x408fb0, 0x40925b..0x40926a: count (n - 4) / 4 + 1 of the same n in edi). With n >= 8 the third loop always runs a second pass: its first pass writes the 24 floats of lines[24] at [esp+0xa8]..[esp+0x107] and adds 0x18 to ecx, so the second writes from [esp+0x108], the return address (0xf8 of locals + 4 pushes), with a point's coordinate (0x409286). Nothing restores it, so the function returns to that float; the arrays hold 4 points. Run with 8 points (2026-12-26) both builds return to 3fc2147b, the coordinate 1.516."
+  }
+ },
+ "ours": {
+  "sha1": "5eac0287694d2d0c9347b2c40b2429124622ba2a",
+  "edges": {
+   "300000b4->30000050": "dead (every path through it ends in a wild return): the original's argument with our numbers. The back edge of a loop of 4 points a pass, taken only with n >= 8. The third loop's first pass writes lines[24] at [esp+0xa4]..[esp+0x103] (0x30000406) and moves ecx on by 24 floats; the second writes from [esp+0x104], the return address (0xf4 of locals + 4 pushes), so the function returns to a coordinate. Run with 8 points both builds return to 3fc2147b.",
+   "3000032d->30000160": "dead (every path through it ends in a wild return): the original's argument with our numbers. The back edge of a loop of 4 points a pass, taken only with n >= 8. The third loop's first pass writes lines[24] at [esp+0xa4]..[esp+0x103] (0x30000406) and moves ecx on by 24 floats; the second writes from [esp+0x104], the return address (0xf4 of locals + 4 pushes), so the function returns to a coordinate. Run with 8 points both builds return to 3fc2147b.",
+   "3000051c->30000403": "dead (every path through it ends in a wild return): the original's argument with our numbers. The back edge of a loop of 4 points a pass, taken only with n >= 8. The third loop's first pass writes lines[24] at [esp+0xa4]..[esp+0x103] (0x30000406) and moves ecx on by 24 floats; the second writes from [esp+0x104], the return address (0xf4 of locals + 4 pushes), so the function returns to a coordinate. Run with 8 points both builds return to 3fc2147b."
+  }
+ }
+}

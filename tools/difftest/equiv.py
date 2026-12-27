@@ -3516,6 +3516,11 @@ class Runner:
             va_, _, ks = spec.partition(":")
             self.stub_out.setdefault(int(va_, 16), []).extend(int(x) for x in ks.split("+") if x)
             stubs.add(int(va_, 16))
+        self.stub_ret = {}          # --stub-ret: callee -> the number its stub returns
+        for spec in getattr(opts, "stub_ret", None) or ():
+            va_, _, n_ = spec.partition(":")
+            self.stub_ret[int(va_, 16)] = int(n_, 0) & 0xFFFFFFFF
+            stubs.add(int(va_, 16))
         if self.stub_callees:
             # a transparent callee runs (its inner calls are the trace): a stub there would drop the call's effects on
             # the side that calls it while the other build, which expands it inline (std-library code, --transparent,
@@ -4093,6 +4098,8 @@ class Runner:
         uses as a number (party_index 0x48ad00: an index into the party pages) 0, 1 or a small int. Chosen per
         callee from the original's code, so both builds get the same value; the input picks it through
         Input.fake_ret like a fake call's."""
+        if sva in getattr(self, "stub_ret", ()):                # Input.forced: this input takes the other answer (open failed)
+            return (getattr(self, "cur_forced", None) or {}).get(sva, self.stub_ret[sva]) & 0xFFFFFFFF
         ov = self.cur_fake_ret.get(sva) if self.stub_callees else None
         if ov is not None:
             return ov & 0xFFFFFFFF
@@ -5311,7 +5318,7 @@ class Runner:
         h = zlib.crc32(repr(("stub", address, ecx, args)).encode())
         self.fakes.append((address, n, ecx, tuple(args)))
         res = self._stub_result(address, h)
-        if self.stub_kind.get(address) != "int":
+        if self.stub_kind.get(address) != "int" and address not in self.stub_ret:
             self._fresh_stub_object(res)
         uc.reg_write(UC_X86_REG_EAX, res)
         for k in self.stub_out.get(address, ()):
@@ -6585,12 +6592,25 @@ class Runner:
             side.site_stops.setdefault(last, {})
             side.site_stops[last][nm] = side.site_stops[last].get(nm, 0) + 1
 
-    def blocked_calls(self, side):
+    def ends_program(self, site):
+        """True when the call at `site` goes straight to a function that never returns (mb_error, exit, a C++ throw):
+        nothing after it can run on any input. A callee that merely reached an exit in our runs is not one."""
+        try:
+            b = bytes(self.m.read(site, 5))
+        except Exception:
+            return False
+        if b[0] != 0xE8:
+            return False
+        tgt = (site + 5 + struct.unpack("<i", b[1:])[0]) & 0xFFFFFFFF
+        return tgt in NORETURN_VAS or tgt in {v for n, v in RS_db_lib_full().items() if n.lstrip("_") in NORETURN_NAMES}
+
+    def blocked_calls(self, side, ends=None):
         """{call site: description} for sites that never returned and stopped at an unmodelled import, a
-        C++ throw or a pure virtual call (never an input-dependent handler stop such as a huge malloc)."""
+        C++ throw or a pure virtual call (never an input-dependent handler stop such as a huge malloc).
+        ends=True: only those whose callee can never return (ends_program); ends=False: only the others."""
         out = {}
         for a, stops in side.site_stops.items():
-            if side.site_returned.get(a, 0) == 0:
+            if side.site_returned.get(a, 0) == 0 and (ends is None or self.ends_program(a) == ends):
                 out[a] = "never returned: stopped at %s in all %d runs that reached it" % (
                     "/".join("%s (%s)" % (n, NORETURN_WHY.get(n, "unmodelled import")) for n in sorted(stops)),
                     sum(stops.values()))
@@ -8606,7 +8626,7 @@ def _test_function(sid, va, opts, log=print):
     opts.transparent_std = []
     if not getattr(opts, "no_std_transparent", False):
         explicit = set(getattr(opts, "stub", None) or ()) | \
-            {int(s_.partition(":")[0], 16) for s_ in getattr(opts, "stub_out", None) or ()}
+            {int(s_.partition(":")[0], 16) for k_ in ("stub_out", "stub_ret") for s_ in getattr(opts, k_, None) or ()}
         opts.transparent_std = std_transparent(t, explicit)
         if opts.transparent_std:
             out["transparent_std"] = ["%08x" % v for v in opts.transparent_std]
@@ -9396,6 +9416,8 @@ def mismatch_sig(d):
 NORETURN_WHY = {"_purecall": "pure virtual call", "_CxxThrowException": "C++ throw", "RaiseException": "C++ throw",
                 "exit": "process exit", "_exit": "process exit", "abort": "process exit",
                 "SetUnhandledExceptionFilter": "process exit"}
+NORETURN_VAS = {0x42cc80}           # mb_error: message box, exit(-1)
+NORETURN_NAMES = {n.lstrip("_") for n in NORETURN_WHY if n != "SetUnhandledExceptionFilter"}
 # Run statuses that are a completed run: "exit" is the program terminating (machine.Exit) -- compared on memory and
 # the call traces at that point, never discarded
 FINISHED = ("ok", "exit")
@@ -9458,7 +9480,7 @@ def edge_report(runner, side, opts):
     cfg = side.cfg
     allx = set(cfg.edges)
     cov = side.edges & allx
-    unr = cfg.unreachable(cov, runner.blocked_calls(side), nan=opts.nan or bool(getattr(opts, "nan_edge", None)))
+    unr = cfg.unreachable(cov, runner.blocked_calls(side, True), nan=opts.nan or bool(getattr(opts, "nan_edge", None)))
     proven, pd_unknown = {}, {}
     if getattr(opts, "prove_dead", False):
         # an uncovered edge counts as covered only if z3 proves its branch condition unsatisfiable on every path that
@@ -9489,7 +9511,7 @@ def edge_report(runner, side, opts):
         proven = {e: v[1] for e, v in res.items() if v[0] == "dead"}
         pd_unknown = {e: v[1] for e, v in res.items() if v[0] != "dead"}
         if proven:
-            unr = cfg.unreachable(cov, runner.blocked_calls(side), nan=opts.nan or bool(getattr(opts, "nan_edge", None)),
+            unr = cfg.unreachable(cov, runner.blocked_calls(side, True), nan=opts.nan or bool(getattr(opts, "nan_edge", None)),
                                   extra={e: "proven-dead: " + n for e, n in proven.items()})
     manual = edge_proofs(runner, side, opts, allx - cov - set(unr))
     if manual:
@@ -9497,19 +9519,25 @@ def edge_report(runner, side, opts):
         # or two-pass fact the z3 prover cannot see, a path that ends in a fault of both builds outside the function, ...)
         extra_ = {e: "proven-dead: " + n for e, n in proven.items()}
         extra_.update({e: "manual proof: " + n for e, n in manual.items()})
-        unr = cfg.unreachable(cov, runner.blocked_calls(side), nan=opts.nan or bool(getattr(opts, "nan_edge", None)), extra=extra_)
-    # an edge into the faulting block of inputs on which BOTH builds fault, that no valid run took: the path
-    # cannot complete -- the NULL-vector arm of `n = first ? (last - first) >> 2 : 0` that then reads
-    # first[n - 1] (mission_4 0x48f480) -- so it is not coverage a valid input could add
+        unr = cfg.unreachable(cov, runner.blocked_calls(side, True), nan=opts.nan or bool(getattr(opts, "nan_edge", None)), extra=extra_)
+    # PASS means every edge that can be taken was tested (user, 2026-12-26). An edge every input faulted behind, or one
+    # past a call that never returned in our runs, is missed, not unreachable: the game takes it and the code there was
+    # never compared (setup_item_meshes 0x47cfe0: the item sound). `untested` says what stopped the runs, so the fix (a
+    # stub, a larger budget, a captured state) is clear; an edge no input can take needs a proof (--prove-dead, --edge-proofs).
     fo = getattr(runner, "fault_edges", {}).get("orig" if side is runner.orig else "ours", set())
-    for e in allx - cov - set(unr):
-        if e in fo:
-            unr[e] = "leads straight to a fault in both builds (every input that took it)"
+    left = allx - cov - set(unr)
+    untested = {e: "leads straight to a fault in both builds (every input that took it)" for e in left if e in fo}
+    stopped = runner.blocked_calls(side, False)
+    if stopped:
+        for e, why in cfg.unreachable(cov, stopped, nan=True).items():
+            if e in left and why.startswith("blocked"):
+                untested.setdefault(e, why)
     missed = sorted(allx - cov - set(unr))
     req = len(allx) - len(unr)
     return {"total": len(allx), "covered": len(cov), "required": req,
             "pct": round(100.0 * len(cov) / req, 1) if req else 100.0,
             "unreachable": [{"edge": CF.fmt_edge(e), "reason": unr[e]} for e in sorted(unr)],
+            "untested": [{"edge": CF.fmt_edge(e), "reason": untested[e]} for e in sorted(untested)],
             "missed_n": len(missed), "missed": [CF.fmt_edge(e) for e in missed[:None if getattr(opts, "full_edges", False) else 64]],
             **({"proven_dead": [{"edge": CF.fmt_edge(e), "proof": n} for e, n in sorted(proven.items())],
                 "prove_unknown": [{"edge": CF.fmt_edge(e), "reason": pd_unknown.get(e, "")} for e in missed]}
@@ -9657,6 +9685,9 @@ def parse_args(argv=None):
     ap.add_argument("--stub-out", action="append", metavar="VA:N[+N]",
                     help="stub image function VA (hex) and store a pool object through its N-th (1-based) stack "
                          "argument: an out-parameter its callers loop on (world::floor_at 0x439be0:3)")
+    ap.add_argument("--stub-ret", action="append", metavar="VA:N",
+                    help="stub image function VA (hex) and return the number N: a success flag its callers test. The object "
+                         "a plain --stub returns has a zero low byte, so a bool reads as false (open_read_text 0x415d60:1)")
     ap.add_argument("--loop-repair", dest="loop_repair", action="store_true",
                     default=os.environ.get("DIFFTEST_LOOP_REPAIR") == "1",
                     help="shrink the input dword that set a runaway loop's trip count when the original is cut off by "
@@ -9907,6 +9938,11 @@ def print_result(r):
                 e = r["edges"][nm]
                 if e["missed_n"]:
                     print("      %s missed: %s%s" % (nm, " ".join(e["missed"][:8]), " ..." if e["missed_n"] > 8 else ""))
+                groups = {}
+                for u in e.get("untested", ()):
+                    groups.setdefault(u["reason"], []).append(u["edge"])
+                for why, es in groups.items():
+                    print("      %s of these, %d stopped by: %s [%s%s]" % (nm, len(es), why, " ".join(es[:4]), " ..." if len(es) > 4 else ""))
                 groups = {}
                 for u in e["unreachable"]:
                     groups.setdefault(u["reason"], []).append(u["edge"])
