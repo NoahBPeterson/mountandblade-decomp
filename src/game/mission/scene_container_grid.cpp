@@ -295,6 +295,32 @@ void Mission::reset()
 
 // Timer::elapsed (0x432c10) as setup_ambient expands it
 static __forceinline float timer_elapsed(const Timer& t) { return (float)(g_ticks[t.clock] - t.start) * 1e-5f; }
+// EnvRow::get_dir 0x463610 with its two rotations: visible here too, as a header inline in the original (the same definition as
+// game/data/troop_inventory.cpp; the row owner wins the link). With its summary the caller keeps values across the two calls (codegen.md 18.3).
+static __forceinline void env_rotate_x(rgl::vector4& v, float a)
+{
+    float c = (float)cos(a);
+    float s = (float)sin(a);
+    float y = c * v.y - s * v.z;
+    v.z = c * v.z + s * v.y;
+    v.y = y;
+}
+static __forceinline void env_rotate_z(rgl::vector4& v, float a)
+{
+    float c = (float)cos(a);
+    float s = (float)sin(a);
+    float x = c * v.x - s * v.y;
+    v.y = c * v.y + s * v.x;
+    v.x = x;
+}
+inline rgl::vector4 EnvRow::get_dir(int a, int b)
+{
+    rgl::vector4 v(0.0f, -1.0f, 0.0f);
+    env_rotate_x(v, sun_angle * 0.017453292f);
+    env_rotate_z(v, (float)(a - 12) * -0.017453292f * 15.0);
+    return v;
+}
+
 // @ 0x4792d0
 void Mission::setup_ambient(int level_idx, int spec_idx, float t)
 {
