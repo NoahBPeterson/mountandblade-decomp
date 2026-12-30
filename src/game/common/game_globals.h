@@ -25,8 +25,6 @@ extern float g_map_max_y; // 0x5aa11c
 extern float g_map_min_x; // 0x5aa120
 // game_variables key "map_min_y" (options_dialog_and_module_tables.cpp);
 extern float g_map_min_y; // 0x5aa124
-// Same word (agent_logic.h g_input_flags / agent_logic.cpp g_flags_5e2470).
-extern unsigned g_input_flags; // 0x5e2470
 #include "game/script/script_globals.h"   // g_cur_param, g_lineno, g_script_error, g_cur_opcode, g_or_latch (0x5e2590..0x5e25a4)
 #include "game/data/module_settings.h"      // ModuleSettings, g_module_settings (0xa180f8, defined in game/app/options_dialog_and_module_tables.cpp)
 // Event of the loader thread (winmain_and_menu_screens.cpp init sets g_mt_inited then InitializeCriticalSection(&g_mt_cs));

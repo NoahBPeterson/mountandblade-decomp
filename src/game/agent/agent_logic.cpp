@@ -3414,7 +3414,9 @@ extern int g_propkind_count;                                // 0x5e29e0
 
 // ---- data this module owns (values read from the image once by tools/relink/gen_data.py; docs/standalone_data.md) ----
 
-unsigned g_input_mask;                                      // 0x5e2474
+// File-private: only this file reads or writes the two input words, and with internal linkage cl knows a store
+// through `this` cannot change them (Agent::ai_idle_tick 4 -> 2, Agent::update_ai 30 -> 28).
+static unsigned g_input_mask;                               // 0x5e2474
 
 
 // ---- canonical classes / forwarders (see agent_logic.h) ----------------------------------------------------------------------------
@@ -4006,7 +4008,7 @@ float frand();                                                          // 0x40e
 float __cdecl fmin_ref(const float* a, const float* b);                 // 0x4324b0
 float __cdecl fmax_ref(const float* a, const float* b);                 // 0x4324d0
 float g_dt_scale = 1.0f;                                    // 0x5a9bf0
-unsigned g_input_flags;                                     // 0x5e2470
+static unsigned g_input_flags;                              // 0x5e2470
 
 
 __forceinline ClassInfo* Agent::class_rec()
@@ -4701,9 +4703,9 @@ void Agent::update_ai()
                     set_goal_near(&q, &r0);
                 } else {
                     flag_a = false;
-                    g_input_flags |= 0x20000;
                     ai.target = c;
                     ai.move_mode = 2;
+                    g_input_flags |= 0x20000;
                 }
                 ai.melee_standoff = 0.15f;
             }

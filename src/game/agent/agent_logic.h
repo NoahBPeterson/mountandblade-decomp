@@ -41,8 +41,6 @@ float __cdecl fmin_ref(const float* a, const float* b);                 // 0x432
 float __cdecl fmax_ref(const float* a, const float* b);                 // 0x4324d0
 float __cdecl clamp(const float* x, const float* lo, const float* hi);  // 0x40e3d0
 int __stdcall in_id_set(int id);                                        // 0x432640
-extern unsigned g_input_mask;                                           // 0x5e2474
-extern unsigned g_input_flags;                                          // 0x5e2470
 
 
 // the body resource of a prop (0x44c210) is rgl's body_part (clone_shape 0x4285e0, copy_shape 0x439100)
