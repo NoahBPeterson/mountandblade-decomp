@@ -293,6 +293,43 @@ void Agent::set_default_order()
     set_order(1, block_anim_c, 0x500000f, 1.0f);
 }
 
+// ItemRef::difficulty 0x434c50 and ItemRef::speed_rating 0x434d70 (game/agent/agent_queries.cpp owns the rows): bodies visible in the
+// unit, as the original's were (docs/codegen.md 18.3; `c2.py calleevis`). They only read *this, so the calls kill no global:
+// Agent::attack_speed 0x438360 edit distance 28 -> 21, Agent::damage_factor 0x4385e0 27 -> 12; no other row of the file moves.
+inline int ItemRef::difficulty()      // 0x434c50
+{
+    if (item < 0) return 0;
+    int v = g_items[item].difficulty;
+    if (v != 0) {
+        int m = b.mod;
+        if ((char)g_items[item].type_flags == itp_type_horse) {
+            if (m == imod_timid) return v - 1;
+            if (m == imod_stubborn) return v + 1;
+            if (m == imod_champion) return v + 2;
+        } else {
+            if (m == imod_heavy) return v + 1;
+            if (m == imod_strong) return v + 2;
+            if (m == imod_masterwork) v += 4;
+        }
+    }
+    return v;
+}
+inline int ItemRef::speed_rating()      // 0x434d70
+{
+    if (item < 0) return 100;
+    int v = g_items[item].spd_rtng;
+    if (v != 0) {
+        switch (b.mod) {
+        case imod_balanced: v += 3; break;
+        case imod_tempered: return v;
+        case imod_masterwork: v += 1; break;
+        case imod_heavy: v -= 2; break;
+        case imod_bent:
+        case imod_strong: v -= 3; break;
+        }
+    }
+    return v;
+}
 // @ 0x438360
 float Agent::attack_speed()
 {

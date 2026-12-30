@@ -6681,6 +6681,20 @@ inline __declspec(noinline) unsigned pack_color(const vector4* c)      // 0x40e4
 }
 }
 
+// rgl::unpack_color 0x40e4e0 (engine/physics/collision_shapes.cpp owns the row): body visible in the unit, as the original's was
+// (docs/codegen.md 18.3; `c2.py calleevis`). rgl::mesh::append_skinned 0x44eb00: edit distance 52 -> 38; no other row of the file moves.
+namespace rgl {
+inline __declspec(noinline) vector4 unpack_color(const unsigned* c)      // 0x40e4e0
+{
+    vector4 v;
+    const unsigned char* b = (const unsigned char*)c;
+    v.w = b[3] * (1.0f / 255.0f);
+    v.x = b[2] * (1.0f / 255.0f);
+    v.y = b[1] * (1.0f / 255.0f);
+    v.z = (*c & 0xff) * (1.0f / 255.0f);
+    return v;
+}
+}
 // a point / a direction through a frame, as append_skinned and transform expand them
 static __forceinline vector4 point_by(const mat4& m, const vector4& p)
 {
