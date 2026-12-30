@@ -75,6 +75,7 @@ struct mat3 {
     void rotate_about_s(const float* angle);                                // 0x40e570 (rows f and u about s)
     void rotate_about_f(const float* angle);                                // 0x40e670 (rows s and u about f)
     void rotate_about_u(const float* angle);                                // 0x40e770 (rows s and f about u)
+    void rotate_about_u(float angle) { rotate_about_u(&angle); }            // the by-value form: the angle is the inline's own parameter, stored after the caller's loads (codegen.md 18.10)
     __declspec(noinline) mat3 mul_t(const mat3& b) const;                   // 0x432860 row i, col j = dot(b.row i, this->row j)
 };
 

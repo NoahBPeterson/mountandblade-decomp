@@ -314,10 +314,7 @@ void GameData::spawn_battle_icon(unsigned id)
             tstring nm("battle_icon");
             e->add_mesh((rgl::mesh*)((::resmgr*)&::g_resmgr)->get_object(&nm)->clone());
         }
-        {
-            float angle = 1.5707964f;                       // 0x3fc90fdb (1.5707963f rounds to 0x3fc90fda)
-            e->meshes[0]->local_frame.rotate_about_u(&angle);
-        }
+        e->meshes[0]->local_frame.rotate_about_u(1.5707964f);       // 0x3fc90fdb (1.5707963f rounds to 0x3fc90fda)
 
         rgl::mesh* label = build_legend_mesh(e);     // 0x495b20
 
@@ -389,8 +386,7 @@ void GameData::add_order_arrow(int id)
     o->game_id = id;
     o->map_kind = 1;
     if (o->get_radius() < 0.9f) {
-        id = 0x3f666666;                            // the original reuses the argument slot for the 0.9f
-        o->set_fbc((const float*)&id);
+        o->set_fbc_value(0.9f);                     // the inline's parameter lands in the dead `id` home slot, as in the original
     }
     e->place_on_map();
 }
