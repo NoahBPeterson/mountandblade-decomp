@@ -875,6 +875,113 @@ void Terrain::compute_normals()
 
 // ---- an agent's equipment slots, line of fire ---------------------------------------------------------------------------------
 
+// Bodies the original unit saw (docs/codegen.md 18.3; found by `c2.py calleevis`): Troop::fits_slot 0x462c80 and everything it calls
+// (Troop::slot_value 0x462c00, its helper item_slot_source 0x462ac0, Troop::nibble 0x4351a0, ItemRef::difficulty 0x434c50,
+// ItemKind::is_ranged, ItemKind::is_melee 0x433dc0). game/data/troop_inventory.cpp and game/agent/agent_queries.cpp own the rows. A
+// summary needs the whole chain: fits_slot's body alone leaves pick_slot_item at edit distance 26, the chain gives 0. item_slot_source is
+// file-static in troop_inventory.cpp, so pick_slot_item was very likely compiled in that unit; here it is an inline copy.
+#include "game/data/skill_cap.h"            // g_skill_tbl 0x8ee3100 (Troop::nibble)
+inline unsigned item_type(const ItemKind* k) { return k->type_flags & 0xff; }
+inline __declspec(noinline) void item_slot_source(int item, int* f58_idx, int* nib_idx, int* stat_idx)
+{
+    *f58_idx = -1;
+    *nib_idx = -1;
+    *stat_idx = -1;
+    if (item >= 0) {
+        ItemKind* it = &g_items[item];
+        if (item_type(it) != itp_type_one_handed_wpn && item_type(it) != itp_type_two_handed_wpn && item_type(it) != itp_type_polearm && item_type(it) != itp_type_crossbow) {
+            if (item_type(it) == itp_type_horse) { *nib_idx = 0x18; return; }
+            if (item_type(it) == itp_type_bow) { *nib_idx = 0x21; return; }
+            if (item_type(it) == itp_type_thrown) { *nib_idx = 0x22; return; }
+            if (item_type(it) == itp_type_shield) { *nib_idx = 0x1a; return; }
+            if (item_type(it) != itp_type_head_armor && item_type(it) != itp_type_body_armor && item_type(it) != itp_type_foot_armor && item_type(it) != itp_type_hand_armor)
+                return;
+        }
+        *f58_idx = 0;
+    }
+}
+inline int Troop::nibble(int i)
+{
+    int v = (nib[i / 8] >> ((i % 8) * 4)) & 0xf;
+    if (v < 0) return 0;
+    int cap = g_skill_tbl[i].max_rank;
+    if (v > cap) v = cap;
+    return v;
+}
+inline int ItemRef::difficulty()      // 0x434c50
+{
+    if (item < 0) return 0;
+    int v = g_items[item].difficulty;
+    if (v != 0) {
+        int m = b.mod;
+        if ((char)g_items[item].type_flags == itp_type_horse) {
+            if (m == imod_timid) return v - 1;
+            if (m == imod_stubborn) return v + 1;
+            if (m == imod_champion) return v + 2;
+        } else {
+            if (m == imod_heavy) return v + 1;
+            if (m == imod_strong) return v + 2;
+            if (m == imod_masterwork) v += 4;
+        }
+    }
+    return v;
+}
+inline bool ItemKind::is_ranged()
+{
+    unsigned t = type_flags & 0xff;
+    return t == itp_type_bow || t == itp_type_crossbow || t == itp_type_thrown || t == itp_type_pistol || t == itp_type_musket;
+}
+inline bool ItemKind::is_melee()      // 0x433dc0
+{
+    unsigned t = type_flags & 0xff;
+    return t == itp_type_one_handed_wpn || t == itp_type_two_handed_wpn || t == itp_type_polearm;
+}
+inline int Troop::slot_value(int item)
+{
+    int result = 0;
+    int nib_idx, stat_idx;
+    item_slot_source(item, &item, &nib_idx, &stat_idx);
+    if (item >= 0) result = attributes[item];
+    else if (nib_idx >= 0) result = nibble(nib_idx);
+    else if (stat_idx >= 0) result = (int)stat[stat_idx];
+    return result;
+}
+inline bool Troop::fits_slot(ItemRef* ref, int slot)
+{
+    int item = ref->item;
+    unsigned tf = g_items[item].type_flags;
+    ItemKind* it = &g_items[item];
+    unsigned t = tf & 0xff;
+    bool ok = false;
+    if (flags30 & 0x10) {
+        int need = slot_value(item);
+        if (ref->difficulty() > need) { ok = false; goto done; }
+    }
+    if (slot < 0 || slot > 3) {
+        if (slot == 4) { if (t != itp_type_head_armor) goto done; }
+        else if (slot == 5) { if (t != itp_type_body_armor) goto done; }
+        else if (slot == 6) { if (t != itp_type_foot_armor) goto done; }
+        else if (slot == 7) { if (t != itp_type_hand_armor) goto done; }
+        else {
+            if (slot != 8) {
+                if (slot != 9) goto done;
+                if (t == itp_type_goods) {
+                    if (tf & itp_food) { ok = true; goto done; }
+                    goto done;
+                }
+            }
+            if (t != itp_type_horse) goto done;
+        }
+    } else if (t != itp_type_bolts && t != itp_type_arrows && t != itp_type_bullets) {
+        if (!it->is_ranged() && t != itp_type_shield) {
+            if (it->is_melee()) { ok = true; goto done; }
+            goto done;
+        }
+    }
+    ok = true;
+done:
+    return ok;
+}
 // @ 0x46b190
 ItemRef __cdecl pick_slot_item(int troop, int slot, int mask, int n, int* cand, char remove, char* found)
 {
