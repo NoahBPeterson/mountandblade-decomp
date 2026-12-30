@@ -1,0 +1,13 @@
+# c2force directives (../vs2005-cpp docs/c2/c2force.md), cl 13.10.3052: ?integrate@dynamic_entity@rgl@@UAEXM@Z 0x4260a0.
+# A build forced with them is never a match (docs/matching.md "c2force-equivalent"); check: tools/matching/c2force_chk.py --filter 004260a0
+# derived from the original's bytes; the source differs from stock cl only in these compiler choices
+order ?integrate@dynamic_entity@rgl@@UAEXM@Z 4 70 < 75
+swap ?integrate@dynamic_entity@rgl@@UAEXM@Z 176
+swap ?integrate@dynamic_entity@rgl@@UAEXM@Z 186
+swap ?integrate@dynamic_entity@rgl@@UAEXM@Z 188
+swap ?integrate@dynamic_entity@rgl@@UAEXM@Z 191
+swap ?integrate@dynamic_entity@rgl@@UAEXM@Z 206
+swap ?integrate@dynamic_entity@rgl@@UAEXM@Z 209
+swap ?integrate@dynamic_entity@rgl@@UAEXM@Z 213
+swap ?integrate@dynamic_entity@rgl@@UAEXM@Z 214
+swap ?integrate@dynamic_entity@rgl@@UAEXM@Z 218
