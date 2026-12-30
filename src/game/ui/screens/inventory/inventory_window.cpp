@@ -32,6 +32,7 @@
 #include "game/config/ini_file.h"      // (the shared class header named here too: the resolution audit reads the annotations of directly included headers)
 #include "game/ui/widgets/ui_frame.h"      // (the shared class header named here too: the resolution audit reads the annotations of directly included headers)
 #include "game/data/module_settings.h"      // ModuleSettings, g_module_settings (0xa180f8, defined in game/app/options_dialog_and_module_tables.cpp)
+#include "game/data/skill_cap.h"            // g_skill_tbl 0x8ee3100 (Troop::nibble below)
 #include "game/data/item_kind_include.h"   // g_items 0x5e29d0
 
 // the definition (game/ui/screens/progress_bar_and_load_screens.cpp) takes the widget: this module calls it under that signature (the header keeps the void* spelling other modules use)
@@ -61,6 +62,36 @@ static inline tstring* lookup(const tstring& k)
 
 // (x, y) pair handed to the widget methods
 // (x, y) pair handed to the widget methods: Vec2 of engine/math/vec.h (was Vec2 here)
+
+// Bodies the original unit saw: Troop::inv_count 0x462b60 and the Troop::nibble 0x4351a0 it calls (a summary needs both; inv_count's body
+// alone changes nothing). Found by `c2.py calleevis` (docs/codegen.md 18.3): with them PartyWindow::refresh_page's call to inv_count
+// kills no global and no scratch register pick differs (edit distance 19 -> 0). cl keeps both as calls here.
+inline int Troop::nibble(int i)
+{
+    int v = (nib[i / 8] >> ((i % 8) * 4)) & 0xf;
+    if (v < 0) return 0;
+    int cap = g_skill_tbl[i].max_rank;
+    if (v > cap) v = cap;
+    return v;
+}
+inline int Troop::inv_count()
+{
+    if (!(flags30 & 0x10)) return 0x5a;
+    switch (nibble(12)) {
+    case 0: return 0x1e;
+    case 1: return 0x24;
+    case 2: return 0x2a;
+    case 3: return 0x30;
+    case 4: return 0x36;
+    case 5: return 0x3c;
+    case 6: return 0x42;
+    case 7: return 0x48;
+    case 8: return 0x4e;
+    case 9: return 0x54;
+    case 10: return 0x60;
+    default: return 0x60;
+    }
+}
 
 // @ 0x501a20
 void PartyWindow::make_inventory_menu(int idx)
