@@ -2659,6 +2659,14 @@ address-taken local escape. Either direction can be the original's.
   body, alone and all at once, and scores the function. On the two functions above it prints 0 / 0 for the
   `is_down + is_ready` pair and for `is_night`. A row that gets closer: write that callee's body and what it calls. A row
   that gets worse: the original had no summary for it. Run it before anything else on a near miss.
+- **Sweep** (2026-12-30): `work/match/cv_all.py` ran the probe over 96 open rows of edit distance 60 or less: 11 had a better
+  row. PartyWindow::refresh_page 19 -> 0 (`Troop::inv_count` and the `Troop::nibble` it calls), Rec1208::init_screen 13 -> 2
+  (`AgentTable::get`), Agent::advance_path 24 -> 10 (`PolyMesh::inside`). The stand-in is the best case: after a better row
+  write the callee's REAL body and the bodies of what it calls, then score every row of the file.
+- **Then rewrite the call sites naturally.** Code that was hand-shaped to imitate the original while the callee was opaque
+  (a count cached in a local, a scan written out) can be wrong once the summary exists: in Rec1208::init_screen the
+  written-out agent scan was 4 off with `get` visible, and the plain `for (i = t.first_used(); i < t.count; t.next_used(&i))`
+  with inline bodies calling `get` was 2 (the count is re-read after each scan because next_used advances through a pointer).
 - **Summaries are transitive**: a body gives a summary only if everything it calls has a body too (is_night alone: no
   change; with its two callees: MATCH).
 - **Test each missing body alone AND all together.** One body alone can show nothing while being half of the fix
