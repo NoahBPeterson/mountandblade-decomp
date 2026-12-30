@@ -2860,6 +2860,9 @@ static __forceinline bool mesh_used(const rgl::mesh* m)
 }
 static inline Vec2 v2_scale(const float& s, const float* v) { return Vec2(s * v[0], s * v[1]); }
 
+// Timer::elapsed 0x432c10 (game/common/game_util.cpp owns the row): body visible in the unit, as the original's was (docs/codegen.md 18.3;
+// `c2.py calleevis`): the calls in Party::tick kill no global. Edit distance 32 -> 25; no other row of the file moves.
+inline float Timer::elapsed() const { return (float)(g_ticks[clock] - start) * 1e-5f; }
 // @ 0x4b80d0
 // The per-tick update of a map party: periodic re-planning, steering towards the destination, the nav-mesh probe at the
 // candidate position, the order state machine (chase a party, reach a site, wait next to a party), the party-event trail on
