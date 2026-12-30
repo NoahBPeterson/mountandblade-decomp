@@ -36,4 +36,4 @@
 ../src/game/party/stacks_and_loot.cpp  ?pick_random_item@GameData@@QAEHHHHH@Z  0048ca30  /O2 /MT /Gy /TP
 ../src/game/party/party_map.cpp  ?init_event@GameData@@QAEXPAUTrackRec@@@Z  004b36a0  /O2 /MT /Gy /TP
 ../src/game/agent/agent_logic.cpp  ?update_aim_error@Agent@@QAEXXZ  0043bdb0  /O2 /MT /Gy /TP
-../src/game/agent/agent_logic.cpp  ?update_ai@Agent@@QAEXXZ  004465e0  /O2 /MT /Gy /TP
+../src/game/party/party_map.cpp  ?update_nav@Party@@QAEXXZ  004b7460  /O2 /MT /Gy /TP

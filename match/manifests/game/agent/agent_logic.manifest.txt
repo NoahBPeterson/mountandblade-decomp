@@ -152,3 +152,6 @@
 ../src/game/agent/agent_logic.cpp  ?is_enemy@Agent@@QBE_NPBU1@@Z  00432350  /O2 /MT /Gy /TP
 ../src/game/agent/agent_logic.cpp  ?set_goal_point@Agent@@QAEXUvector4@rgl@@H@Z  0043dcb0  /O2 /MT /Gy /TP
 ../src/game/agent/agent_logic.cpp  ?ai_idle_tick@Agent@@QAEXPBM@Z  0044df30  /O2 /MT /Gy /TP
+../src/game/agent/agent_logic.cpp  ?line_of_sight@Agent@@QAE_NIPAUshape_base@@@Z  00440e30  /O2 /MT /Gy /TP
+../src/game/agent/agent_logic.cpp  ?update_controls@Agent@@QAEXM@Z  004556d0  /O2 /MT /Gy /TP
+../src/game/agent/agent_logic.cpp  ?update_ai@Agent@@QAEXXZ  004465e0  /O2 /MT /Gy /TP

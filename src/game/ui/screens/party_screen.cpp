@@ -1165,7 +1165,7 @@ void PartyScreen::refresh_selection()
 
     int cur = g_game->main_party;
     if (p2 == cur) {
-        int n = PARTIES->get(cur)->first_flagged();
+        int n = (*(GameData* volatile*)&g_game)->parties.get(cur)->first_flagged();
         if (slot_idx > 1 && slot_idx < n)
             move_up->flag2_clear();
         if (slot_idx > 0 && slot_idx < n - 1)
@@ -1261,14 +1261,20 @@ void PartyScreen::refresh_selection()
         if (shown1) {
             upgrade1->show();
             upgrade1->flag2_set();
-            if (ready != 0 && PARTIES->get(p2)->find_or_add(rec->upgrade_troop[0], 0, 0) != -1)
-                room1 = true;
+            if (ready != 0) {
+                unsigned up = rec->upgrade_troop[0];
+                if (PARTIES->get(p2)->find_or_add(up, 0, 0) != -1)
+                    room1 = true;
+            }
         }
         if (shown2) {
             upgrade2->show();
             upgrade2->flag2_set();
-            if (ready != 0 && PARTIES->get(p2)->find_or_add((unsigned)rec->upgrade_troop[1], 0, 0) != -1)
-                room2 = true;
+            if (ready != 0) {
+                unsigned up = (unsigned)rec->upgrade_troop[1];
+                if (PARTIES->get(p2)->find_or_add(up, 0, 0) != -1)
+                    room2 = true;
+            }
         }
     }
     if (room1) {                                    // 0x507031..0x507064

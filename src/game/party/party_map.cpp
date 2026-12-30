@@ -2601,6 +2601,7 @@ have_face:
 
     if (!needs_repath || !tf || mesh->m4 == tf->m4)
         return;
+    bool ok;
     if (start_path(tf->m4, dest.x, dest.y)) {
         route_failed = 0;
         face_id = tf->m4;
@@ -2625,11 +2626,15 @@ have_face:
             cursor = cur + 1;
             progress++;
         }
-        moving = 1;
-        step_route();
+        ok = true;
     } else {
         route_failed = 1;
         needs_repath = 0;
+        ok = false;
+    }
+    if (ok) {
+        moving = 1;
+        step_route();
     }
 }
 

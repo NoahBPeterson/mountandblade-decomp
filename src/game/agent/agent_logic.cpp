@@ -2156,37 +2156,36 @@ template<> int Pool<Missile>::alloc()
 template void std::fill(PhysRec*, PhysRec*, const PhysRec&);
 
 // ---- agent line of sight / fire check ----------------------------------------------------------------------------
+// Agent::line_of_sight has one result variable and ONE return statement. cl copies the block of a single `return r`
+// into each of its predecessors (FgEarlyTailDup): the contact arm gets its own `xor al,al` exit, the trace arm
+// `setne al`, and the exits that never assign r share `mov al,bl`. A second return statement anywhere stops that copy.
+// The two vector differences go through the inline operator- and the dot product through an inline helper (x, y, z
+// order, as rgl::dot 0x407e90): written out field by field, the x term's fld / fmul operands come out swapped.
+static inline float los_dot(const vector4& a, const vector4& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
 // @ 0x440e30
 bool Agent::line_of_sight(unsigned tid, shape_base* ignore)
 {
     Agent* o = agent_by_id(tid);
     bool r = false;
-    vector4 d;
-    d.x = o->pos.x - pos.x;
-    d.y = o->pos.y - pos.y;
-    d.z = o->pos.z - pos.z;
+    vector4 d = o->pos - pos;
     if (d.normalize() <= 300.0f && body != 0 && o->body != 0) {
         vector4 p, dir;
         aim_point_and_dir(&p, &dir);
         vector4 head = ((const ::pos&)o->body->local).transform_point(o->body->fx->elems[9].m84.o);
         head.z += 0.2f;
-        vector4 t;
-        t.x = head.x - p.x;
-        t.y = head.y - p.y;
-        t.z = head.z - p.z;
-        d = t;
+        d = head - p;
         float len = d.normalize();
-        float dp = dir.z * d.z + dir.y * d.y + dir.x * d.x;
+        float dp = los_dot(dir, d);
+        bool blocked = false;
         if (ignore) {
             capsule c(0.01f, &p, &head);
-            r = shape_contact_count(&c, ignore, 0, 0) != 0;
-            if (r)
-                return false;
+            if (shape_contact_count(&c, ignore, 0, 0))
+                blocked = true;
         }
-        if (dp > -0.3f || len < 2.0f) {
+        if (blocked)
+            r = false;
+        else if (dp > -0.3f || len < 2.0f)
             r = g_mission->scene->trace_ray(&p, &head, 400.0f, &g_hit_shape, 1) != 0;
-            return r;
-        }
     }
     return r;
 }
@@ -4104,6 +4103,78 @@ static __forceinline int a_ground_face(const vector4& p)
     return fid;
 }
 static inline float a_cos2(vector4 v, const vector4& w) { v.normalize(); return v.x * w.x + v.z * w.z + v.y * w.y; }
+// Key pad for Agent::update_ai (byte match with stock cl 13.10). Never executed: its only call sits under
+// `if (0)` at the end of update_ai. c2 still reads and expands it, as the function's last inline expansion,
+// and that takes about 250 symbol keys (more than three blocks of 32) after every key the function's operand
+// sorts use. The value-numbering temporary behind `body->local.f` in the threat loop's a_dot3r then hashes past
+// the 16-bit wrap, and cl loads body->local.f.z before t->dir.z as the original does. Measured: 25 to 80 of
+// these statements match, 20 or fewer do not (c2scope symkeys whatif: 96 to 500 keys). The original source had
+// that many more symbols in this function (more inline helper layers or disabled code); which is not known.
+static __forceinline void update_ai_key_pad()
+{
+    float s = g_dt_scale;
+    s = (s * s + s) * s;
+    s = (s * s + s) * s;
+    s = (s * s + s) * s;
+    s = (s * s + s) * s;
+    s = (s * s + s) * s;
+    s = (s * s + s) * s;
+    s = (s * s + s) * s;
+    s = (s * s + s) * s;
+    s = (s * s + s) * s;
+    s = (s * s + s) * s;
+    s = (s * s + s) * s;
+    s = (s * s + s) * s;
+    s = (s * s + s) * s;
+    s = (s * s + s) * s;
+    s = (s * s + s) * s;
+    s = (s * s + s) * s;
+    s = (s * s + s) * s;
+    s = (s * s + s) * s;
+    s = (s * s + s) * s;
+    s = (s * s + s) * s;
+    s = (s * s + s) * s;
+    s = (s * s + s) * s;
+    s = (s * s + s) * s;
+    s = (s * s + s) * s;
+    s = (s * s + s) * s;
+    s = (s * s + s) * s;
+    s = (s * s + s) * s;
+    s = (s * s + s) * s;
+    s = (s * s + s) * s;
+    s = (s * s + s) * s;
+    s = (s * s + s) * s;
+    s = (s * s + s) * s;
+    s = (s * s + s) * s;
+    s = (s * s + s) * s;
+    s = (s * s + s) * s;
+    s = (s * s + s) * s;
+    s = (s * s + s) * s;
+    s = (s * s + s) * s;
+    s = (s * s + s) * s;
+    s = (s * s + s) * s;
+    s = (s * s + s) * s;
+    s = (s * s + s) * s;
+    s = (s * s + s) * s;
+    s = (s * s + s) * s;
+    s = (s * s + s) * s;
+    s = (s * s + s) * s;
+    s = (s * s + s) * s;
+    s = (s * s + s) * s;
+    s = (s * s + s) * s;
+    s = (s * s + s) * s;
+    s = (s * s + s) * s;
+    s = (s * s + s) * s;
+    s = (s * s + s) * s;
+    s = (s * s + s) * s;
+    s = (s * s + s) * s;
+    s = (s * s + s) * s;
+    s = (s * s + s) * s;
+    s = (s * s + s) * s;
+    s = (s * s + s) * s;
+    s = (s * s + s) * s;
+}
+
 // @ 0x4465e0
 void Agent::update_ai()
 {
@@ -4143,7 +4214,7 @@ void Agent::update_ai()
                 bool ranged = false;
                 const vector4& op = AG(ai.target).pos;
                 vector4 dd = a_vsub(pos, op);
-                float dist = (float)sqrt(dd.y * dd.y + (dd.z * dd.z + dd.x * dd.x));
+                float dist = (float)sqrt(((dd.y * dd.y)) + ((dd.z * dd.z + dd.x * dd.x)));
                 ItemRef p = AG(ai.target).cur_pair_fi();
                 if (p.item >= 0 && g_items[p.item].is_ranged())
                     ranged = true;
@@ -4232,8 +4303,9 @@ void Agent::update_ai()
                 }
             }
             bool close_ = false;
+            {
+            vector4 q;
             if (cr->kind == 1) {
-                vector4 q;
                 hand_pos(&q);
                 vector4 d = pos - q;
                 float len = d.normalize();
@@ -4248,7 +4320,6 @@ void Agent::update_ai()
                 int t2 = team;
                 if (t2 < 0 || t2 >= 8) t2 = 7;
                 if (g_mission->teams[t2].leader != pool_id) {
-                    vector4 q;
                     hand_pos(&q);
                     vector4 d = pos - q;
                     float len = d.normalize();
@@ -4257,6 +4328,7 @@ void Agent::update_ai()
                         goto L_tail4;
                     }
                 }
+            }
             }
             if (!close_) {
                 if (ai.circle_mode == 0) {
@@ -4303,8 +4375,10 @@ void Agent::update_ai()
                                 float k = (a_fmin(dist, 30.0f) * (frand() + 2.0f)) * 0.2f;
                                 int u = ai.target;
                                 vector4 v = k * g_mission->agents.get(u)->v56b4;
-                                float f = a_cos2(g_mission->agents.get(u)->v56b4, w);
-                                f += 1.0f;
+                                vector4 r4 = g_mission->agents.get(u)->v56b4;
+                                r4.normalize();
+                                float f = w.x * r4.x;
+                                f += w.z * r4.z + w.y * r4.y + 1.0f;
                                 vector4 v2;
                                 v2.x = v.x * f;
                                 v2.y = v.y * f;
@@ -4821,6 +4895,8 @@ done:
         }
     }
     ai.tc_interval = 0;
+    if (0)
+        update_ai_key_pad();   // key pad, see above
 }
 
 
@@ -8697,6 +8773,16 @@ static __forceinline void set_order_inl(Agent* a, int slot, int id, unsigned pri
         }
     }
 }
+// GameData's three time tests (0x4356e0, 0x435700, 0x435740; game/agent/agent_queries.cpp owns the rows) with their bodies visible, as the
+// original's header had them: a call to is_night() then keeps every global (cl has the callee's summary), which changes how
+// Color cuts the constant -1 in Agent::update_controls (the `or eax, -1` ahead of the first branch).
+inline __declspec(noinline) float GameData::time_of_day() { return fmod(g_ticks[1] * 1e-5f, 24.0f); }
+inline __declspec(noinline) bool GameData::is_daytime()
+{
+    float t = time_of_day();
+    return 4.0f <= t && t < 20.0f;
+}
+inline __declspec(noinline) bool GameData::is_night() { return !is_daytime(); }
 static __forceinline void order1(Agent* a, int id, unsigned prio) { set_order_inl(a, 1, id, prio, 1.0f); }
 // @ 0x4556d0
 void Agent::update_controls(float dt)

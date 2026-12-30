@@ -1,0 +1,4 @@
+# c2force directives (../vs2005-cpp docs/c2/c2force.md), cl 13.10.3052: ?update_nav@Party@@QAEXXZ 0x4b7460.
+# A build forced with them is never a match (docs/matching.md "c2force-equivalent"); check: tools/matching/c2force_chk.py --filter 004b7460
+# derived from the original's bytes: one instruction order in scheduling region 14 (the kind == 3 block: fld / add / fsub). The source spelling that gives it (a visible clean PartyMgr::get) makes Party::tick worse, so it is not used
+order ?update_nav@Party@@QAEXXZ 14 4 < 6
