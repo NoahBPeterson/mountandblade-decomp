@@ -210,6 +210,7 @@ def main():
         # of rwsweep / c2force, a busy server) must fail, not fall back. tools/contrib/nowine/wine refuses and says so.
         env["PATH"] = os.path.join(ROOT, "tools", "contrib", "nowine") + os.pathsep + env.get("PATH", "")
         env["MSVC_ENSURE_WINE"] = "0"     # msvc.py: do not start a wine keeper either
+        env["C2_NO_LOCAL"] = "1"          # c2scope's own switch (abf2295a): msvc.run fails with 97 instead of starting wine
     sys.exit(subprocess.run(cmd, cwd=VS, env=env).returncode)
 
 
