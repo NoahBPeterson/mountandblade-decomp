@@ -1,0 +1,11 @@
+# c2force directives (../vs2005-cpp docs/c2/c2force.md), cl 13.10.3052: ?update_ai@Agent@@QAEXXZ 0x4465e0.
+# A build forced with them is never a match (docs/matching.md "c2force-equivalent"); check: tools/matching/c2force_chk.py --filter 004465e0
+# derived from the original's bytes; the source differs from stock cl only in these compiler choices
+slot ?update_ai@Agent@@QAEXXZ _q$113441 -140
+slot ?update_ai@Agent@@QAEXXZ _q$113452 -140
+slot ?update_ai@Agent@@QAEXXZ _d$113442 -112
+slot ?update_ai@Agent@@QAEXXZ _d$113453 -112
+order ?update_ai@Agent@@QAEXXZ 18 37 < 25 < 42 < 44 < 26
+swap ?update_ai@Agent@@QAEXXZ 1355
+swap ?update_ai@Agent@@QAEXXZ 1356
+swap ?update_ai@Agent@@QAEXXZ 1763
