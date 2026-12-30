@@ -151,3 +151,4 @@
 ../src/game/agent/agent_logic.cpp  ?add_experience@GameData@@QAEXHH@Z  004428c0  /O2 /MT /Gy /TP
 ../src/game/agent/agent_logic.cpp  ?is_enemy@Agent@@QBE_NPBU1@@Z  00432350  /O2 /MT /Gy /TP
 ../src/game/agent/agent_logic.cpp  ?set_goal_point@Agent@@QAEXUvector4@rgl@@H@Z  0043dcb0  /O2 /MT /Gy /TP
+../src/game/agent/agent_logic.cpp  ?ai_idle_tick@Agent@@QAEXPBM@Z  0044df30  /O2 /MT /Gy /TP

@@ -50,6 +50,29 @@ inline Agent* AgentTable::get(unsigned id)
 static __forceinline Agent& ag_s284a0(unsigned id) { return g_mission->agents.pages[id >> 4][id & 0xf]; }
 static __forceinline Agent& agr_s284a0(unsigned id) { Agent** pages = &g_mission->agents.pages[0]; return *(pages[id >> 4] + (id & 0xf)); }
 static __forceinline float cl0_s284a0(float x) { if (0.0f > x) x = 0.0f; return x; }
+// Bodies the original unit saw (as the callees in mission_shared.h): Slot::is_ready 0x487900 (game/input/input_device.cpp owns the row) and
+// GameKeys::is_down 0x48ac50 (game/ui/widgets/widget_base.cpp owns it). Plain inline: cl's inliner then makes the original's own choice per
+// call site (is_ready(0x24) and is_ready(0x3e) stay calls, the other four are expanded; is_down(12) and is_down(13) are expanded, the rest
+// stay calls), and a call to a body in the unit kills no global, so the register loader shares one entry block for the two false exits of
+// the ctrl+F4 test (no load hoisted above its branch) and the agent pointer is coloured before the player id.
+inline int Slot::is_ready(int i)
+{
+    if (down[i] && !prev[i])
+        return 1;
+    return 0;
+}
+
+inline bool GameKeys::is_down(int i)
+{
+    bool r = false;
+    int a = entry[i][0];
+    if (a >= 0 && g_keyboard.down[a] != 0)
+        r = true;
+    int b = entry[i][1];
+    if (b >= 0 && g_keyboard.down[b] != 0)
+        r = true;
+    return r;
+}
 // @ 0x5284a0 ------------------------------------------------------------------------------------------
 void MissionBlocker::update_view(float dt)
 {
@@ -130,10 +153,7 @@ void MissionBlocker::update_view(float dt)
         m.rotate_about_u(&yaw);
         m.rotate_about_s(&p_ref);
 
-        bool looking = false;
-        if (g_game_keys.entry[13][0] >= 0 && g_keyboard.down[g_game_keys.entry[13][0]] != 0)
-            looking = true;
-        if ((g_game_keys.entry[13][1] < 0 || g_keyboard.down[g_game_keys.entry[13][1]] == 0) && !looking)
+        if (!g_game_keys.is_down(13))
             a->in_now.move = m.f;
     }
 
@@ -216,10 +236,7 @@ void MissionBlocker::update_view(float dt)
     }
 
     // ---- field of view ------------------------------------------------------------------------------
-    bool zoom_key = false;
-    if (g_game_keys.entry[12][0] >= 0 && g_keyboard.down[g_game_keys.entry[12][0]] != 0)
-        zoom_key = true;
-    if ((g_game_keys.entry[12][1] >= 0 && g_keyboard.down[g_game_keys.entry[12][1]] != 0) || zoom_key)
+    if (g_game_keys.is_down(12))
         zoom = zoom - dt * 350.0f;
     else
         zoom = zoom + dt * 350.0f;
@@ -233,7 +250,7 @@ void MissionBlocker::update_view(float dt)
         zoom = limit;
 
     // ---- the "use / attack" keys walk the agent table and hit the agent under the crosshair ---------
-    if (g_cfg.cheat_mode != 0 && (g_keyboard.down[29] != 0 || g_keyboard.down[157] != 0) && g_keyboard.down[63] != 0 && g_keyboard.prev[63] == 0) {
+    if (g_cfg.cheat_mode != 0 && (g_keyboard.down[29] != 0 || g_keyboard.down[157] != 0) && (char)g_keyboard.is_ready(63)) {
         if (agr_s284a0(g_mission->player_id).control_mode == 2)
             g_mission->agents.get(g_mission->player_id)->control_mode = 1;
         else
@@ -258,7 +275,7 @@ void MissionBlocker::update_view(float dt)
         }
     }
 
-    if (g_cfg.cheat_mode != 0 && g_keyboard.down[29] != 0 && g_keyboard.down[64] != 0 && g_keyboard.prev[64] == 0) {
+    if (g_cfg.cheat_mode != 0 && g_keyboard.down[29] != 0 && (char)g_keyboard.is_ready(64)) {
         bool done = false;
         for (unsigned i = g_mission->agents.first_used(); i < (unsigned)g_mission->agents.count && !done; g_mission->agents.next_used(&i)) {
             Agent* o = &agr_s284a0(i);
@@ -277,7 +294,7 @@ void MissionBlocker::update_view(float dt)
         }
     }
 
-    if (g_cfg.cheat_mode != 0 && g_keyboard.down[29] != 0 && g_keyboard.down[61] != 0 && g_keyboard.prev[61] == 0) {
+    if (g_cfg.cheat_mode != 0 && g_keyboard.down[29] != 0 && (char)g_keyboard.is_ready(61)) {
         Blow b;
         b.init();
         b.kind = 2;
@@ -288,7 +305,7 @@ void MissionBlocker::update_view(float dt)
         agr_s284a0(g_mission->player_id).note_blow(&b);
     }
 
-    if ((g_keyboard.down[29] != 0 || g_keyboard.down[157] != 0) && g_keyboard.down[35] != 0 && g_keyboard.prev[35] == 0 && g_cfg.cheat_mode != 0)
+    if ((g_keyboard.down[29] != 0 || g_keyboard.down[157] != 0) && (char)g_keyboard.is_ready(35) && g_cfg.cheat_mode != 0)
         agr_s284a0(g_mission->player_id).health = agr_s284a0(g_mission->player_id).max_health;
 }
 

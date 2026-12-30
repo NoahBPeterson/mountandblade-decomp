@@ -13,3 +13,4 @@
 ../src/game/mission/mission_hud_and_orders.cpp  ?sync_scene_props@Mission@@QAEXXZ  00529d80  /O2 /MT /Gy /TP
 ../src/game/mission/mission_hud_and_orders.cpp  ?update_ui@MissionBlocker@@QAEXXZ  0052ba10  /O2 /MT /Gy /TP
 ../src/game/mission/mission_hud_and_orders.cpp  ?update_marks@MissionBlocker@@QAEXXZ  00529130  /O2 /MT /Gy /TP
+../src/game/mission/mission_hud_and_orders.cpp  ?update_view@MissionBlocker@@QAEXM@Z  005284a0  /O2 /MT /Gy /TP

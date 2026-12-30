@@ -6350,9 +6350,12 @@ randomise:
 // ---- Agent::ai_idle_tick: the per-frame timer block of the AI controller ----------------------------------------------------
 // The three timer tests compare against Timer::elapsed() (0x432c10) inlined: the tick is re-read for the
 // restart below, so the inlined form must not be commoned with it.
+// The double local is the match: it gives each of the three expansions three more value-numbering temporaries, and
+// their keys decide the base/index order of the two `g_game->troops[troop].level` addresses below (symkeys: +9).
 static __forceinline float tick_elapsed(const Timer& t)
 {
-    return (float)(g_ticks[t.clock] - t.start) * 1e-05f;
+    double d = (float)(g_ticks[t.clock] - t.start) * 1e-05f;
+    return (float)d;
 }
 
 // @ 0x44df30
