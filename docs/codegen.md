@@ -2814,3 +2814,33 @@ fact about the source, not about scheduling:
 - A callee visible to one function of a unit is visible to all of them: Map10007::lookup's body took this function
   from 96 to 25 in script_support.cpp, and breaks rows that match in party_map.cpp and
   mission_menu_and_exchange_screens.cpp. Always score every row of the file (18.3).
+
+### 18.10 A constant stored last before a call, after the caller's loads: an inline by-value form (2026-12-30)
+
+Symptom: the original has `lea r,[x] / push r / <loads for this> / mov [x], K / call`, ours has the store `mov [x], K`
+before the loads, and `c2.py schedwant` prints `WANTED unalias:N` for it. No spelling in the caller moves it: a named
+local, `const`, `&(const float&)K`, `&(x = K)`, a block of its own, a callee declared `const float&`.
+
+Cause (c2scope docs/c2/sched.md, "How to move an instruction from source"): a store to a local has a memory edge to
+every load through a pointer when the local's SCOPE holds an address-taken variable. A parameter of an inlined
+function is in the inline's scope, not the caller's.
+
+Fix: call an inline form that takes the value BY VALUE and passes the address of its own parameter:
+
+    void mat3::rotate_about_u(float angle) { rotate_about_u(&angle); }     // called as m.rotate_about_u(1.5707964f)
+    void entity::set_fbc_value(float v) { set_fbc(&v); }                   // called as o->set_fbc_value(0.9f)
+
+spawn_battle_icon 6 -> 4 and add_order_arrow 13 -> 9 with these. A second signature of the same thing: a constant
+living in a dead PARAMETER's home slot (`mov [esp+0x74], 0x3f666666` into `id`'s slot): cl packs the inlined
+parameter there by itself; do not write the constant into the parameter by hand.
+
+Related readings from the same two functions:
+- `je L / push A / jmp M / L: push B / M: call` with the this-pointer `lea` BEFORE the `je`: two full if/else arms,
+  each with its own object and call, that cl tail-merged. One statement with `cond ? A : B` gives
+  `mov eax, A / jne / mov eax, B / push eax` instead (spawn_battle_icon 11 -> 6).
+- The same run of instructions twice in the original, once per arm, and once before the branch in ours: the original
+  calls inline helpers inside each arm's call expression (add_order_arrow 77 -> 37).
+- `lea REG, [ecx+K]` at entry with `this` spilled to the stack: an inline member of the sub-object at +K was expanded
+  (`parties.get_w(id)`), where ours wrote its body out on `this` (add_order_arrow 37 -> 18).
+- Wrappers written carelessly cost more than they give: one that takes a struct by const reference where the real
+  call copies it by value changed Agent::advance_path from 10 to 57. Keep every other parameter's passing unchanged.
