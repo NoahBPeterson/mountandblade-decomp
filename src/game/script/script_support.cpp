@@ -431,6 +431,28 @@ static const char* order_string(const char* key) {
     return r->buf ? r->buf : (const char*)&r->buf;
 }
 
+// AgentTable::get 0x43b1f0 and the two scans written through it: visible here as in the original unit (docs/codegen.md 18.3)
+inline Agent* AgentTable::get(unsigned id)
+{
+    return &pages[id >> 4][id & 0xf];
+}
+inline int AgentTable::first_used()
+{
+    unsigned v = 0;
+    for (; (int)v < count; v++)
+        if (get(v)->in_use)
+            break;
+    return v;
+}
+inline __declspec(noinline) void AgentTable::next_used(unsigned* i)
+{
+    ++*i;
+    while ((int)*i < count) {
+        if (get(*i)->in_use) break;
+        ++*i;
+    }
+}
+
 // @ 0x49c2c0
 void Mission::order(int index, int order) {
     char ordstr[0x200];                 // this+0x38: the localised order caption
