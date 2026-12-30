@@ -35,6 +35,31 @@ static inline UiA* talk_button(MissionUi* parent, const tstring* text, float x, 
     tstring up("dlg_button");
     return new_sized_button(parent, *text, x, y, h, up, down, ratio, bh, 0.085f);
 }
+// Bodies the original unit saw (docs/codegen.md 18.3; found by `c2.py calleevis`): AgentTable::get 0x43b1f0, and the two scans written
+// through it. cl expands first_used and next_used into Rec1208::init_screen and keeps get as a call; with get's body in the unit that call
+// kills no global (g_mission stays in its register over the scan), while the count is still re-read after each scan because next_used
+// advances the index through a pointer. The out-of-line copies (0x43b1b0, 0x43b160: game/agent/agent_logic.cpp) have get expanded.
+inline Agent* AgentTable::get(unsigned id)
+{
+    return &pages[id >> 4][id & 0xf];
+}
+inline int AgentTable::first_used()
+{
+    unsigned v = 0;
+    for (; (int)v < count; v++)
+        if (get(v)->in_use)
+            break;
+    return v;
+}
+inline void AgentTable::next_used(unsigned* i)
+{
+    ++*i;
+    while ((int)*i < count) {
+        if (get(*i)->in_use) break;
+        ++*i;
+    }
+}
+
 // @ 0x4f66e0
 void Rec1208::init_screen()
 {
@@ -193,23 +218,9 @@ void Rec1208::init_screen()
     refresh(-1, &refreshed);   // Rec1208::refresh 0x4f73c0 (ecx = this): the original passes the address of a local, not null
 
     if (target >= 0) {
-        // the first_used / next_used scans as the original inlines them
-        AgentTable* t = &g_mission->agents;
-        int n = t->count;
-        unsigned i = 0;
-        for (; (int)i < n; i++)
-            if (t->get(i)->in_use)
-                break;
-        while (i < (unsigned)t->count) {
-
+        for (unsigned i = g_mission->agents.first_used(); i < (unsigned)g_mission->agents.count; g_mission->agents.next_used(&i)) {
             if (g_mission->agents[i].troop == target)
                 g_mission->init_agent(&g_mission->agents[i]);
-            t = &g_mission->agents;
-            n = t->count;
-            i++;
-            for (; (int)i < n; i++)
-                if (t->get(i)->in_use)
-                    break;
         }
         target = -1;
     }
