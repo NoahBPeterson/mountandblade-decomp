@@ -322,10 +322,15 @@ void GameData::spawn_battle_icon(unsigned id)
         rgl::mesh* label = build_legend_mesh(e);     // 0x495b20
 
         {
-            Party* pb = parties.get_w(rec->party_b);        // a named local: the lookup is over before h is stored
+            Party* pb = parties.get_w(rec->party_b);
             float h = 1.0f;
-            tstring kn((pb->flags & 0x400) == 0 ? "ui_battle" : "ui_siege");
-            label_text(label, g_strtable.lookup(kn), 1, 1, &h);   // 0x49baa0
+            if (pb->flags & 0x400) {
+                tstring kn("ui_siege");
+                label_text(label, g_strtable.lookup(kn), 1, 1, &h);
+            } else {
+                tstring kn("ui_battle");
+                label_text(label, g_strtable.lookup(kn), 1, 1, &h);
+            }
         }
 
         e->local.o = rgl::vector4(rec->pos.x, rec->pos.y, rec->z + 0.4f);
