@@ -263,6 +263,28 @@ void GameData::label_text(rgl::mesh* m, const tstring* text, char flag, int arg,
     font->layout_text(out, text, &pos, (float*)&scale, m, (const unsigned*)&a, &xmin, &xmax, flags);
 }
 
+#include "game/data/map10007.h"
+// the id lookup: visible here too, as a header inline in the original (the same definition as game/ui/widgets/widget_base.cpp; the row
+// owner wins the link). codegen.md 18.3.
+inline int Map10007::lookup(unsigned id)
+{
+    if (id < 0x2717)
+        return tab[id].value;
+    int h = id % 0x2717;
+    int n = 0;
+    if (tab[h].key != id) {
+        do {
+            if (n >= 1000)
+                return -1;
+            h = (h + 0x4f) % 0x2717;
+            n++;
+        } while (tab[h].key != id);
+    }
+    if (n < 1000)
+        return tab[h].value;
+    return -1;
+}
+
 // @ 0x49bbb0
 void GameData::spawn_battle_icon(unsigned id)
 {
