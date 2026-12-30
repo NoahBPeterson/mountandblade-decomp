@@ -1430,6 +1430,30 @@ void Agent::set_goal_near(const vector4* center, const float* radius)
     }
 }
 
+// PolyMesh::inside 0x4391d0 (game/agent/agent_stats.cpp owns the row): the original unit saw its body (docs/codegen.md 18.3, found by
+// `c2.py calleevis`). With it the call in Agent::advance_path kills no global: edit distance 24 -> 10. cl keeps it a call.
+extern float g_zero;                // 0x549ca8
+inline bool PolyMesh::inside(const int* face, const float* p)
+{
+    MPoly* f = &faces[*face];
+    bool in = true;
+    int i = 0;
+    int n = f->n;
+    const int* vi = f->vert_p();
+    do {
+        if (i >= n) break;
+        const MVert* a = &verts[*vi];
+        i++;
+        const MVert* b = &verts[f->vert_p()[i % f->n]];
+        V2 d(b->pos.x - a->pos.x, b->pos.y - a->pos.y);
+        V2 q(p[0] - a->pos.x, p[1] - a->pos.y);
+        if (q.y * d.x - d.y * q.x < g_zero)
+            in = false;
+        vi++;
+    } while (in);
+    return in;
+}
+
 // @ 0x43df60
 void Agent::advance_path()
 {
