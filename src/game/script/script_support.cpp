@@ -334,14 +334,29 @@ void GameData::spawn_battle_icon(unsigned id)
     e->map_kind = 3;
 }
 
+static inline float order_label_size(Party* e)
+{
+    if ((e->flags_lo & 0x3000) == 0)
+        return 0.5f;
+    if ((e->flags_lo & 0x3000) == 0x1000)
+        return 0.75f;
+    return 1.0f;
+}
+static inline const tstring* order_label_name(Party* e)
+{
+    if (g_module_settings.show_party_ids_instead_of_names)
+        return &e->key;
+    const tstring* f = 0;
+    if (e->flag == 0)
+        f = g_strtable.find(&e->key);
+    return f ? f : &e->name;
+}
+
 // @ 0x49bea0
 void GameData::add_order_arrow(int id)
 {
-    using c49bea0::OrderObj;
-    int idx = parties.lookup(id);
-    float h;
-    Party* e = (&*parties.pages.begin())[idx >> 4] + (idx & 0xf);
-    OrderObj* o = c49bea0::order_create_entity(9);
+    Party* e = parties.get_w(id);
+    rgl::strategic_entity* o = (rgl::strategic_entity*)g_script.level->create_entity(9);
     e->model = o;
     o->shape = new ::sphere(rgl::vector4(0.0f, 0.0f, 0.0f), &(const float&)0.3f);   // both temporaries are built after operator new returns
     {
@@ -350,41 +365,21 @@ void GameData::add_order_arrow(int id)
     }
     e->update_flags();                                // 0x49bf6d: the original calls it on the record (ecx = ebx), not e->model
     e->label = build_legend_mesh(o);                  // 0x495b20 (the original passes e->model, which is o)
-    // the original keeps h (+0x10, reused from the radius), scale (+0x14 = 1.0, passed by pointer) and a dead copy of flags_hi
     float scale = 1.0f;
-    {
-        if (e->flags & 0x80000) {
-            tstring s("");
-            g_game->label_text(e->label, &s, 0, 1, &scale);
-        } else {
-            const tstring* nm;
-            if ((e->flags & 0x3000) == 0)
-                h = 0.5f;
-            else if ((e->flags & 0x3000) == 0x1000)
-                h = 0.75f;
-            else
-                h = 1.0f;
-            if (g_module_settings.show_party_ids_instead_of_names) {
-                nm = &e->key;
-            } else {
-                // the found tstring* (or the record's own name tstring at +0xc) goes straight to label_text
-                const tstring* f = 0;
-                if (e->flag == 0)
-                    f = g_strtable.find(&e->key);
-                nm = f ? f : &e->name;
-            }
-            if (e->flags & 0x400) {
-                g_game->label_text(e->label, nm, 1, (int)h, &scale);
-                tstring mat_name("map_legend_outline");
-                skin* mat = g_resmgr.get_material(mat_name);
-                skin* old = e->label->res;
-                if (old) old->refcount--;
-                e->label->res = mat;
-                if (mat) mat->refcount++;
-            } else {
-                g_game->label_text(e->label, nm, 0, (int)h, &scale);
-            }
-        }
+    if (e->flags & 0x80000) {
+        tstring s("");
+        label_text(e->label, &s, 0, 1, &scale);
+    } else if (e->flags & 0x400) {
+        label_text(e->label, order_label_name(e), 1, (int)order_label_size(e), &scale);
+        tstring mat_name("map_legend_outline");
+        skin* mat = g_resmgr.get_material(mat_name);
+        rgl::mesh* lb = e->label;
+        skin* old = lb->res;
+        if (old) old->refcount--;
+        lb->res = mat;
+        if (mat) mat->refcount++;
+    } else {
+        label_text(e->label, order_label_name(e), 0, (int)order_label_size(e), &scale);
     }
     o->game_id = id;
     o->map_kind = 1;
