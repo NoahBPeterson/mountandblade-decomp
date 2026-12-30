@@ -1,0 +1,5 @@
+#!/bin/sh
+# Stand-in for wine on c2.py's PATH: compiles belong on the laptop compile server (user rule 2026-12-30: no wine compiles on
+# the Mac). A tool that falls back to a local compile fails here, loudly, instead of starting wine.
+echo "c2.py: local wine compile REFUSED (laptop compile server only; MB_RC_ALLOW_LOCAL=1 or work/locks/laptop_off lifts this): $*" | cut -c1-300 >&2
+exit 97

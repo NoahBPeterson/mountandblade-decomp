@@ -205,6 +205,11 @@ def main():
         env.setdefault("C2_BUILD", "13.10.3052")   # c2inline takes the build from the environment, not --c2
     if os.path.exists(os.path.join(ROOT, "work", "locks", "laptop_off")):
         env["C2S_OFF"] = "1"              # the laptop is off: every traced compile goes to wine at once (no server timeout)
+    elif os.environ.get("MB_RC_ALLOW_LOCAL") != "1":
+        # no wine compiles on the Mac (user, 2026-12-30): a compile the server refuses (a /Yc or /Yu precompiled-header unit
+        # of rwsweep / c2force, a busy server) must fail, not fall back. tools/contrib/nowine/wine refuses and says so.
+        env["PATH"] = os.path.join(ROOT, "tools", "contrib", "nowine") + os.pathsep + env.get("PATH", "")
+        env["MSVC_ENSURE_WINE"] = "0"     # msvc.py: do not start a wine keeper either
     sys.exit(subprocess.run(cmd, cwd=VS, env=env).returncode)
 
 
