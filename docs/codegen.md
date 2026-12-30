@@ -2655,6 +2655,10 @@ address-taken local escape. Either direction can be the original's.
   neartriage report it as one extra and one missing `mov`. Ways to drop a summary: declare only (when another object
   defines the symbol: check the relink map), or wrap the body in `#pragma optimize("g", off)`. Defining the body after
   the caller, dropping `inline`, or `optimize("y"/"t", off)` keep the summary.
+- **Probe**: `c2.py calleevis 0x<va> [--pairs]` (c2scope, 2026-12-30) gives every bodiless direct callee a clean stand-in
+  body, alone and all at once, and scores the function. On the two functions above it prints 0 / 0 for the
+  `is_down + is_ready` pair and for `is_night`. A row that gets closer: write that callee's body and what it calls. A row
+  that gets worse: the original had no summary for it. Run it before anything else on a near miss.
 - **Summaries are transitive**: a body gives a summary only if everything it calls has a body too (is_night alone: no
   change; with its two callees: MATCH).
 - **Test each missing body alone AND all together.** One body alone can show nothing while being half of the fix

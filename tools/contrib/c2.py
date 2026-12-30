@@ -22,6 +22,8 @@ TOOL (docs: ../vs2005-cpp/docs/c2/<name>.md; `c2.py doc NAME` prints one):
   symkeys      symbol keys / sort sites: c2.py symkeys 0x<va> SUB [args] (SUB = keys, sites, events, whatif, levers, compare, export).
                Slow on big rows: `symkeys 0x<va> export --out work/match/X.json` once (background), then
                `symkeys 0x<va> sites --from work/match/X.json` etc. run in seconds. Site lines are function-relative.
+  calleevis    callees with no body in the unit: each given a clean stand-in body, alone and all at once (--pairs: every pair),
+               scored against the original (codegen.md 18.3; a row that gets worse = the original had no summary for it)
   inline       per-site inliner decisions and block weights (docs/c2/inline.md); long output: pipe through rg '^\\?<function>'
   doc NAME     print ../vs2005-cpp/docs/c2/NAME.md (e.g. tracer, regalloc, icount, tsweep, effectmine, x87)
 
@@ -48,8 +50,9 @@ TOOLS = {"regs": ["tools/c2trace.py", "regs"], "regmap": ["tools/c2trace.py", "r
          "regback": ["tools/regback.py"],     # per value: the condition its original register needs, or "no variable at all"
          "rwsweep": ["tools/rwsweep.py"],     # mechanical rewrites of the body, scored against the original (--families, --want)
          "inline": ["tools/c2inline.py"],
+         "calleevis": ["tools/calleevis.py"],   # does it matter that a callee has no body in the unit (docs/c2/calleevis.md)
          "x87round": ["tools/x87round.py"]}   # rounding points (float32/64 stores) paired by dataflow (docs/c2/x87round.md)     # per-site inliner decisions (docs/c2/inline.md): --func = the row (substring), --callee C     # register-allocation inverse (docs/c2/realize.md): --from scratch|slots, --from-rasim auto, edit EDIT..
-ASM = {"regmap", "icount", "tsweep", "helpersweep", "effectmine", "schedwant", "realize", "x87round", "regback", "rwsweep"}      # take --asm-vs
+ASM = {"regmap", "icount", "tsweep", "helpersweep", "effectmine", "schedwant", "realize", "x87round", "regback", "rwsweep", "calleevis"}      # take --asm-vs
 SLOTS, MAXJOBS = 8, 4
 if os.path.exists(os.path.join(ROOT, "work", "locks", "laptop_off")):
     # every traced compile runs under wine on the 10-core Mac: 2026-11-25 three effectmine runs at --jobs 4 each
