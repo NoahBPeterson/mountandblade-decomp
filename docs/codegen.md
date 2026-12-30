@@ -2612,7 +2612,9 @@ including everything that was tried: `work/match/wave1230_results.txt`.
    value-numbering keys: use `c2.py addrwhy` and `symkeys`, not `sched`.
 5. **Is a value on the wrong scratch register, or two same-type locals in each other's slot?** (18.6) Variables and
    their scope.
-6. Only then spellings of expressions. When small respellings all leave the same two sites, change the structure
+6. **Is ONE instruction a few positions early or late in a long block, registers all right?** (18.8) Count the block's
+   tuples: the scheduler works in windows of 81.
+7. Only then spellings of expressions. When small respellings all leave the same two sites, change the structure
    (returns, result variables, helpers, callee visibility), not the expressions.
 
 Forcing first is a good map: c2force's directives name exactly which compiler choices the source gets wrong
@@ -2764,3 +2766,25 @@ hash by temporary keys: adding temporaries moves the keys.
   iterate there (87 s -> 5 s on agent_logic.cpp), and re-verify a MATCH on the full file.
 - No tool compiles under wine on the Mac: tools/contrib/c2.py sets C2_NO_LOCAL=1 and a stand-in `wine`. A status 97
   from a tool means it tried a local compile; pass `--cheap trim` to rwsweep.
+
+### 18.8 The 81-tuple scheduling window (Rec1208::init_screen 2 -> 0, 2026-12-30)
+
+cl 13.10 schedules a straight-line block in windows of 81 tuples counted from the block's label (docs/c2/sched.md rule 2
+in the c2scope checkout). Where a window ends decides dependence edges: a flags writer that a later instruction of the
+SAME window overwrites gets no output edges, so an `add esp, N` stack cleanup may sink past it; if the window ends just
+before that later `test`/`cmp`, the edge exists and the cleanup stays early. A count that is one off anywhere in the
+block therefore shows up as ONE instruction scheduled a few positions early or late, far from the cause.
+
+- Symptom: one instruction (typically `add esp, 4` after a cdecl call, or a low-priority store) out of place in a long
+  block with every register right; `c2.py schedwant` prints a single `WANTED cut:A>B(output)` and its region is exactly
+  81 instructions long; c2force's `order` directive makes it worse.
+- Tuples that exist at scheduling time and emit no instruction make our count differ from the original's with
+  identical final code: **`OPPAREN`**, made by parentheses around a float subexpression that the optimiser keeps as an
+  evaluation-order marker (here `-(ratio * (0.1f * tf))`), and a Riscify load split that is folded back afterwards
+  (`c2.py icount` calls it riscify-undo). Find them by lining up schedwant's tuple list with the final listing: the
+  tuple with no instruction is the one (`work/match/reg63.txt` shows the method on this row).
+- Fix: respell so the marker is not made. `ratio * -(0.1f * tf)`, `-(0.1f * tf) * ratio` and `-ratio * (0.1f * tf)` all
+  give the original's code; a named local for the product does not (the marker stays). This is the opposite face of
+  18.5: parentheses around a float expression are never free, they add a symbol key AND a scheduling tuple.
+- Check the theory before respelling: remove any one statement of the block in a throwaway copy; if the instruction
+  then lands where the original has it, the window count is the cause.

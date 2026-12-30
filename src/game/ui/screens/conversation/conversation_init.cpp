@@ -184,7 +184,8 @@ void Rec1208::init_screen()
         float tf = (float)t;
         cam->left = -(0.1f * tf);
         cam->right = (float)t * 0.1f;
-        cam->bottom = -(ratio * (0.1f * tf));
+        cam->bottom = ratio * -(0.1f * tf);    // not -(ratio * (...)): parentheses under the minus are one more tuple (OPPAREN) in this
+                                               // 81-tuple scheduling region and move the cut in front of the push_back's test (codegen.md 18.8)
         cam->top = ratio * ((float)t * 0.1f);
         cam->build_planes();   // 0x41e4f0
     }
