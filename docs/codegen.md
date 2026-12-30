@@ -2592,3 +2592,158 @@ lifetimes allow. The other half: values that share a slot in the original (`c2.p
 be function-scope locals whose address is taken; an inline helper returning the value gives each its own short life.
 Together 22 -> 6.
 
+
+## 18. Rules from the 2026-12-30 ten-function wave (ten rows, each matched with stock cl or forced; 13.10.3052)
+
+Ten near misses (edit distance 2 to 28, most of them open for weeks) were each given to one agent. Nine ended byte-exact
+with stock cl and one forced. Almost none of the causes was inside the function body at the place that differed. Read
+18.1 before working on any near miss: it is the order in which to ask the questions. Full per-function reports,
+including everything that was tried: `work/match/wave1230_results.txt`.
+
+### 18.1 The questions, in order
+
+1. **Where does every branch land?** (18.2) The edit distance, `nd.py` and `two.py` mask branch targets.
+2. **Which callees have a body in this unit, and did the original's unit have the same set?** (18.3) Both directions
+   matter, the effect can sit hundreds of lines from the call, and it is the most common cause in this wave (4 of 10).
+3. **Is an instruction on the other side of a branch?** (18.4) That is a head or tail merge: a question about how many
+   times the source wrote a statement, not about order.
+4. **Is the leftover only an operand order or a base/index order, with every register right?** (18.5) Symbol and
+   value-numbering keys: use `c2.py addrwhy` and `symkeys`, not `sched`.
+5. **Is a value on the wrong scratch register, or two same-type locals in each other's slot?** (18.6) Variables and
+   their scope.
+6. Only then spellings of expressions. When small respellings all leave the same two sites, change the structure
+   (returns, result variables, helpers, callee visibility), not the expressions.
+
+Forcing first is a good map: c2force's directives name exactly which compiler choices the source gets wrong
+(Agent::update_ai: slot lines -> one shared variable, an `order` line -> parentheses, swaps -> a product written in the
+caller, the last swap -> a key count). Derive with `flow` in the kinds
+(`--derive swap,reg,slot,colour,scratch,flow,order,fpreg,spill`): without it a cross-block leftover is reported as
+"left: order" and looks unforceable.
+
+### 18.2 Return shape: one result variable, one return
+
+- An early exit that lands on an epilogue returning a REGISTER (`mov eax, ebp`, `mov al, bl`) where ours lands on one
+  returning a constant means one result variable initialised at the top and a single `return r;`
+  (GameData::remove_troops 4 -> 0, Agent::line_of_sight 4 -> 0). Signature: a callee-saved register written once
+  (`xor bl,bl` at entry) and read only by `mov al,bl` in epilogues.
+- Any second `return` statement stops it: a literal `return false` becomes its own block in front of the exit and
+  FgEarlyTailDup finds nothing to copy. `goto done` in place of the second return keeps the shape.
+- An arm gets its own constant epilogue only if it ASSIGNS the result there (`r = false;`) before the single return.
+  A second epilogue in the original does not prove a second return statement.
+- Declaration order of locals = order of the entry block's constant stores and xors. `int removed = 0;` first: MATCH;
+  declared after two other locals: 2.
+- A flag set in both arms and tested after the join (`if (c) {A; ok = true;} else {B; ok = false;} if (ok) {X;}`)
+  lays the function out as A, X, exit, B + copied epilogue; `if (c) {A; X;} else {B;}` puts B before the exit
+  (Party::update_nav 4 -> 2: B's stores and the pops become one scheduling region).
+- Solved twins: scan the original image for the same rare idiom and read the source of rows that already match
+  (`work/match/w440e30_scan_idiom.py`; it found two byte-exact functions with the answer).
+
+### 18.3 Callee summaries: which bodies the unit sees
+
+cl compiles callees first and keeps a summary of every function whose body is in the unit. A call to a function WITH a
+summary kills only what the body can touch; a call to a function WITHOUT a body kills every global and lets every
+address-taken local escape. Either direction can be the original's.
+
+- **Body missing in ours** (MissionBlocker::update_view 25 -> 0 with `Slot::is_ready` and `GameKeys::is_down`
+  visible; Agent::update_controls 28 -> 0 with `GameData::is_night`, `is_daytime`, `time_of_day` visible). Symptoms:
+  a global reloaded on one exit of a call and not the other, which after the head merge shows as a load above a `jcc`;
+  a register rotation or a constant load one block too low, far from the call.
+- **Body present in ours, absent in the original** (CampaignScreen::init_screen 5 -> 0: the fill helper declared only).
+  Symptom: a store to an address-taken stack temporary sits before a pointer load in the original and after it in
+  ours, often with the load's displacement rebased across an `add` (`[esi+4]` against `[esi+0x17c]`); icount and
+  neartriage report it as one extra and one missing `mov`. Ways to drop a summary: declare only (when another object
+  defines the symbol: check the relink map), or wrap the body in `#pragma optimize("g", off)`. Defining the body after
+  the caller, dropping `inline`, or `optimize("y"/"t", off)` keep the summary.
+- **Summaries are transitive**: a body gives a summary only if everything it calls has a body too (is_night alone: no
+  change; with its two callees: MATCH).
+- **Test each missing body alone AND all together.** One body alone can show nothing while being half of the fix
+  (is_down); all at once can hide the fix behind bodies the original did not see (update_controls: all nine = 75).
+  A body that makes the function smaller is proof the original did not see it.
+- When the original shows the same small test both as `call X` and written out in one function, write every site as a
+  call and give X a plain `inline` body: the inliner reproduced the original's mix by itself (is_ready 2 calls and 4
+  expansions, is_down 10 and 2). Do not normalise hand-written lookups into accessor calls when the original has both.
+- The inliner's block weight limits nesting: `c2.py inline 0x<va> --src COPY` prints it. One `if` deeper halves the
+  weight and can turn an expansion into a call; so can an `if (x) return;` in front of the site.
+- A visible body for one callee can break neighbours that need it opaque (party_map.cpp: `Map10007::lookup` visible
+  costs three matches). After adding a body to a shared unit, score every row of the file (chk.py with the comma list
+  of manifest column 3 plus nonmatching column 1; check.py refuses an edit that makes another row worse).
+
+### 18.4 Head and tail merges: an instruction on the other side of a branch
+
+After register allocation cl merges identical instruction runs at the heads of the two successors of a `jcc`
+(FgTryHeadMerge) and at the tails of two predecessors (FgTryTailMerge). `c2.py il 0x<va> --src COPY --merges --pairs`
+lists every merge made or refused.
+
+- An instruction that belongs to the code after a join (a call's `mov ecx,<this>`, argument setup) sitting just above
+  a `jcc`, with one or two instructions in the arm, means the source wrote the call in BOTH arms:
+  `if (font) r = h(font, ...); else r = h(g_font, ...);` (MissionUi::get_xy 14 -> 0, after about 150 single-arm
+  variants). The arms need per-arm temporaries (made in the argument list of an inline helper that takes references),
+  and the helper must return by value; an out-reference helper gives different registers per arm and the tail compare,
+  which is by physical register, fails. A selector (`(font ? font : g_font)->h(...)`) is different code.
+- The reverse (ours merged, the original not) is usually 18.3, and where no source spelling is known it can be forced:
+  `headmerge <func> L<n>#<k> off`.
+- A sibling function is a style witness: the same call duplicated per arm and left unmerged in a matched neighbour
+  was the hint for get_xy.
+
+### 18.5 Operand order, base/index order: keys
+
+Commutative operands and the base/index pair of a folded address are sorted by a hash of symbol keys and
+value-numbering temporary keys. Section 17.7's "no in-scope spelling flips it" is too pessimistic when both operands
+hash by temporary keys: adding temporaries moves the keys.
+
+- Tool chain: `c2.py addrwhy` (which sort decides), `symkeys sites --pass 2`, `symkeys levers --site ... --classes hash`,
+  then `symkeys whatif` before compiling anything. whatif was exact on both functions; twelve respellings chosen
+  without it flipped nothing.
+- Code-neutral ways to add value-numbering temporaries: one redundant pair of parentheses around a float expression
+  +1 (nested pairs +1 each); a named float local in a helper +1; a float expression stored in a double local and
+  returned with (float) +3. Inside an inline helper the count is per expansion (Agent::ai_idle_tick 2 -> 0: the timer
+  helper through a double local, three expansions, +9). Parentheses around an int converted through a stack slot are
+  NOT neutral.
+- Redundant parentheses also change the scheduler's heights on an x87 chain, moving fld/fmul against neighbouring
+  integer instructions: grid 0, 1 and 2 pairs on each float subexpression (Agent::update_ai 11 -> 7; only a double
+  pair on the inner sum worked).
+- A float sum is sorted per statement: `f = A; f += B + C + K;` fixes A first. An inline dot helper with a by-value
+  and a by-reference parameter loads the reference's fields first whatever the order of its return expression; write
+  the product in the caller. One wrong term among right ones: initialise the vector with the inline `operator-` and
+  take the product through an inline `dot(a, b)` in x, y, z order (it compiles to z, y, x, as rgl::dot does); the
+  per-file `*_dot3r` helpers that imitate that order are devices.
+- Last resort, a key pad: a never-called `static __forceinline` function under `if (0)` as the function's last
+  statement. cl reads and expands it (its keys are taken) and emits no code. Agent::update_ai needed about 96 more
+  keys after the last key any other sort depends on; 25 to 80 pad statements match, 20 or fewer do not. It says the
+  original had that many more symbols there (helper layers, disabled code), not what they were.
+- The same hash arithmetic by hand is in `work/match/wave1230_results.txt` under Agent::ai_idle_tick.
+
+### 18.6 Variables: scratch registers and stack slots
+
+- A value on the "wrong" scratch register that re-syncs a few picks later is a VARIABLE in the original, not a
+  temporary: `T v = p->member;` in the innermost block that uses it (PartyScreen::refresh_selection 7 -> 1). At
+  function scope the same local grows the frame. When the statement occurs twice in a row, change both sites before
+  judging (one site alone: 24 and 10; both: 1).
+- Two same-type block locals in sibling blocks that the original keeps in one older slot are ONE variable declared in
+  a block that wraps just those statements (Agent::update_ai 28 -> 11). One level further out it escapes and conflicts
+  with everything later (352).
+- A global reloaded in the next block while its register is intact: no natural spelling found on 13.10 (about 75
+  tried); `volatile` on one read gives it, and is recorded as a device on refresh_selection.
+- A global that only one .cpp uses is file-scope `static` there: stores through `this` then have no memory edge to it
+  (Agent::ai_idle_tick 4 -> 2, Agent::update_ai 30 -> 28). `work/match/stat2_scan.py` lists the candidates (43 in the
+  tree; the others tested without gain).
+
+### 18.7 Tool traps met in this wave
+
+- chk.py's MATCH masks which symbol a relocation points at: a variant that reads a made-up second global with the
+  same layout scores MATCH. Never land a variant that introduces a new extern without checking its relocations.
+- A forced bdiff 0 can end `verdict: REVIEW (exit 7)`; c2force_chk.py fails it. Answer it from the image: does every
+  caller overwrite eax before reading it; does the callee write ecx/edx before reading them.
+- schedwant can list a region as differing on a byte-identical function (a load folded into its compare after
+  scheduling), and prints "0 perturbations" for a missing escape edge (18.3).
+- regback only tests "a coloured value that should have been a scratch pick"; test the reverse by hand (18.6).
+- icount blaming a missing reload on LocalCopyProp is not evidence of a value-numbering cause: check that both reads
+  are still symbol leaves at Globregs (`c2.py il ... --at @HshBuildTable@4,@Globregs@4`).
+- The lifted C shows the jump-threaded control flow and one variable per register: read it for which value each exit
+  returns, then write the flat source form and let cl do the threading.
+- c2.py refuses a matched row's address: to dump a solved twin's IL pass any open row's address with
+  `--src <copy of the twin's file> --func '<decorated name>'`.
+- On a big unit make a cut unit (bodies of the other marker functions dropped), confirm it scores like the full file,
+  iterate there (87 s -> 5 s on agent_logic.cpp), and re-verify a MATCH on the full file.
+- No tool compiles under wine on the Mac: tools/contrib/c2.py sets C2_NO_LOCAL=1 and a stand-in `wine`. A status 97
+  from a tool means it tried a local compile; pass `--cheap trim` to rwsweep.
