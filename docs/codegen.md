@@ -2669,6 +2669,11 @@ address-taken local escape. Either direction can be the original's.
   bodies, one of them (`item_slot_source`) file-static in troop_inventory.cpp: the function was compiled in that unit and
   our split put it elsewhere. When a better row's callee chain ends in a static helper of another of our files, copy the
   chain (`inline`, the static helper as `inline __declspec(noinline)`); the relink keeps the row owner's copy of each.
+- **`c2.py calleevis 0x<va> --real $PWD/src`** (c2scope, 2026-12-30 evening) does the second step by itself: for each better row
+  it pulls the callee's real body and the bodies of everything that body calls from the tree, and scores that. On the old
+  pick_slot_item source it prints 0 / 0 with the eight bodies and their file:line. Use it first; copy what it lists.
+  `work/match/sw81.py` is the matching sweep for 18.8 (schedwant now prints `cut by the 81-tuple limit` and the tuples
+  that emit no code).
 - **Then rewrite the call sites naturally.** Code that was hand-shaped to imitate the original while the callee was opaque
   (a count cached in a local, a scan written out) can be wrong once the summary exists: in Rec1208::init_screen the
   written-out agent scan was 4 off with `get` visible, and the plain `for (i = t.first_used(); i < t.count; t.next_used(&i))`

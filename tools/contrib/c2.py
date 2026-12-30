@@ -24,6 +24,7 @@ TOOL (docs: ../vs2005-cpp/docs/c2/<name>.md; `c2.py doc NAME` prints one):
                `symkeys 0x<va> sites --from work/match/X.json` etc. run in seconds. Site lines are function-relative.
   calleevis    callees with no body in the unit: each given a clean stand-in body, alone and all at once (--pairs: every pair),
                scored against the original (codegen.md 18.3; a row that gets worse = the original had no summary for it)
+               --real $PWD/src: after a better row, pull the callee's real body and the bodies of all it calls from the tree
   inline       per-site inliner decisions and block weights (docs/c2/inline.md); long output: pipe through rg '^\\?<function>'
   doc NAME     print ../vs2005-cpp/docs/c2/NAME.md (e.g. tracer, regalloc, icount, tsweep, effectmine, x87)
 
