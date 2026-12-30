@@ -32,3 +32,7 @@
 ../src/game/terrain/scene_paths_and_wind_noise.cpp  ?fit_bounds@ShadowMap@@QAEXXZ  00463cc0  /O2 /MT /Gy /TP
 ../src/game/party/party_map.cpp  ?push_party_event@GameData@@QAEXHPBHPBM@Z  004b6070  /O2 /MT /Gy /TP
 ../src/game/campaign/map_builder_and_data_load.cpp  ?read_file@Troop@@QAEXAAUstream_base@@@Z  00524420  /O2 /MT /Gy /TP
+../src/engine/scene/strategic_entity.cpp  ?update_ground_cache@strategic_entity@rgl@@QAEXXZ  0042a480  /O2 /MT /Gy /TP
+../src/game/party/stacks_and_loot.cpp  ?pick_random_item@GameData@@QAEHHHHH@Z  0048ca30  /O2 /MT /Gy /TP
+../src/game/party/party_map.cpp  ?init_event@GameData@@QAEXPAUTrackRec@@@Z  004b36a0  /O2 /MT /Gy /TP
+../src/game/agent/agent_logic.cpp  ?update_aim_error@Agent@@QAEXXZ  0043bdb0  /O2 /MT /Gy /TP

@@ -1,0 +1,4 @@
+# c2force directives (../vs2005-cpp docs/c2/c2force.md), cl 13.10.3052: ?update_ground_cache@strategic_entity@rgl@@QAEXXZ 0x42a480.
+# A build forced with them is never a match (docs/matching.md "c2force-equivalent"); check: tools/matching/c2force_chk.py --filter 0042a480
+# derived from the original's bytes; the source differs from stock cl only in these compiler choices
+corder ?update_ground_cache@strategic_entity@rgl@@QAEXXZ _nfound$ < _k$92807 < _i$92794

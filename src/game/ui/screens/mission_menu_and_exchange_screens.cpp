@@ -460,23 +460,16 @@ void PartyScreen::apply(int which)
         if (w04 == 3 || w04 == 2) {
             owner = w14;
         } else {
-            owner = g->parties.get(mainp)->stacks[0].troop;
+            owner = party_mgr()->get(mainp)->stacks[0].troop;
         }
     }
     if (owner >= 0) {
         g->troops[owner].gold = owner_troop[which];
     }
     if (mainp >= 0) {
-        party_index(g, mainp)->nstacks = nstacks[which];
-        if (nstacks[which] > 0) {
-            Stack* src = (Stack*)rows[which];
-            int i = 0;
-            do {
-                party_at(party_mgr(), party_mgr()->lookup(mainp))->stacks[i] = *src;     // party_index without its named idx: the page is added before the row offset
-                i++;
-                src++;
-            } while (i < nstacks[which]);
-        }
+        party_index(g_game, mainp)->nstacks = nstacks[which];
+        for (int i = 0; i < nstacks[which]; i++)
+            party_at(party_mgr(), party_mgr()->lookup(mainp))->stacks[i] = ((Stack*)rows[which])[i];     // party_index without its named idx: the page is added before the row offset
     }
     if (which == 0) {
         for (int i = 0; i < 64; i++)
