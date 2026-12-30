@@ -2663,6 +2663,10 @@ address-taken local escape. Either direction can be the original's.
   row. PartyWindow::refresh_page 19 -> 0 (`Troop::inv_count` and the `Troop::nibble` it calls), Rec1208::init_screen 13 -> 2
   (`AgentTable::get`), Agent::advance_path 24 -> 10 (`PolyMesh::inside`). The stand-in is the best case: after a better row
   write the callee's REAL body and the bodies of what it calls, then score every row of the file.
+- **Our file boundaries are not the original's.** pick_slot_item 26 -> 0 needed Troop::fits_slot and its whole chain, seven
+  bodies, one of them (`item_slot_source`) file-static in troop_inventory.cpp: the function was compiled in that unit and
+  our split put it elsewhere. When a better row's callee chain ends in a static helper of another of our files, copy the
+  chain (`inline`, the static helper as `inline __declspec(noinline)`); the relink keeps the row owner's copy of each.
 - **Then rewrite the call sites naturally.** Code that was hand-shaped to imitate the original while the callee was opaque
   (a count cached in a local, a scan written out) can be wrong once the summary exists: in Rec1208::init_screen the
   written-out agent scan was 4 off with `get` visible, and the plain `for (i = t.first_used(); i < t.count; t.next_used(&i))`
