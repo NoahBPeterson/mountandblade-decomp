@@ -341,6 +341,17 @@ void MissionUi::layout_text_to(const tstring& text, const vec2& pos)
     }
 }
 
+// The inline form of Font::layout_clear (0x452bb0 is its out-of-line copy): clears the mesh, lays the text out into it and
+// returns the extent by value. References, so that each call site builds its own position / colour temporaries.
+inline V2 font_layout_clear(Font* f, const tstring& text, const rgl::vector4& pos, const vec2& scale, rgl::mesh* m, const int& color,
+                            const float& xmin, const float& xmax, unsigned flags)
+{
+    V2 out;
+    m->clear_geometry();
+    f->layout_text(&out.x, &text, &pos, &scale.x, m, (const unsigned*)&color, &xmin, &xmax, flags);
+    return out;
+}
+
 // @ 0x49b4f0 (in the original it sits after DropDown::create, in the object of the text-list code)
 // The widget's text rect: lays the name out into the primary mesh (a "ui_font" mesh made on first use) and
 // hands the rect back through the hidden result pointer.
@@ -358,24 +369,15 @@ V2 MissionUi::get_xy()
         tracks[4]->slots[0].f4 = 1;
         tracks[4]->slots[1].f4 = 1;
     }
-    {
-        vec2 r;
-        vector4 pos;
-        Font* font = this->font;
-        rgl::mesh* m = tracks[4];
-        unsigned flags = text_layout_flags;
-        pos.y = text_offset.y;
-        pos.z = 0.0f;
-        int arg = -1;
-        pos.x = text_offset.x;
-        if (font == 0)
-            font = g_font;
-        m->clear_geometry();
-        font->layout_text(&r.x, &name, &pos, &text_scale.x, m, (const unsigned*)&arg, &rect_min.x, &rect_max.x, flags);
-        vec2 rr = r;
-        set_color(color14c);
-        return rr;
-    }
+    // The whole call is written in both arms, as in layout_text_to above: cl merges the arms' tails and hoists their common
+    // head (the loads, the temporaries' stores, clear_geometry's `this`) above the font test.
+    vec2 r;
+    if (font)
+        r = font_layout_clear(font, name, vector4(text_offset.x, text_offset.y, 0.0f), text_scale, tracks[4], -1, rect_min.x, rect_max.x, text_layout_flags);
+    else
+        r = font_layout_clear(g_font, name, vector4(text_offset.x, text_offset.y, 0.0f), text_scale, tracks[4], -1, rect_min.x, rect_max.x, text_layout_flags);
+    set_color(color14c);
+    return r;
 }
 
 // @ 0x49aca0

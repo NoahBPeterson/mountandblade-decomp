@@ -24,16 +24,15 @@ static inline MissionUi* label_of(MissionUi* w) { return w; }
 
 // std::vector<MissionUi*>::push_back as the original expands it at 0x4ec824: the fast path fills through the out-of-line
 // std::_Uninitialized_fill_n of the pointer vector (0x40f8a0, ICF-folded: last, 1, &value, allocator; cdecl), the slow
-// path is insert -> _Insert_n (0x4927d0). The fill is defined here, inline + noinline: a COMDAT other units' implicit
-// instances fold with, so the call site keeps the out-of-line call and both builds link.
-namespace std {
-template<> inline __declspec(noinline) void _Uninitialized_fill_n<MissionUi**, vector<MissionUi*>::size_type, MissionUi*, allocator<MissionUi*> >(
-    MissionUi** _First, vector<MissionUi*>::size_type _Count, MissionUi* const& _Val, allocator<MissionUi*>& _Al)
-{
-    _Uninit_fill_n(_First, _Count, _Val, _Al, _Ptr_cat(_First, _First));
-}
-}
+// path is insert -> _Insert_n (0x4927d0). The fill is only declared here (as face_generator_init.cpp declares the Light**
+// one): with its body in this unit cl knows the callee does not keep &value, the store of the pushed value then has no
+// memory edge to the vector's _Myfirst load, and that load is scheduled above the store (edit distance 5). The definition
+// both 32-bit links take is the instance game_data_party_quest.cpp emits; the port never sees this declaration.
 #if defined(_MSC_VER) && !defined(__clang__)   // cl 13.10 only: <vector> internals spelled out for byte-matching; the port uses the library member
+namespace std {
+template<> void _Uninitialized_fill_n<MissionUi**, vector<MissionUi*>::size_type, MissionUi*, allocator<MissionUi*> >(
+    MissionUi** _First, vector<MissionUi*>::size_type _Count, MissionUi* const& _Val, allocator<MissionUi*>& _Al);
+}
 struct kids_vec : std::vector<MissionUi*> {
     __forceinline void push(MissionUi* const& _Val)
     {

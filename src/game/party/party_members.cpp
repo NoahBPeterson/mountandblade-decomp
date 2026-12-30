@@ -75,6 +75,7 @@ int GameData::add_members(int party, int troop, int count, char prisoners)
 // @ 0x48f9f0
 int GameData::remove_troops(int party, int troop, int count, char prisoners, int a5)
 {
+    int removed = 0;
     int found = -1;
     int i = 0;
     if (PARTY(party)->nstacks > 0) {
@@ -89,15 +90,15 @@ int GameData::remove_troops(int party, int troop, int count, char prisoners, int
     }
     if (found >= 0) {
         Stack* s = &PARTY(party)->stacks[found];
-        if (s->count < count)
-            count = s->count;
+        removed = count;
+        if (s->count < removed)
+            removed = s->count;
         if (party == main_party)
-            PARTY(party)->consume_stack(found, count, stack_seeds, a5);
+            PARTY(party)->consume_stack(found, removed, stack_seeds, a5);
         else
-            PARTY(party)->consume_stack(found, count, 0, a5);
-        return count;
+            PARTY(party)->consume_stack(found, removed, 0, a5);
     }
-    return 0;
+    return removed;
 }
 
 // @ 0x48fbd0
