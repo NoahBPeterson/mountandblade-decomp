@@ -2602,7 +2602,8 @@ including everything that was tried: `work/match/wave1230_results.txt`.
 
 ### 18.1 The questions, in order
 
-1. **Where does every branch land?** (18.2) The edit distance, `nd.py` and `two.py` mask branch targets.
+1. **Where does every branch land?** (18.2) The edit distance, `nd.py` and `two.py` mask branch targets:
+   run `tools/contrib/brtargets.py SRC 0x<va>` (it prints each branch that lands on another block, with both targets).
 2. **Which callees have a body in this unit, and did the original's unit have the same set?** (18.3) Both directions
    matter, the effect can sit hundreds of lines from the call, and it is the most common cause in this wave (4 of 10).
 3. **Is an instruction on the other side of a branch?** (18.4) That is a head or tail merge: a question about how many

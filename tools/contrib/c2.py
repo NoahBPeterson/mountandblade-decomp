@@ -22,6 +22,7 @@ TOOL (docs: ../vs2005-cpp/docs/c2/<name>.md; `c2.py doc NAME` prints one):
   symkeys      symbol keys / sort sites: c2.py symkeys 0x<va> SUB [args] (SUB = keys, sites, events, whatif, levers, compare, export).
                Slow on big rows: `symkeys 0x<va> export --out work/match/X.json` once (background), then
                `symkeys 0x<va> sites --from work/match/X.json` etc. run in seconds. Site lines are function-relative.
+  inline       per-site inliner decisions and block weights (docs/c2/inline.md); long output: pipe through rg '^\\?<function>'
   doc NAME     print ../vs2005-cpp/docs/c2/NAME.md (e.g. tracer, regalloc, icount, tsweep, effectmine, x87)
 
 The wrapper fills in what every tool needs: the source (the row's module, or --src: a copy/template you wrote under
