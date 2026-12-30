@@ -102,7 +102,6 @@
 extern Font* g_font;                                // 0x5e2934
 #include "game/script/script_interpreter_shared.h"   // the definitions this file shares with its sibling parts
 
-rgl::mesh* __stdcall build_legend_mesh(rgl::entity* parent);                               // 0x495b20 game/ui/widgets/hud_bar_widgets.cpp
 
 // ======================================================================================
 // slice s0049aca0 (namespace c49aca0)
@@ -293,10 +292,8 @@ void GameData::spawn_battle_icon(unsigned id)
     rec->entity = e;
 
     {
-        float radius = 0.3f;
-        rgl::vector4 zero;
-        zero.x = 0.0f; zero.y = 0.0f; zero.z = 0.0f;
-        e->shape = new ::sphere(zero, &radius);         // operator new(0x44), then the constructor 0x4332a0 when it is not null
+        // both arguments are temporaries of the new-expression: the original builds them after operator new returns
+        e->shape = new ::sphere(rgl::vector4(0.0f, 0.0f, 0.0f), &(const float&)0.3f);         // operator new(0x44), then the constructor 0x4332a0 when it is not null
     }
 
     {
@@ -322,11 +319,12 @@ void GameData::spawn_battle_icon(unsigned id)
             e->meshes[0]->local_frame.rotate_about_u(&angle);
         }
 
-        rgl::mesh* label = ::build_legend_mesh(e);   // 0x495b20
+        rgl::mesh* label = build_legend_mesh(e);     // 0x495b20
 
         {
+            Party* pb = parties.get_w(rec->party_b);        // a named local: the lookup is over before h is stored
             float h = 1.0f;
-            tstring kn((parties.get_w(rec->party_b)->flags & 0x400) ? "ui_siege" : "ui_battle");
+            tstring kn((pb->flags & 0x400) == 0 ? "ui_battle" : "ui_siege");
             label_text(label, g_strtable.lookup(kn), 1, 1, &h);   // 0x49baa0
         }
 
@@ -340,31 +338,29 @@ void GameData::spawn_battle_icon(unsigned id)
 void GameData::add_order_arrow(int id)
 {
     using c49bea0::OrderObj;
-    rgl::vector4 zero(0.0f, 0.0f, 0.0f);
     int idx = parties.lookup(id);
-    float radius = 0.3f;
     float h;
     Party* e = (&*parties.pages.begin())[idx >> 4] + (idx & 0xf);
     OrderObj* o = c49bea0::order_create_entity(9);
-    o->shape = new ::sphere(zero, &radius);           // operator new(0x44), then the constructor 0x4332a0 when it is not null
     e->model = o;
+    o->shape = new ::sphere(rgl::vector4(0.0f, 0.0f, 0.0f), &(const float&)0.3f);   // both temporaries are built after operator new returns
     {
         c49bea0::matrix tmp;
         static_cast<rgl::matrix&>(o->local) = *c49bea0::identity_pos(&tmp);
     }
     e->update_flags();                                // 0x49bf6d: the original calls it on the record (ecx = ebx), not e->model
-    e->label = ::build_legend_mesh(o);                // 0x495b20 (the original passes e->model, which is o)
+    e->label = build_legend_mesh(o);                  // 0x495b20 (the original passes e->model, which is o)
     // the original keeps h (+0x10, reused from the radius), scale (+0x14 = 1.0, passed by pointer) and a dead copy of flags_hi
     float scale = 1.0f;
     {
-        if (e->flags_lo & 0x80000) {
+        if (e->flags & 0x80000) {
             tstring s("");
             g_game->label_text(e->label, &s, 0, 1, &scale);
         } else {
             const tstring* nm;
-            if ((e->flags_lo & 0x3000) == 0)
+            if ((e->flags & 0x3000) == 0)
                 h = 0.5f;
-            else if ((e->flags_lo & 0x3000) == 0x1000)
+            else if ((e->flags & 0x3000) == 0x1000)
                 h = 0.75f;
             else
                 h = 1.0f;
@@ -377,7 +373,7 @@ void GameData::add_order_arrow(int id)
                     f = g_strtable.find(&e->key);
                 nm = f ? f : &e->name;
             }
-            if (e->flags_lo & 0x400) {
+            if (e->flags & 0x400) {
                 g_game->label_text(e->label, nm, 1, (int)h, &scale);
                 tstring mat_name("map_legend_outline");
                 skin* mat = g_resmgr.get_material(mat_name);

@@ -380,6 +380,7 @@ struct GameData {
     void award_experience(int party, float amount, int mode);   // 0x494e40 (ret 0xc)
     void add_random_experience(int amount);                     // 0x4952a0 (ret 4)
     void spread_party_experience(int amount);                   // 0x4957d0 (ret 4)
+    rgl::mesh* build_legend_mesh(rgl::entity* parent);          // 0x495b20 (game/ui/widgets/hud_bar_widgets.cpp): a member that does not use `this`; both callers load ecx
     void label_text(rgl::mesh* m, const tstring* text, char flag, int arg, const float* h);   // 0x49baa0 (ret 0x14: lays text out into a label mesh)
     void spawn_battle_icon(unsigned id);        // 0x49bbb0 (ret 4: the map icon entity of event `id`)
     void add_order_arrow(int id);               // 0x49bea0 (ret 4: the map entity, shape and label of party `id`)

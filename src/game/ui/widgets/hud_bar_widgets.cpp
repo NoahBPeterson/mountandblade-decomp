@@ -9,6 +9,7 @@
 #include "engine/scene/scene_entity.h"   // rgl::entity::add_mesh 0x442110
 #include "platform/image_addrs.h"
 #include "game/ui/widgets/hud_bar_widgets.h"
+#include "game/data/game_data.h"               // GameData::build_legend_mesh 0x495b20
 #include "game/ui/widgets/widget_manager.h"      // (listed directly: the resolution audit scans only the source's own includes)
 #include "game/ui/widgets/widget_base.h"
 #include "engine/core/tstring.h"
@@ -76,7 +77,7 @@ int widget_mgr::create_slider_overlay(int vmin, int vmax)
 
 // ==== 0x495b20: build the map-legend mesh ==========================================================================
 // @ 0x495b20
-rgl::mesh* __stdcall build_legend_mesh(rgl::entity* parent)
+rgl::mesh* GameData::build_legend_mesh(rgl::entity* parent)
 {
     rgl::mesh* m = new rgl::mesh;
     m->billboard = 2;

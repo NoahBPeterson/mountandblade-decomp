@@ -2793,3 +2793,24 @@ block therefore shows up as ONE instruction scheduled a few positions early or l
   18.5: parentheses around a float expression are never free, they add a symbol key AND a scheduling tuple.
 - Check the theory before respelling: remove any one statement of the block in a throwaway copy; if the instruction
   then lands where the original has it, the window count is the cause.
+
+### 18.9 Where a store sits relative to a call says where the value was declared (spawn_battle_icon 25 -> 11, 2026-12-30)
+
+cl does not move a store to an address-taken local across a call. So the side of a call a constant store is on is a
+fact about the source, not about scheduling:
+
+- **Original stores AFTER the call, ours before** (here: `operator new`, then the vector's three zeros and the 0.3f).
+  The value is a temporary of the later call expression, not a named local declared before the statement:
+  `new sphere(rgl::vector4(0.0f, 0.0f, 0.0f), &(const float&)0.3f)`. A parameter we declare `const float*` whose
+  argument is stored like this was most likely a `const float&` taking a literal.
+- **Original stores after a callee's RESULT is used, ours before that call**: the call's result was a named local
+  declared before the float (`Party* pb = parties.get_w(...); float h = 1.0f;`), not a call nested in the later
+  expression.
+- **An extra `mov ecx, <reg>` before a call we declare `__stdcall` or `__cdecl`**: the callee is a member function that
+  does not use `this` (callee bytes are the same either way). Fix the declaration, the definition and the manifest
+  row's symbol (build_legend_mesh became GameData::build_legend_mesh; both its callers had the `mov ecx`).
+- **`and eax, K; xor edx, edx; or eax, edx` for a flag test**: the field is 64-bit; read it as the 64-bit member, not
+  its low half (Party::flags, not flags_lo).
+- A callee visible to one function of a unit is visible to all of them: Map10007::lookup's body took this function
+  from 96 to 25 in script_support.cpp, and breaks rows that match in party_map.cpp and
+  mission_menu_and_exchange_screens.cpp. Always score every row of the file (18.3).

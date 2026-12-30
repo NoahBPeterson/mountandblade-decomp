@@ -36,7 +36,7 @@ static inline int round_float(float* p)
 }
 
 namespace rgl { struct mesh; struct entity; }
-rgl::mesh* __stdcall build_legend_mesh(rgl::entity* parent);    // 0x495b20 (ret 4: the label mesh, added to the entity)
+// build_legend_mesh 0x495b20 is GameData::build_legend_mesh (game/data/game_data.h): its callers pass `this` in ecx
 
 // ---- the HUD bar widget (MissionUi-derived; the fields past +0x178 are the slider-like frame state) ---------------------------------
 // the animate overrides of the widget classes whose tables the audit does not cover (update_1); the others are their classes' own
