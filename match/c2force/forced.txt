@@ -38,4 +38,3 @@
 ../src/game/agent/agent_logic.cpp  ?update_aim_error@Agent@@QAEXXZ  0043bdb0  /O2 /MT /Gy /TP
 ../src/game/party/party_map.cpp  ?update_nav@Party@@QAEXXZ  004b7460  /O2 /MT /Gy /TP
 ../src/engine/physics/rigid_body.cpp  ?integrate@dynamic_entity@rgl@@UAEXM@Z  004260a0  /O2 /MT /Gy /TP
-../src/game/script/script_support.cpp  ?spawn_battle_icon@GameData@@QAEXI@Z  0049bbb0  /O2 /MT /Gy /TP

@@ -320,11 +320,12 @@ void GameData::spawn_battle_icon(unsigned id)
 
         {
             Party* pb = parties.get_w(rec->party_b);
-            float h = 1.0f;
             if (pb->flags & 0x400) {
+                float h = 1.0f;
                 tstring kn("ui_siege");
                 label_text(label, g_strtable.lookup(kn), 1, 1, &h);
             } else {
+                float h = 1.0f;
                 tstring kn("ui_battle");
                 label_text(label, g_strtable.lookup(kn), 1, 1, &h);
             }
@@ -367,11 +368,12 @@ void GameData::add_order_arrow(int id)
     }
     e->update_flags();                                // 0x49bf6d: the original calls it on the record (ecx = ebx), not e->model
     e->label = build_legend_mesh(o);                  // 0x495b20 (the original passes e->model, which is o)
-    float scale = 1.0f;
     if (e->flags & 0x80000) {
+        float scale = 1.0f;
         tstring s("");
         label_text(e->label, &s, 0, 1, &scale);
     } else if (e->flags & 0x400) {
+        float scale = 1.0f;
         label_text(e->label, order_label_name(e), 1, (int)order_label_size(e), &scale);
         tstring mat_name("map_legend_outline");
         skin* mat = g_resmgr.get_material(mat_name);
@@ -381,6 +383,7 @@ void GameData::add_order_arrow(int id)
         lb->res = mat;
         if (mat) mat->refcount++;
     } else {
+        float scale = 1.0f;
         label_text(e->label, order_label_name(e), 0, (int)order_label_size(e), &scale);
     }
     o->game_id = id;

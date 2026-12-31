@@ -2844,3 +2844,27 @@ Related readings from the same two functions:
   (`parties.get_w(id)`), where ours wrote its body out on `this` (add_order_arrow 37 -> 18).
 - Wrappers written carelessly cost more than they give: one that takes a struct by const reference where the real
   call copies it by value changed Agent::advance_path from 10 to 57. Keep every other parameter's passing unchanged.
+
+### 18.11 One store before a branch, used in every arm: a local declared at the head of EACH arm (2026-12-30)
+
+spawn_battle_icon 4 -> 0 and add_order_arrow 9 -> 0, both stock matches; answer from c2scope (slots.md rule 3).
+
+Symptom: everything matches except which locals share a stack slot (neartriage `slots: 24 -> 28`; c2force derive
+ends on `slot`/`csplit` lines or `left: slot`; `c2.py slotwant` prints `with:` / `apart:` wants it has no lever for,
+and its model says `uses:_x$=2` would do it). The local in question is stored ONCE, right before a branch, and its
+address is passed in every arm.
+
+Cause: stack packing runs BEFORE the late flow pass that merges an instruction standing at the head of every arm
+into one copy in front of the branch. In the original there was one local per arm, each stored as the first
+instruction of its arm; the packer saw several short-lived 2-use elements (which pack differently from one local
+live across the whole if), then the identical head stores were merged into the single store we see.
+
+Fix: declare the local as the FIRST statement inside each arm:
+
+    if (e->flags & 0x80000) { float scale = 1.0f; tstring s(""); label_text(e->label, &s, 0, 1, &scale); }
+    else if (e->flags & 0x400) { float scale = 1.0f; label_text(e->label, name, 1, size, &scale); ... }
+    else { float scale = 1.0f; label_text(e->label, name, 0, size, &scale); }
+
+One declaration above the if gives the same instructions with other slots. A by-value inline wrapper per call
+(18.10) gives the right slots but one store per call, last before each call: not at the arm's head, so not merged.
+Seen together with 18.10's two-arm reading: when the arms were written out in full, their locals were too.
