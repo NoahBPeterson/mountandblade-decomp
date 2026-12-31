@@ -1675,16 +1675,18 @@ float GameData::party_value(unsigned id)
 {
     float total = 0.0f;
     PartyMgr& pm = parties;
-    if (id < parties.serial) {
+    if (id < pm.serial) {
         int idx = pm.lookup(id);
         if (idx >= 0 && pm.atu(idx)->type == 1) {
             Party* p = pm.at(pm.lookup(id));
             for (int i = 0; i < p->nstacks; i++) {
                 Stack& s = p->stacks[i];
+                Stack& st = p->stacks[i];           // the stack and the troop each named twice (codegen.md 18.15)
                 if ((s.flags & 1) != 0)
                     continue;
-                Troop* t = &troops[s.troop];
-                if ((t->flags30 & 0x10) != 0) {
+                Troop* t = &troops[st.troop];
+                Troop* kind = &troops[s.troop];
+                if ((kind->flags30 & 0x10) != 0) {
                     if (this->agent_low(s.troop))
                         continue;
                     float lv = (float)t->level + 12.0f;
