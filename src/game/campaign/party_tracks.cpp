@@ -83,7 +83,10 @@ void GameData::track_parties(float dt)
             float dx = rec->x - pos.x;
             float dy = rec->y - pos.y;
             float dz = rec->z - pos.z;
-            if (dx * dx + dz * dz + dy * dy < threshold)
+            float d2 = dy * dy;
+            d2 += dz * dz;
+            d2 += dx * dx;
+            if (d2 < threshold)
                 rec->flags |= SEEN;
         }
         rec++;
