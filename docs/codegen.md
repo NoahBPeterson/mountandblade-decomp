@@ -2890,3 +2890,44 @@ then `symkeys 0xVA sites --from X.json` lists the sorts; the ones wanted are the
 access's source line whose two operands are the base's and the index's temporaries; put `swap FUNC K` for each in a
 directive file and land it forced (`work/match/fd.sh VA COPY --directives FILE --derive swap --rounds 1`). The
 c2force derive does not find these by itself when the add reaches the address through a copy.
+
+### 18.13 The last few bytes of a forced match: read the forced listing, not the stock diff (2026-12-30)
+
+When `c2force` stops a few bytes short, the stock compile's diff no longer says what is left: the directives have
+already moved most of it. Replay the kept directives and diff the FORCED listing against the original:
+
+    sh work/match/fd.sh VA COPY.cpp --directives 'D:\mb\mbf\out\<dir>\r1.c2force' --rounds 1   # replay, no derive
+    sh work/match/fasm.sh COPY-stem 'DECORATED' > work/match/fasm_VA.txt                        # the forced MASM listing
+    python3 work/match/ffdiff.py work/match/fasm_VA.txt VA                                      # differing instructions only
+
+`work/match/fbatch.sh VA...` does the three steps for rows listed in `work/match/results2_rank.json`. Four functions
+went from "stuck" to forced this way, each with one small source change the residue pointed at:
+
+- **Two adjacent instructions in the other order, both from declarations** (DialogBlock::renumber: `int base = n;`
+  against `int idx = 0;`): swap the two declarations. Declaration order numbers the locals, and no directive
+  renumbers them.
+- **A hoisted address computed after the loop counter's `xor`, in the register the counter takes later**
+  (mesh::build_skin). RegAssign's "busy" follows IL order, not the forced emission order, so `scratch tN REG` is
+  REFUSED while the counter's web is live in IL. Naming the element in a const reference BEFORE the inner loop, and
+  using it for ONE field only, moves the address computation ahead of `k = 0` and keeps the load/load/lea form:
+
+      const bone_influence& inf = influences[bi];
+      for (unsigned k = 0; k < influences[bi].verts.size(); ++k) { ... tb[vi][s] = inf.bone; ... }
+
+- **A jump that skips later tests of the same local** (Agent::on_wield_changed: after `type == 3` the original still
+  runs the `type == 7` compare, ours jumps past it). cl threads the jump because both tests read one local. Write
+  the later test as a fresh read of the field (`(ik->type_flags & 0xff) == itp_type_shield`); the bytes of the test
+  itself do not change.
+- **A loop pointer biased to a field in the middle of the element** (march_time: `lea ebx,[esp+0xf0]` and accesses at
+  `[-4],[0],[-8]` against the original's `lea ebp,[esp+0xe8]` and `[+4],[+8],[+0]`; stock edit distance 71). The
+  compiler makes the strength-reduced pointer from the FIRST access in the loop body. `int n = e->count;` ahead of
+  the flag test read a field first that the original reads later. Reading the count inside each arm of the branch
+  (`if (e->flags & 1) { n = e->count; ... } else { n = e->count; ... }`) gives 2, and one `order` directive forces it.
+  cl merges the two reads back into one load, so the instructions are the same; only the pointer's base moves.
+
+Also seen: a sum of two globals loaded in the other order (`mov edx,[g+0x88] / mov ecx,[g+0x84]`) shows ONLY as two
+relocation addends. `chk.py` and `nd.py` mask relocated fields and call it equal; `c2force` reports it ("DIFF 8 bytes
+(reloc targets: +40a addend, +410 addend)"), and `work/match/dd.sh` shows the addends. `swap` on the sort ordinals of
+that add does not move it when the two symbols get adjacent keys in the same optimiser walk (MissionBlocker::
+frame_update: K 55, 525, 616 and pairs of them apply and change nothing; `symkeys levers --site K616:2nd>1st` finds
+no key shift either). Open.
