@@ -61,3 +61,4 @@
 ../src/game/terrain/terrain_render.cpp  ?apply_brush@Terrain@@QAEXPBMMM@Z  00468da0  /O2 /MT /Gy /TP
 ../src/game/terrain/terrain_render.cpp  ?fill_vertices@mesh@rgl@@QAEXPAXPBI@Z  0046c4f0  /O2 /MT /Gy /TP
 ../src/game/terrain/terrain_render.cpp  ?pick_slot_item@@YA?AUItemRef@@HHHHPAHDPAD@Z  0046b190  /O2 /MT /Gy /TP
+../src/game/terrain/terrain_render.cpp  ??0ViewParams@@QAE@XZ  0046b940  /O2 /MT /Gy /TP
