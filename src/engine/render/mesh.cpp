@@ -249,13 +249,14 @@ void mesh::build_skin()
         tb[i][3] = 0; tb[i][2] = 0; tb[i][1] = 0; tb[i][0] = 0;
     }
     for (unsigned bi = 0; bi < influences.size(); ++bi) {
+        const bone_influence& inf = influences[bi];
         for (unsigned k = 0; k < influences[bi].verts.size(); ++k) {
             int vi = influences[bi].verts[k].index;
             unsigned s = 0;
             do {
                 if (!(tw[vi][s] > 1e-5f)) {
                     if (s < 4) {
-                        tb[vi][s] = influences[bi].bone;
+                        tb[vi][s] = inf.bone;
                         tw[vi][s] = influences[bi].verts[k].weight;
                     }
                     break;
