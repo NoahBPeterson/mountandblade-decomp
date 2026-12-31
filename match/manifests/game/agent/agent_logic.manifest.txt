@@ -155,3 +155,4 @@
 ../src/game/agent/agent_logic.cpp  ?line_of_sight@Agent@@QAE_NIPAUshape_base@@@Z  00440e30  /O2 /MT /Gy /TP
 ../src/game/agent/agent_logic.cpp  ?update_controls@Agent@@QAEXM@Z  004556d0  /O2 /MT /Gy /TP
 ../src/game/agent/agent_logic.cpp  ?update_ai@Agent@@QAEXXZ  004465e0  /O2 /MT /Gy /TP
+../src/game/agent/agent_logic.cpp  ?top_up_ammo@Agent@@QAEHH@Z  00445a90  /O2 /MT /Gy /TP

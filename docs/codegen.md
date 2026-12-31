@@ -2986,3 +2986,9 @@ which uses the second name took:
 - **A forced row's frame names go stale without any byte changing**: `csplit F $T107325` names a temporary by the unit's
   scope serial, which any earlier declaration shifts (make_slider, Agent::camera_params: "not reached", FAIL in
   c2force_chk). Re-run `c2force_chk.py` over all of forced.txt after source edits; renumber from the fresh listing.
+- **A store scheduled before the next statement's load, where ours hoists the load above it: look for a block join the
+  source has there.** Agent::top_up_ammo (69 -> 0): `fstp [anim1.rate]; mov eax, [slots0]` against ours in the other
+  order. The site is `set_order(1, ...)` expanded; a shortened slot-1 copy of the body lost the original's
+  `if (slot == 0) {..} else if (slot == 1) {..}`, whose folded arm still splits the block when the scheduler runs. So
+  expand the callee's WHOLE body with the constant argument, never a hand-trimmed copy. The hint was a variant with the
+  store inside an if/else arm: the order came out right there.

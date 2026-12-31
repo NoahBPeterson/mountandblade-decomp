@@ -3842,6 +3842,31 @@ inline __declspec(noinline) int rgl::mesh::add_point(const vector4* p)
 }
 static inline unsigned itype(const ItemRef* p) { return g_items[p->item].type_flags & 0xff; }
 
+// Agent::set_order 0x4379c0 (agent_stats.cpp) as cl expands it here, the slot a parameter: its folded `slot == 0` arm
+// leaves the block join between the rate store and the wielded slot's read
+static __forceinline void set_order_full(Agent* a, int slot, int id, unsigned prio, float rate)
+{
+    if (id >= -1 && id < a->defs->count) {
+        if (a->anim[slot].set(id, prio)) {
+            a->anim[slot].rate = rate < 0.1f ? 0.1f : (rate >= 10.0f ? 10.0f : rate);
+            if (prio & 0x4000000)
+                a->body->fx->set_rec_phase(slot, 0.0f);
+            if (slot == 0) {
+                if (id >= 0 && (a->defs->data[id].flags & 0x400) && a->anim[1].cur != -1 &&
+                    (prio & 0x1ffff) > (a->anim[1].events & 0x1ffff))
+                    a->anim[1].set(-1, prio & 0x1ffff);
+            } else if (slot == 1) {
+                int k = a->slots[0];
+                if (k >= 0 && a->pairs[k].item >= 0) {
+                    if (prio & 0x10000000)
+                        a->links[k]->mask = 0;
+                    else
+                        a->links[k]->mask = 0xffff;
+                }
+            }
+        }
+    }
+}
 // @ 0x445a90
 int Agent::top_up_ammo(int count)
 {
@@ -3855,6 +3880,7 @@ int Agent::top_up_ammo(int count)
             bool done = false;
             for (int i = 0; i < 4 && !done; i++) {
                 ItemRef* s = &pairs[i];
+                ItemRef* slot = &pairs[i];           // named twice (codegen.md 18.15)
                 if (s->item >= 0) {
                     if ((itype(s) == 5 && itype(cur) == 8) ||
                         (itype(s) == 6 && itype(cur) == 9) ||
@@ -3864,8 +3890,8 @@ int Agent::top_up_ammo(int count)
                         while (added < count) {
                             if (ir_room_left(s) <= 0)
                                 break;
+                            ir_add_amount(slot, 1);
                             added++;
-                            ir_add_amount(s, 1);
                         }
                         if (added >= count)
                             done = true;
@@ -3879,13 +3905,7 @@ int Agent::top_up_ammo(int count)
                 if (missing <= 0) {
                     slots[0] = -1;
                     on_wield_reset();
-                    float rate = damage_factor(0);
-                    int anim_id = snd_b;
-                    if (anim_id >= -1 && anim_id < defs->count && this->anim[1].set(anim_id, 0x11400020)) {
-                        this->anim[1].rate = rate < 0.1f ? 0.1f : (rate >= 10.0f ? 10.0f : rate);
-                        if (slots[0] >= 0 && pairs[slots[0]].item >= 0)
-                            links[slots[0]]->mask = 0;
-                    }
+                    set_order_full(this, 1, snd_b, 0x11400020, damage_factor(0));
                 }
             }
         }
