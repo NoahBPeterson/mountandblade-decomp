@@ -1,0 +1,6 @@
+# c2force directives (../vs2005-cpp docs/c2/c2force.md), cl 13.10.3052: ?frame_update@Recf0@@UAEXM@Z 0x4d63b0.
+# A build forced with them is never a match (docs/matching.md "c2force-equivalent"); check: tools/matching/c2force_chk.py --filter 004d63b0
+# derived from the original's bytes; the source differs from stock cl only in these compiler choices
+# the two screen-stack loads (g_windows+0x84 / +0x88): which temp takes edx; c2force_derive drops them because its score masks relocation addends (2026-12-30)
+scratch ?frame_update@Recf0@@UAEXM@Z t1228 edx
+scratch ?frame_update@Recf0@@UAEXM@Z t1227 ecx

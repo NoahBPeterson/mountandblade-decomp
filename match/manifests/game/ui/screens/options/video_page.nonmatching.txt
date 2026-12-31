@@ -1,0 +1,1 @@
+004d63b0	2	Recf0::frame_update: every instruction equal; the two screen-stack loads read g_windows+0x84 / +0x88 in the other order (two relocation addends, which chk.py masks: run_all.py's reloc gate shows it, 'DIFF 8 bytes'). Was listed byte-exact until 2026-12-30. Forced: match/c2force/004d63b0.c2force (2 scratch picks).
