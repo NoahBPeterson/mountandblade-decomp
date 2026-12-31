@@ -5850,6 +5850,8 @@ static __forceinline Missile& mrec(Pool<Missile>* p, unsigned id)
 }
 #define MS(id) mrec(&poolJ, id)
 static __forceinline void set_fbc_ref(rgl::entity* e, const float& v) { e->set_fbc(&v); }
+// the mesh of a name passed by reference: a returned string's address comes straight from the call
+static inline rgl::mesh* mesh_named(const tstring& n) { return (rgl::mesh*)g_resmgr.get_object(&n); }
 // @ 0x44be50
 int Mission::spawn_missile(const vector4* pos, const vector4* dir, ItemRef* launcher, ItemRef* ammo,
                            unsigned shooter_id)
@@ -5868,15 +5870,13 @@ int Mission::spawn_missile(const vector4* pos, const vector4* dir, ItemRef* laun
     // a launcher of type 10 names the flying mesh itself (0x44bed6..0x44befd read the third argument); otherwise
     // the ammo item's own mesh (0x44bf04.. read the fourth)
     if ((g_items[launcher->item].type_flags & 0xff) == 10) {
-        tstring tn = launcher->mesh_name();
-        m = (rgl::mesh*)g_resmgr.get_object(&tn);
+        m = mesh_named(launcher->mesh_name());
     } else {
         m = 0;
         if (ammo->item >= 0 && ammo->item < g_item_kind_count)
             m = g_items[ammo->item].mesh_for(0x2000000000000000ui64, ammo->b.mod);
         if (!m) {
-            tstring name("flying_missile");
-            m = (rgl::mesh*)g_resmgr.get_object(&name);
+            m = mesh_named("flying_missile");
         }
     }
     if (m) {

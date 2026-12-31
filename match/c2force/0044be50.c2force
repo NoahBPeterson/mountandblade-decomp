@@ -1,0 +1,8 @@
+# c2force directives (../vs2005-cpp docs/c2/c2force.md), cl 13.10.3052: ?spawn_missile@Mission@@QAEHPBUvector4@rgl@@0PAUItemRef@@1I@Z 0x44be50.
+# A build forced with them is never a match (docs/matching.md "c2force-equivalent"); check: tools/matching/c2force_chk.py --filter 0044be50
+# derived from the original's bytes; the source differs from stock cl only in these compiler choices
+reg ?spawn_missile@Mission@@QAEHPBUvector4@rgl@@0PAUItemRef@@1I@Z ?g_items@@3PAUItemKind@@A edx
+scratch ?spawn_missile@Mission@@QAEHPBUvector4@rgl@@0PAUItemRef@@1I@Z t986 eax
+swap ?spawn_missile@Mission@@QAEHPBUvector4@rgl@@0PAUItemRef@@1I@Z 216
+swap ?spawn_missile@Mission@@QAEHPBUvector4@rgl@@0PAUItemRef@@1I@Z 227
+swap ?spawn_missile@Mission@@QAEHPBUvector4@rgl@@0PAUItemRef@@1I@Z 220

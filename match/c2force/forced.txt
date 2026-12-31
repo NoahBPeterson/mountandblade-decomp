@@ -44,3 +44,4 @@
 ../src/engine/render/mesh.cpp  ?build_skin@mesh@rgl@@QAEXXZ  00411d20  /O2 /MT /Gy /TP
 ../src/game/agent/agent_logic.cpp  ?on_wield_changed@Agent@@QAEXXZ  00444370  /O2 /MT /Gy /TP
 ../src/game/party/party_map.cpp  ?march_time@@YAMPAUParty@@@Z  004b5c30  /O2 /MT /Gy /TP
+../src/game/agent/agent_logic.cpp  ?spawn_missile@Mission@@QAEHPBUvector4@rgl@@0PAUItemRef@@1I@Z  0044be50  /O2 /MT /Gy /TP
