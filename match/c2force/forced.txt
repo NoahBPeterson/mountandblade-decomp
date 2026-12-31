@@ -39,3 +39,4 @@
 ../src/game/party/party_map.cpp  ?update_nav@Party@@QAEXXZ  004b7460  /O2 /MT /Gy /TP
 ../src/engine/physics/rigid_body.cpp  ?integrate@dynamic_entity@rgl@@UAEXM@Z  004260a0  /O2 /MT /Gy /TP
 ../src/game/mission/mesh_vertex_ops.cpp  ?build_mirror@Skin@@QAEXPAUmesh@rgl@@PAH1D@Z  0047c1d0  /O2 /MT /Gy /TP
+../src/game/agent/agent_logic.cpp  ?poll_input@Agent@@QAEIMPAUInputState@@@Z  0043c9c0  /O2 /MT /Gy /TP

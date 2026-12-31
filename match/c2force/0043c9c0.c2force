@@ -1,0 +1,5 @@
+# c2force directives (../vs2005-cpp docs/c2/c2force.md), cl 13.10.3052: ?poll_input@Agent@@QAEIMPAUInputState@@@Z 0x43c9c0.
+# A build forced with them is never a match (docs/matching.md "c2force-equivalent"); check: tools/matching/c2force_chk.py --filter 0043c9c0
+# derived from the original's bytes; the source differs from stock cl only in these compiler choices
+order ?poll_input@Agent@@QAEIMPAUInputState@@@Z 1 5 < 3
+riscify ?poll_input@Agent@@QAEIMPAUInputState@@@Z 15 eax

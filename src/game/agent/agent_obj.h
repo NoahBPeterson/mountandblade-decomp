@@ -304,7 +304,7 @@ struct Agent : IfaceB {                                 // 0x5928 bytes
     unsigned pick_front();                       // 0x43b9e0
     unsigned pick_duel();                        // 0x43bb80
     void update_aim_error();                     // 0x43bdb0
-    void poll_input(float unused, InputState* out);   // 0x43c9c0 (ret 8)
+    unsigned poll_input(float unused, InputState* out);   // 0x43c9c0 (ret 8): eax = out->bits on every path of the original; its one caller ignores it
     int update_nav_face();                       // 0x43cb30
     int move_anim(int mode);                     // 0x43cc30
     void update_anims(int unused);               // 0x43d040 (ret 4)

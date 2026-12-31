@@ -1038,7 +1038,7 @@ void Agent::update_aim_error()
 
 // ---- input queue, nav face tracking and the movement animation chooser -------------------------------------------------------------------------------------------------------
 // @ 0x43c9c0
-void Agent::poll_input(float unused, InputState* out)
+unsigned Agent::poll_input(float unused, InputState* out)
 {
     InputState orig = *out;
     *out = ai.in_prev;
@@ -1054,7 +1054,8 @@ void Agent::poll_input(float unused, InputState* out)
     }
     out->bits |= ai.in_last.bits;
     if ((orig.bits & 0x100) == 0 && (out->bits & 0x100) != 0)
-        out->bits |= 0x400;
+        return out->bits |= 0x400;
+    return out->bits;
 }
 
 // @ 0x43cb30
