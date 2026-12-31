@@ -2731,6 +2731,10 @@ hash by temporary keys: adding temporaries moves the keys.
   the product in the caller. One wrong term among right ones: initialise the vector with the inline `operator-` and
   take the product through an inline `dot(a, b)` in x, y, z order (it compiles to z, y, x, as rgl::dot does); the
   per-file `*_dot3r` helpers that imitate that order are devices.
+- **Start with `c2.py symkeys 0xVA sites`** (about 15 s): it reads the wanted order of every sort off the original's code and
+  marks it right / WRONG. On the old `PolyMesh::build_ribbons` it names the one wrong sort of 125. `c2.py symkeys 0xVA levers`
+  then lists the symbol shifts that fix the WRONG ones and keep the right ones, each with the kind of source edit. Until
+  2026-12-31 c2.py did not hand symkeys the original's listing, so neither compared anything.
 - **One sum of a repeated group ordered differently: count the function's own names (`PolyMesh::build_ribbons` 41 -> 0).** Six
   alike sums, five right, the last with its first term sorted last. A term's sort weight is 16 bits and grows with its symbol
   keys, so past 0xffff it wraps to near 0; keys come in blocks of 32, so a few names more or fewer move a late symbol into

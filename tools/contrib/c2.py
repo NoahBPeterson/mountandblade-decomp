@@ -21,7 +21,8 @@ TOOL (docs: ../vs2005-cpp/docs/c2/<name>.md; `c2.py doc NAME` prints one):
   --func NAME  use this decorated name instead of chk.py's marker (for rows chk.py binds only "~size")
   symkeys      symbol keys / sort sites: c2.py symkeys 0x<va> SUB [args] (SUB = keys, sites, events, whatif, levers, compare, export).
                Slow on big rows: `symkeys 0x<va> export --out work/match/X.json` once (background), then
-               `symkeys 0x<va> sites --from work/match/X.json` etc. run in seconds. Site lines are function-relative.
+               `symkeys 0x<va> sites --from work/match/X.json` etc. run in seconds. Without --from, `sites` marks every
+               sort right / WRONG against the original's code and `levers` looks for edits that fix the WRONG ones. Site lines are function-relative.
   calleevis    callees with no body in the unit: each given a clean stand-in body, alone and all at once (--pairs: every pair),
                scored against the original (codegen.md 18.3; a row that gets worse = the original had no summary for it)
                --real $PWD/src: after a better row, pull the callee's real body and the bodies of all it calls from the tree
@@ -165,7 +166,11 @@ def main():
         except (OSError, ValueError):
             return False
         return bool(addrs) and addrs[0] == va and (not size or addrs[-1] < va + int(size.group(1)))
-    if tool in ASM and not orig_ok():
+    # symkeys sites / levers read the wanted operand orders off the original's code (right / WRONG / not compared) unless the
+    # run names them itself (--site, --var, --match) or works from a saved export, which holds no code of ours to compare
+    symasm = (tool == "symkeys" and rest[:1] in (["sites"], ["levers"]) and
+              not {"--from", "--asm-vs", "--site", "--var", "--match"} & set(rest))
+    if (tool in ASM or symasm) and not orig_ok():
         if not size:
             die("chk.py printed no size for 0x%08x, so the original's listing would be guessed:\n%s" % (va, c[-800:]))
         n = int(size.group(1))
@@ -204,6 +209,8 @@ def main():
         cmd += ["--image", os.path.join(ROOT, "work", "mb.analysis.bin"), "--va", "0x%x" % va]
     if tool in ASM:
         cmd += ["--asm-vs", orig] + (["--asm-func", func] if tool in ("regmap", "tsweep", "schedwant", "realize", "x87round") else [])
+    if symasm:
+        cmd += ["--asm-vs", orig]
     cmd += rest + ([] if fromx else ["--"] + flags + inc)
 
     os.makedirs(os.path.join(ROOT, "work", "match", ".c2slots"), exist_ok=True)
