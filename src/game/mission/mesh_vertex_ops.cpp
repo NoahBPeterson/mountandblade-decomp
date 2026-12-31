@@ -503,11 +503,12 @@ void Skin::blend(mesh* m, int unused, const float* weights)
                 d.y = w * t->y;
                 d.z = w * t->z;
                 point20* p = &*m->points.begin() + i;
+                point20* q = &*m->points.begin() + i;   // named twice: a three-address add (lea), codegen.md 18.14
                 v.x = p->a.x + d.x;
                 v.y = p->a.y + d.y;
                 v.z = p->a.z + d.z;
-                p->a = v;
-                p->b = v;
+                q->a = v;
+                q->b = v;
             }
         }
     }
