@@ -3410,7 +3410,7 @@ void Agent::on_wield_changed()
                 variant = 4;
             } else if (t == itp_type_two_handed_wpn && (ik->type_flags & itp_two_handed)) {
                 weapon_flags = 4;
-            } else if (t == itp_type_shield) {
+            } else if ((ik->type_flags & 0xff) == itp_type_shield) {     // a fresh read, as in the last test: no jump threading past it
                 weapon_flags |= 0x1000;
             } else if (t == itp_type_polearm) {
                 weapon_flags |= 8;

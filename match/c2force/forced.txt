@@ -42,3 +42,4 @@
 ../src/game/agent/agent_logic.cpp  ?poll_input@Agent@@QAEIMPAUInputState@@@Z  0043c9c0  /O2 /MT /Gy /TP
 ../src/game/script/operation_execute.cpp  ?renumber@DialogBlock@@QAE?AUtstring@@PA_JHHPAH1@Z  0049d930  /O2 /MT /Gy /TP
 ../src/engine/render/mesh.cpp  ?build_skin@mesh@rgl@@QAEXXZ  00411d20  /O2 /MT /Gy /TP
+../src/game/agent/agent_logic.cpp  ?on_wield_changed@Agent@@QAEXXZ  00444370  /O2 /MT /Gy /TP
