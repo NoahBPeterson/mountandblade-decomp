@@ -1,7 +1,8 @@
 # c2force directives (../vs2005-cpp docs/c2/c2force.md), cl 13.10.3052: ?frame_update@MissionBlocker@@UAEXM@Z 0x5261e0.
-# C2FORCE-PROVEN (tools/matching/c2force_prove.py): the forced object is NOT the original's bytes; it is
-# proved equivalent by tools/equiv (docs/c2force_proofs.json). Not in forced.txt, never a match.
-# one scratch pair and one operand swap forced; the two loads of g_windows.dq's offset and size, swapped before an add, proved by the region layer
+# A build forced with them is never a match (docs/matching.md "c2force-equivalent"); check: tools/matching/c2force_chk.py --filter 005261e0
+# derived from the original's bytes; the source differs from stock cl only in these compiler choices
 scratch ?frame_update@MissionBlocker@@UAEXM@Z t3140 edx
 scratch ?frame_update@MissionBlocker@@UAEXM@Z t3139 eax
+scratch ?frame_update@MissionBlocker@@UAEXM@Z t3111 edx
+scratch ?frame_update@MissionBlocker@@UAEXM@Z t3110 ecx
 swap ?frame_update@MissionBlocker@@UAEXM@Z 957

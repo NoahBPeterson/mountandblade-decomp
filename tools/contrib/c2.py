@@ -123,10 +123,23 @@ def main():
 
     t = run([PY, "tools/contrib/task.py", "0x%08x" % va])
     m = re.search(r"^source\s+(\S+\.cpp)", t, re.M); f = re.search(r"^flags\s+(.*)$", t, re.M)
+    mrow = None
     if not m:
-        die("task.py knows no source for 0x%08x" % va)
-    module = m.group(1)
-    flags = (f.group(1).split() if f else ["/O2", "/MT", "/Gy", "/TP"])
+        # a row listed byte-exact (task.py says "pick another") still needs the tools when a later header change
+        # un-matched it (PartyWindow::add_strip_icon, 2026-12-30): take its source and flags from the manifest row
+        mm = re.search(r"\((match/manifests/\S+\.manifest\.txt)\)", t)
+        if mm and os.path.isfile(os.path.join(ROOT, mm.group(1))):
+            for l in open(os.path.join(ROOT, mm.group(1))):
+                w = l.split()
+                if len(w) >= 3 and w[2].lower() == "%08x" % va:
+                    mrow = w; break
+        if not mrow:
+            die("task.py knows no source for 0x%08x" % va)
+        module = os.path.normpath(mrow[0].replace("../", "", 1))
+        if not func: func = mrow[1]
+    else:
+        module = m.group(1)
+    flags = (f.group(1).split() if f else (mrow[3:] if mrow and len(mrow) > 3 else ["/O2", "/MT", "/Gy", "/TP"]))
     c = run([PY, "tools/matching/chk.py", module, "0x%x" % va])
     d = re.search(r"marker (\S+)", c)
     if not func:

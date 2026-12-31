@@ -291,13 +291,13 @@ void PartyWindow::refresh_armor(MissionUi** labels, int t)
         ItemRef* r = (ItemRef*)&EQUIP(t, i);
         if (r->item < 0)
             continue;
-        ItemKind* it = &g_items[r->item];
+        ItemKind* it = &g_items[r->item]; ItemKind* wt = &g_items[r->item];   // named twice: the add writes the register itself (lea), codegen.md 18.14; one line (a later function embeds __LINE__)
         if (i >= 4) {
             head += r->head_armor();
             body += r->body_armor();
             legs += r->leg_armor();
         }
-        float v = it->weight;
+        float v = wt->weight;
         unsigned mod = it->type_flags & 0xff;
         if (mod == 5 || mod == 6 || mod == 10 || mod == 18) {
             int amt = (int)(r->m4 & 0xff);

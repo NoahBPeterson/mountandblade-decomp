@@ -45,3 +45,5 @@
 ../src/game/agent/agent_logic.cpp  ?on_wield_changed@Agent@@QAEXXZ  00444370  /O2 /MT /Gy /TP
 ../src/game/party/party_map.cpp  ?march_time@@YAMPAUParty@@@Z  004b5c30  /O2 /MT /Gy /TP
 ../src/game/agent/agent_logic.cpp  ?spawn_missile@Mission@@QAEHPBUvector4@rgl@@0PAUItemRef@@1I@Z  0044be50  /O2 /MT /Gy /TP
+../src/game/ui/screens/inventory/inventory_window.cpp  ?refresh_armor@PartyWindow@@QAEXPAPAUMissionUi@@H@Z  00502620  /O2 /MT /Gy /TP
+../src/game/mission/mission_frame_update.cpp  ?frame_update@MissionBlocker@@UAEXM@Z  005261e0  /O2 /MT /Gy /TP

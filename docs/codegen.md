@@ -2918,16 +2918,51 @@ went from "stuck" to forced this way, each with one small source change the resi
   runs the `type == 7` compare, ours jumps past it). cl threads the jump because both tests read one local. Write
   the later test as a fresh read of the field (`(ik->type_flags & 0xff) == itp_type_shield`); the bytes of the test
   itself do not change.
+  c2scope's probes (9 variants): a member read twice still folds unless a call or an aliasing store lies between the
+  two tests, so the re-read works only with such a kill between them (here there is one).
 - **A loop pointer biased to a field in the middle of the element** (march_time: `lea ebx,[esp+0xf0]` and accesses at
   `[-4],[0],[-8]` against the original's `lea ebp,[esp+0xe8]` and `[+4],[+8],[+0]`; stock edit distance 71). The
   compiler makes the strength-reduced pointer from the FIRST access in the loop body. `int n = e->count;` ahead of
   the flag test read a field first that the original reads later. Reading the count inside each arm of the branch
   (`if (e->flags & 1) { n = e->count; ... } else { n = e->count; ... }`) gives 2, and one `order` directive forces it.
   cl merges the two reads back into one load, so the instructions are the same; only the pointer's base moves.
+  The general rule from c2scope's probes (16 field orders): the pointer sits at the SECOND distinct non-zero-offset
+  field address in body order, and at the element start when there are fewer than two; a pointer-tested loop
+  (`for (p = e; p != end; ++p)`) is unbiased where a counted loop is biased.
 
 Also seen: a sum of two globals loaded in the other order (`mov edx,[g+0x88] / mov ecx,[g+0x84]`) shows ONLY as two
 relocation addends. `chk.py` and `nd.py` mask relocated fields and call it equal; `c2force` reports it ("DIFF 8 bytes
 (reloc targets: +40a addend, +410 addend)"), and `work/match/dd.sh` shows the addends. `swap` on the sort ordinals of
 that add does not move it when the two symbols get adjacent keys in the same optimiser walk (MissionBlocker::
 frame_update: K 55, 525, 616 and pairs of them apply and change nothing; `symkeys levers --site K616:2nd>1st` finds
-no key shift either). Open.
+no key shift either). What moves it is RegAssign's two scratch picks (c2scope: Color gives up the two one-reference
+webs and the loads are emitted again in IL order, so the sort does not decide the bytes): `c2.py scratch 0xVA` lists
+the two loads' temps (`t3111 <- s1109`, `t3110 <- s1110` on the add's line), and `scratch F t3111 edx` +
+`scratch F t3110 ecx` gave the original's bytes, no swap needed.
+
+### 18.14 More levers from the same day, and two traps (2026-12-30)
+
+- **`add r1, r2; mov r3, r1` where the original has `lea r3, [r1 + r2]`** (PartyWindow::refresh_armor: `ItemKind* it =
+  &g_items[r->item];`, the pointer kept across calls). With one mention the add's result is a single-use temp that cl
+  merges into the product's register, then copies. Name the address a second time in the same block and the value is
+  a web of its own, defined by a three-address add: `ItemKind* it = &g_items[r->item]; ItemKind* wt =
+  &g_items[r->item];` with one field read through each (26 -> 12, then two slot directives). Fourteen other spellings
+  (reference, inline accessor, index in a local, `g_items + i`, pointer then `+=`) change nothing. c2scope's
+  docs/c2/c2force.md has the mechanism (SubsumePseudos; "the same address read once more as an expression").
+- **A returned object's address passed straight on, the second path sharing the call** (Mission::spawn_missile: the
+  original jumps from `call mesh_name` to `mov ecx, g_resmgr; push eax; call`, the other path does `lea eax, [tmp]`
+  first). One inline taking `const tstring&` used on both paths: the by-value call's result binds to the reference
+  (eax as returned), and the string literal converts implicitly (constructor, then `lea`). A named `tstring` local on
+  either path gives a `lea` there and no shared call; `tstring("...")` written out uses the constructor's eax too.
+- **Constants in the wrong registers at the head of a constructor** (ViewParams::ViewParams: -1.0 in eax against the
+  original's edx). The registers come from which constant webs overlap in SOURCE order, the scheduler then regroups
+  the stores, so the final store order says little. Score the statement orders instead of reasoning: 45 orders (the
+  two colour stores inserted at every position) took 20 minutes and several are byte-exact.
+- **Trap: an inline member added to a shared header un-matches other units.** Two unused by-value forms added to
+  rgl::mat3 and rgl::entity (18.10) cost PartyWindow::add_strip_icon its match in a unit that uses neither: every
+  declared symbol with a body takes a symbol key in unit order, and a commutative sort whose two keys hash close
+  flips when keys shift. Put such forms in the one unit that uses them (file-local inlines), and after ANY header
+  change run `tools/matching/run_all.py --jobs 3` (all manifest rows, about 40 minutes) before committing.
+- **Trap: a forced MATCH can hide a relocation addend.** c2force's score masks relocated fields whole. After every
+  forced landing run `sh work/match/landchk.sh VA STEM 'DECORATED'`: it compares the kept forced listing with the
+  original row by row and checks that each symbol resolves to ONE address across its references.
