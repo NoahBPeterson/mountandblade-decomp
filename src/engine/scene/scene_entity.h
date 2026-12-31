@@ -39,7 +39,6 @@ struct entity {
     virtual void recalc();                                      // 4: 0x41ffe0
     virtual float get_radius();                                 // 5: 0x41fd80 (returns fbc)
     virtual void set_fbc(const float* p);                       // 6: 0x41fd90
-    void set_fbc_value(float v) { set_fbc(&v); }                // the by-value form (inline): the value is the inline's parameter (codegen.md 18.10)
     virtual void update(float dt);                              // 7: 0x41fda0
     virtual void set_f144(const float* p);                      // 8: 0x41fdd0
     virtual void render(scene* sc, render_info* out);           // 9: 0x420310

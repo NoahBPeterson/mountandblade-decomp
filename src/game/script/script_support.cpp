@@ -284,6 +284,11 @@ inline int Map10007::lookup(unsigned id)
     return -1;
 }
 
+// The by-value forms (codegen.md 18.10), local to this unit: as inline members of the shared headers they shifted symbol keys in every
+// unit that includes them, and PartyWindow::add_strip_icon (inventory_window.cpp) lost its match (found 2026-12-30).
+static inline void rotate_about_u_value(rgl::mat3& m, float angle) { m.rotate_about_u(&angle); }
+static inline void set_fbc_value(rgl::entity* e, float v) { e->set_fbc(&v); }
+
 // @ 0x49bbb0
 void GameData::spawn_battle_icon(unsigned id)
 {
@@ -314,7 +319,7 @@ void GameData::spawn_battle_icon(unsigned id)
             tstring nm("battle_icon");
             e->add_mesh((rgl::mesh*)((::resmgr*)&::g_resmgr)->get_object(&nm)->clone());
         }
-        e->meshes[0]->local_frame.rotate_about_u(1.5707964f);       // 0x3fc90fdb (1.5707963f rounds to 0x3fc90fda)
+        rotate_about_u_value(e->meshes[0]->local_frame, 1.5707964f);       // 0x3fc90fdb (1.5707963f rounds to 0x3fc90fda)
 
         rgl::mesh* label = build_legend_mesh(e);     // 0x495b20
 
@@ -389,7 +394,7 @@ void GameData::add_order_arrow(int id)
     o->game_id = id;
     o->map_kind = 1;
     if (o->get_radius() < 0.9f) {
-        o->set_fbc_value(0.9f);                     // the inline's parameter lands in the dead `id` home slot, as in the original
+        set_fbc_value(o, 0.9f);                     // the inline's parameter lands in the dead `id` home slot, as in the original
     }
     e->place_on_map();
 }
