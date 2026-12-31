@@ -12,6 +12,9 @@ No model in the loop. The levers a byte-matching lane tries by hand, applied to 
   zero-test     if (x)  ->  if (x != 0);   if (!x) -> if (x == 0)   (and back)
   stmt-swap     two adjacent one-line statements that share no identifier (decl order moves stack slots)
   decl-hoist    a declaration without initialiser moved to the top of the function body
+  name-twice    T* p = &a[i];  ->  the same address under a second name, with one use / the uses from one on / the uses of
+                one field moved to it (two webs: a three-address lea, an address computed before a call; codegen.md 18.14)
+  sum-swap      a * b + c * d  ->  c * d + a * b   (x87 evaluation order; the sum is the same)
 Every variant is a whole-TU compile (cl.sh: the laptop's compile server first) scored like chk.py: the lev figure
 (the .nonmatching.txt column). Greedy hill climb: each round tries every single
 rewrite of the current best and takes the best strict improvement, until none improves or it MATCHes.
@@ -556,6 +559,72 @@ REWRITES = [rw_cmp_swap, rw_comm_swap, rw_incdec, rw_zero_test, rw_if_shapes, rw
             rw_decl_hoist, rw_x87]
 
 
+PURE_CALLS = {"begin", "end", "size", "c_str", "static_cast", "reinterpret_cast", "const_cast", "sizeof"}
+
+
+def rw_name_twice(body, mask):
+    """T* p = EXPR; / T& r = EXPR;: a second name for the same address, declared right after the first, taking some of the
+    uses. Meaning-preserving: EXPR is a pure address (no call but begin()/size()-like ones, no assignment) evaluated twice in
+    a row, and p is never reassigned nor its own address taken. codegen.md 18.14: Skin::blend 0x47c6b0 (the written fields),
+    PolyMesh::dist 0x439280 (the count), Agent::damage_factor 0x4385e0."""
+    pat = r"(?<=[;{})])(\s*)((?:const\s+)?[A-Za-z_][\w:]*(?:\s*<[^;=<>]*>)?(?:\s+const)?\s*[*&]\s*(?:const\s+)?)([A-Za-z_]\w*)(\s*=\s*)([^;{}]+);"
+    for m in re.finditer(pat, mask):
+        name, expr = m.group(3), m.group(5)
+        if m.group(2).split()[0] in ("return", "delete", "else", "static", "goto") or re.search(r"\bnew\b|\+\+|--|(?<![=!<>])=(?!=)", expr):
+            continue
+        if any(c not in PURE_CALLS for c in re.findall(r"([A-Za-z_]\w*)\s*\(", expr)) or re.search(r"\b%s\b" % name, expr):
+            continue
+        depth, end = 0, m.end()                       # the scope: to the brace that closes the declaration's block
+        while end < len(mask):
+            depth += (mask[end] == "{") - (mask[end] == "}")
+            if depth < 0:
+                break
+            end += 1
+        uses = [u.start() for u in re.finditer(r"(?<![\w.>:])%s\b" % name, mask[m.end():end])]
+        uses = [u + m.end() for u in uses]
+        ptr = "*" in m.group(2)
+        bad = False
+        for u in uses:
+            after, before = mask[u + len(name):].lstrip()[:2], mask[:u].rstrip()
+            if ptr and (after in ("++", "--", "+=", "-=") or (after[:1] == "=" and after != "==") or before.endswith(("++", "--"))
+                        or re.search(r"(?<!&)&$", before)):
+                bad = True
+        if bad or not uses or len(uses) > 40:
+            continue
+        two = name + "_2"
+        if re.search(r"\b%s\b" % two, mask):
+            continue
+        fields = {}
+        for u in uses:
+            f = re.match(r"\s*(?:->|\.)\s*(\w+)", mask[u + len(name):])
+            fields.setdefault(f.group(1) if f else "", []).append(u)
+        groups = [("use %d" % (i + 1), [u]) for i, u in enumerate(uses)]
+        groups += [("uses from %d" % (i + 1), uses[i:]) for i in range(1, len(uses) - 1)]
+        groups += [("uses of ." + f, us) for f, us in fields.items() if 1 < len(us) < len(uses)]
+        for what, us in groups:
+            out, at = [], m.end()
+            for u in us:
+                out += [body[at:u], two]; at = u + len(name)
+            dup = body[m.start(1):m.start(3)] + two + body[m.end(3):m.end()]
+            yield ("name-twice @%d: %s: %s take %s" % (m.start(3), name, what, two),
+                   body[:m.end()] + dup + "".join(out) + body[at:], True)
+
+
+def rw_sum_swap(body, mask):
+    prod = OPND + r"\s*\*\s*" + OPND
+    for m in re.finditer(r"(%s)(\s*\+\s*)(%s)(?![\w\[(.]|->|\s*[*/%%])" % (prod, prod), mask):
+        pre = mask[:m.start()].rstrip()
+        if pre.endswith(("(", ",", "return")) or (pre.endswith("=") and not pre.endswith(("==", "!=", "<=", ">="))):
+            a, b = body[m.start(1):m.end(1)], body[m.start(3):m.end(3)]
+            if a != b:
+                yield ("sum-swap @%d: %s + %s" % (m.start(), a, b),
+                       body[:m.start()] + b + body[m.end(2) - len(m.group(2)):m.end(2)] + a + body[m.end():], True)
+
+
+REWRITES += [rw_name_twice, rw_sum_swap]
+ONLY = set()        # --only: the rewrites to use (empty: all)
+
+
 def variants(body, sig=""):
     """sig: the text just before the body (the signature), so parameters count as locals for the reorder guard."""
     mask = code_mask(body)
@@ -563,6 +632,8 @@ def variants(body, sig=""):
     _LOCALS.update(_locals_of(code_mask(sig) + "\n" + mask))
     seen = set()
     for rw in REWRITES:
+        if ONLY and rw.__name__[3:].replace("_", "-") not in ONLY:
+            continue
         for desc, new, safe in rw(body, mask):
             if new not in seen and new != body:
                 seen.add(new)
@@ -771,6 +842,18 @@ def report(r, apply=False, keep_unsafe=False, log=print):
         log("  applied to %s" % os.path.relpath(r["src"], ROOT))
 
 
+def forced_vas():
+    """The functions already forced to the original's bytes (match/c2force/forced.txt): not open, --batch skips them."""
+    out = set()
+    p = os.path.join(ROOT, "match", "c2force", "forced.txt")
+    if os.path.exists(p):
+        for l in open(p):
+            f = l.split("#", 1)[0].split()
+            if len(f) >= 3:
+                out.add(int(f[2], 16))
+    return out
+
+
 def nonmatching_rows(max_lev):
     rows = []
     for nm in SC.all_nonmatching():
@@ -803,9 +886,17 @@ def main():
                     help="keep the N best variants each round even when none improves (finds matches only reachable as "
                          "a combination of individually-worse steps; try --beam 8 --rounds 4)")
     ap.add_argument("--shard", default="", help="K/N: only every N-th row starting at K (run N shards side by side)")
+    ap.add_argument("--forced", action="store_true", help="--batch: also the rows c2force already forces (default: skip them)")
+    ap.add_argument("--only", default="", help="comma list of rewrites to use, e.g. name-twice,sum-swap (default: all)")
     a = ap.parse_args()
+    if a.only:
+        ONLY.update(a.only.split(","))
+        bad = ONLY - {r.__name__[3:].replace("_", "-") for r in REWRITES}
+        if bad:
+            ap.error("unknown rewrite(s): %s" % ", ".join(sorted(bad)))
     if a.batch:
-        rows = [r for r in nonmatching_rows(a.max_lev) if r[0] >= a.min_lev]
+        skip = set() if a.forced else forced_vas()
+        rows = [r for r in nonmatching_rows(a.max_lev) if r[0] >= a.min_lev and r[2] not in skip]
         if a.limit:
             rows = rows[:a.limit]
         if a.shard:

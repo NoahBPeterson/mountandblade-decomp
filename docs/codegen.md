@@ -2966,3 +2966,23 @@ the two loads' temps (`t3111 <- s1109`, `t3110 <- s1110` on the add's line), and
 - **Trap: a forced MATCH can hide a relocation addend.** c2force's score masks relocated fields whole. After every
   forced landing run `sh work/match/landchk.sh VA STEM 'DECORATED'`: it compares the kept forced listing with the
   original row by row and checks that each symbol resolves to ONE address across its references.
+
+### 18.15 "Name the address twice" is a general lever (2026-12-31)
+
+The refresh_armor lever of 18.14 made three more functions byte-exact in one day. What it looks like in the diff, and
+which uses the second name took:
+
+| function | the original against ours | the split |
+|---|---|---|
+| Skin::blend (6) | `lea eax, [ecx + edx]` against `mov eax, [..]; add eax, ecx` | the reads through one, the two stores through the other |
+| PolyMesh::dist (28, then 5) | the index loaded first, the count read off `[idx + base]` before the `lea` | only the count read through the second name |
+| Agent::damage_factor (12) | the record's `lea` BEFORE a call, ours after it | both named before the call; one late use through the second |
+
+- Which use moves matters: in Skin::blend, giving only the last store to the second name is worse (6 -> 41), giving it
+  both stores (or only the first read) matches. So try every split: `vsearch.py FILE VA --only name-twice,sum-swap`.
+- PolyMesh::dist's last 5: `sqrt(y * y + x * x)`. In a sum of two squares the source's SECOND product is the one the
+  original computes with `fld st(0); fmul st(1)` first here; `x * x + y * y` in a local does not change it, the order
+  of the operands does (`sum-swap`).
+- **A forced row's frame names go stale without any byte changing**: `csplit F $T107325` names a temporary by the unit's
+  scope serial, which any earlier declaration shifts (make_slider, Agent::camera_params: "not reached", FAIL in
+  c2force_chk). Re-run `c2force_chk.py` over all of forced.txt after source edits; renumber from the fresh listing.

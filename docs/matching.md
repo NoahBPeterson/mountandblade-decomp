@@ -86,7 +86,9 @@ Each slice `sXXXXXXXX` is a contiguous run of functions (`work/batches/*.json`).
 - `.venv/bin/python tools/matching/vsearch.py <file.cpp> <va>` (or `--batch --max-aligned N [--shard K/N]`):
   **variant search, no model in the loop**. Rewrites the function after the marker mechanically (comparison and
   commutative operand swaps, `i++`/`++i`/`i += 1`, `if (x)`/`if (x != 0)`, `if (A && B)` split, if/else flip,
-  independent-statement swaps and moves, declaration hoists), compiles every variant (laptop compile server first),
+  independent-statement swaps and moves, declaration hoists, `name-twice`: a pointer or reference declared twice with
+  the uses split between the two names, `sum-swap`: `a*b + c*d` turned round; `--only KINDS` limits the search to some of
+  them, `--batch` skips the forced rows unless `--forced`), compiles every variant (laptop compile server first),
   scores the aligned figure, and hill-climbs. Writes `work/vsearch/<stem>_<va>.patch`; never edits `src/` unless
   `--apply`. A statement swap/move or hoist is only guarded by a shared-identifier check (it cannot see aliasing,
   or a call that reads a moved store), so read those patches and run equiv on the row before landing; a MATCH is
