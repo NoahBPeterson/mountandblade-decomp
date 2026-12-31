@@ -1190,8 +1190,8 @@ tstring DialogBlock::renumber(__int64* locals, int index, int use_var, int* pvar
                 if (at >= 0) {
                     int n = at + 1;
                     body = body.substr(n, body.len);
-                    int idx = 0;
                     int base = n;
+                    int idx = 0;
                     for (;;) {
                         n = body.find(',', 0);
                         if (n <= 0) {
