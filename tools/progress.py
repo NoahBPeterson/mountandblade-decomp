@@ -396,7 +396,7 @@ def plot_history(path):
     pts += [(datetime.datetime.fromisoformat(p["when"]), p) for p in hist.values()]   # includes this run
     pts.sort(key=lambda t: t[0])
 
-    BLUE, ORANGE, AQUA = "#2a78d6", "#eb6834", "#1baf7a"
+    BLUE, ORANGE = "#2a78d6", "#eb6834"
     SURFACE, INK, MUTED, GRID = "#fcfcfb", "#0b0b0b", "#52514e", "#e6e5e0"
     top = max([p[k] for _, p in pts for k in ("comp", "comp_in") if p.get(k) is not None] + [0])
     ymax = 100 if top > 40 else max(5, round(top * 1.4 + 0.5))
@@ -417,11 +417,14 @@ def plot_history(path):
             ax.spines[sp].set_visible(False)
         ax.spines["bottom"].set_color(GRID)
         ax.tick_params(colors=MUTED, labelsize=9, length=0)
-        byday = {}
-        for t in times:
-            byday.setdefault(t.astimezone(now.tzinfo).date(), []).append(t)
-        days = sorted(byday)[::max(1, -(-len(byday) // 8))]
-        ax.set_xticks([min(byday[d]) + (max(byday[d]) - min(byday[d])) / 2 for d in days])
+        # Evenly spaced calendar days, counted back from the latest one (always labelled). Not the days that have points:
+        # those bunch up in busy weeks (labels overlapped) and leave quiet weeks with no date at all.
+        noons = [t.astimezone(now.tzinfo).replace(hour=12, minute=0, second=0, microsecond=0) for t in times]
+        lo, hi = min(noons), max(noons)
+        span = (hi - lo).days
+        step = next((n for n in (1, 2, 3, 5, 7, 10, 14, 21, 28) if span // n < 8), -(-span // 7))
+        days = [hi - datetime.timedelta(days=n) for n in range(0, span + 1, step)][::-1]
+        ax.set_xticks(days)
         ax.set_xticklabels([d.strftime("%b %-d") for d in days])
         ax.margins(x=0.08)
 
@@ -429,29 +432,31 @@ def plot_history(path):
     fig, grid = plt.subplots(nrows, 2, figsize=(12, 4.4 * nrows + 2.0), dpi=150, squeeze=False)
     axes = grid[0]
     fig.patch.set_facecolor(SURFACE)
-    for ax, (title, ke, kc, km) in zip(axes, (("Share of functions", "exact", "comp", "mig"),
-                                              ("Share of instructions", "exact_in", "comp_in", "mig_in"))):
+    h_in = fig.get_figheight()
+    for ax, (title, ke, kc) in zip(axes, (("Share of functions", "exact", "comp"),
+                                          ("Share of instructions", "exact_in", "comp_in"))):
         ax.set_facecolor(SURFACE)
-        # `mig` is migrated AND counted in `comp` (migrated = S["migrated"] & done), so once the migration finished it
-        # only repeats `comp` and hid it: draw it just where the two differ, and don't call it the migrated share today.
-        for key, color, label in ((km, AQUA, "Moved into src/ (migration phase only)"),
-                                  (kc, ORANGE, "Byte-exact + equivalence PASS"),
-                                  (ke, BLUE, "Byte-exact")):
-            val = (lambda p, key=key: p.get(key, 0.0)) if key == km else (lambda p, key=key: p.get(key))
-            use = [(t, val(p)) for t, p in pts if val(p) is not None
-                   and (key != km or p.get(kc) is None or val(p) < p[kc] - 0.05)
-                   and (key != kc or t >= COMP_SINCE)]
+        ends = []
+        for key, color, label in ((kc, ORANGE, "Byte-exact + equivalence PASS"), (ke, BLUE, "Byte-exact")):
+            use = [(t, p[key]) for t, p in pts if p.get(key) is not None and (key != kc or t >= COMP_SINCE)]
             if not use:
                 continue
             xs, ys = zip(*use)
             ax.plot(xs, ys, color=color, lw=2, marker="o", ms=4, label=label, solid_capstyle="round")
-            if key != km:
-                ax.annotate("%.1f%%" % ys[-1], (xs[-1], ys[-1]), xytext=(6, 0), textcoords="offset points",
-                            va="center", fontsize=9, color=INK)
+            ends.append((ys[-1], xs[-1]))
+        # the figures at the lines' ends, pushed apart where the lines end closer together than the text is tall
+        ends.sort()
+        close = len(ends) == 2 and ends[1][0] - ends[0][0] < 0.05 * ymax
+        for (y, x), dy in zip(ends, (-4, 4) if close else (0, 0)):
+            ax.annotate("%.1f%%" % y, (x, y), xytext=(6, dy), textcoords="offset points",
+                        va="center", fontsize=9, color=INK)
         ax.set_ylim(0, ymax)
         style(ax, title, [t for t, _ in pts])
     axes[1].tick_params(labelleft=False)
-    axes[0].legend(loc="upper left", frameon=False, fontsize=9, labelcolor=INK)
+    # above the panels: inside one, the lines run through it
+    h, l = axes[0].get_legend_handles_labels()
+    fig.legend(h, l, loc="upper left", bbox_to_anchor=(0.052, 1 - 0.36 / h_in), ncol=2, frameon=False, fontsize=9,
+               labelcolor=INK)
     if evh:
         # Every game function, 100%: byte-exact at the bottom, then equivalent (PASS), then the remaining verdicts of
         # the non-byte-exact rows, then code with no source yet. The byte-exact share at each sweep is the --plot
@@ -541,9 +546,8 @@ def plot_history(path):
                  x=0.01, ha="left", fontsize=12, color=INK)
     fig.text(0.01, 0.01, "One point per committed docs/STATUS.md and one per --plot run. "
              "Equivalent = complete compilable source whose equivalence sweep PASSed (no mismatch on the same random\n"
-             "inputs); weak / untestable / FAIL rows are failures here. The orange line starts on Oct 27: before that it\n"
-             "counted any row with compilable source, a different measure. Moved into src/ = moved from match/slices "
-             "into one .cpp per original translation unit.\nRight-hand panels count instructions (Ghidra's count, the "
+             "inputs); weak / untestable / FAIL rows are failures here. The orange line starts on Oct 27: before that it counted any row "
+             "with compilable source,\na different measure.\nRight-hand panels count instructions (Ghidra's count, the "
              "unit of --treemap's areas), not bytes: instructions differ in length, and switch tables are bytes but not "
              "instructions.\nPoints before Nov 11 2026 were saved as byte shares; their instruction shares are backfilled "
              "(byte-exact from the manifests of the time, the rest scaled).%s" %
@@ -552,8 +556,7 @@ def plot_history(path):
               "our function\non the same random inputs under emulation. The first point also counted pre-migration slice rows."
               if evh else "") + "\nPer-module detail (area = instructions, colour = verdict): tools/progress.py --treemap",
              fontsize=8, color=MUTED)
-    h_in = fig.get_figheight()
-    fig.subplots_adjust(left=0.06, right=0.93, top=1 - 0.75 / h_in, bottom=(1.55 + 0.35 * nrows) / h_in,
+    fig.subplots_adjust(left=0.06, right=0.93, top=1 - 1.05 / h_in, bottom=(1.55 + 0.35 * nrows) / h_in,
                         wspace=0.14, hspace=0.42)
     fig.savefig(path, facecolor=SURFACE)
     counts, _insn = _tree_counts()
