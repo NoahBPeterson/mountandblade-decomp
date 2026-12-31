@@ -2868,3 +2868,25 @@ Fix: declare the local as the FIRST statement inside each arm:
 One declaration above the if gives the same instructions with other slots. A by-value inline wrapper per call
 (18.10) gives the right slots but one store per call, last before each call: not at the arm's head, so not merged.
 Seen together with 18.10's two-arm reading: when the arms were written out in full, their locals were too.
+
+### 18.12 Two operand-order differences and their routes (2026-12-30)
+
+**A sum of products whose x87 order differs (`fld st(1)/fmul st(2)` against `fld st(0)/fmul st(1)`).** Inside ONE
+expression cl sorts commutative operands by symbol key, so no reordering or parenthesising of the expression moves
+it (GameData::track_parties: all 12 orders of `dx*dx + dy*dy + dz*dz` give the same 4). Accumulating in separate
+statements fixes the order, and matched:
+
+    float d2 = dy * dy;
+    d2 += dz * dz;
+    d2 += dx * dx;
+
+Read the order off the original: which stack entry is squared first is the first statement.
+
+**Base and index of an unscaled address the other way round (`[edx + eax]` against `[eax + edx]`).** Also the
+commutative sort, of the add folded into the address; with value-numbering temporaries on both sides no spelling of
+the access moves it (Skin::build_mirror: 12 spellings). Route: `c2.py addrwhy 0xVA --asm-vs
+$PWD/work/match/c2_orig_00<va>.s` marks each such instruction `[swap]`; `c2.py symkeys 0xVA export --out X.json`
+then `symkeys 0xVA sites --from X.json` lists the sorts; the ones wanted are the `pass 2` OPADD rows on the
+access's source line whose two operands are the base's and the index's temporaries; put `swap FUNC K` for each in a
+directive file and land it forced (`work/match/fd.sh VA COPY --directives FILE --derive swap --rounds 1`). The
+c2force derive does not find these by itself when the add reaches the address through a copy.
