@@ -679,8 +679,8 @@ static __forceinline float dot2(const Vec2& a, const Vec2& b) { return a.x * b.x
 float PolyMesh::dist(const int* face, const float* p)
 {
     float out = 0.0f;
+    int n = faces[*face].n;
     MPoly& f = faces[*face];
-    int n = f.n;
     int i = 0;
     bool in = true;
     if (0 < n) {
@@ -690,7 +690,7 @@ float PolyMesh::dist(const int* face, const float* p)
             i++;
             const MVert* b = &verts[f.vert_p()[i % n]];
             Vec2 e(b->pos.x - a->pos.x, b->pos.y - a->pos.y);
-            float len = (float)sqrt(e.x * e.x + e.y * e.y);
+            float len = (float)sqrt(e.y * e.y + e.x * e.x);
             float ux, uy;
             if (len > 0.0f) {
                 float inv = 1.0f / len;
