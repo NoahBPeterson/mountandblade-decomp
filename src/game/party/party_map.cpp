@@ -2009,11 +2009,14 @@ float __cdecl march_time(Party* self)
         do {
             Troop* t = &troops[e->troop];
             float v = t->food_factor();
-            int n = e->count;
-            if (e->flags & 1)
+            int n;
+            if (e->flags & 1) {
+                n = e->count;
                 other_sum = other_sum + n;
-            else
+            } else {
+                n = e->count;
                 ally_total = ally_total + n;
+            }
             ally_sum = (float)n * v + ally_sum;
             if (v < min_val)
                 min_val = v;
