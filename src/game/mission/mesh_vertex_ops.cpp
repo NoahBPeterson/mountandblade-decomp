@@ -399,6 +399,7 @@ void rgl::world::light_mesh(mesh* m, const matrix* frame, unsigned flags)
     }
 }
 
+template<class M> inline void add_mirrored47(M* m, const vector4& p) { vector4 q = p; q.x = -q.x; m->add_point(&q); }
 // @ 0x47c1d0 -- mirror a mesh about x = 0: points with x > 0.001 get a reflected twin, vertices and faces follow.
 void Skin::build_mirror(mesh* m, int* remap, int* count, char flip)
 {
@@ -420,9 +421,7 @@ void Skin::build_mirror(mesh* m, int* remap, int* count, char flip)
     int n = *count;
     for (int i = 0; i < *count; i++) {        // 0x47c2d6: the bound is the stored *count, not the growing n
         if (m->points[i].a.x > 0.001f) {
-            vector4 q = m->points[i].a;
-            q.x = -q.x;
-            m->add_point(&q);
+            add_mirrored47(m, m->points[i].a);
             remap[n] = i;
             map2[i] = n;
             n++;
