@@ -49,3 +49,4 @@
 ../src/game/agent/agent_stats.cpp  ?all_groups@FxDef@@QAEXPAPAUlod_mesh@rgl@@PAH@Z  0043a130  /O2 /MT /Gy /TP
 ../src/game/agent/agent_stats.cpp  ?lookup@StrTable@@QAEPAUtstring@@ABU2@@Z  0043a1e0  /O2 /MT /Gy /TP
 ../src/game/agent/agent_stats.cpp  ?dist@PolyMesh@@QAEMPBHPBM@Z  00439280  /O2 /MT /Gy /TP
+../src/game/agent/agent_stats.cpp  ?damage_factor@Agent@@QAEMH@Z  004385e0  /O2 /MT /Gy /TP

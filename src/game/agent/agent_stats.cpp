@@ -416,10 +416,11 @@ float Agent::damage_factor(int idx)
     ItemRef sel = slot_pair(idx);
     int item = sel.item;
     if (item >= 0) {
-        r = (float)sel.speed_rating() * 0.01f;
-        unsigned flags = g_items[item].type_flags;
-        unsigned type = flags & 0xff;
+        ItemKind& ik0 = g_items[item];          // named twice: the address is computed before the call (codegen.md 18.14)
         ItemKind* ik = &g_items[item];
+        r = (float)sel.speed_rating() * 0.01f;
+        unsigned flags = ik->type_flags;
+        unsigned type = flags & 0xff;
 
         if (type == 2 || type == 3 || type == 4 || type == 8 || type == 9 || type == 10 || type == 0x10 ||
             type == 0x11) {
@@ -427,7 +428,7 @@ float Agent::damage_factor(int idx)
             int cls = slot_class_impl(item, o.item >= 0);
             int v = (int)g_game->chars[troop].stat[cls + 0];
             float frac = 0.07f;
-            if ((char)ik->type_flags == 8) frac = 0.11f;
+            if ((char)ik0.type_flags == 8) frac = 0.11f;
             float vv = (float)v * 0.01f;
             r = ((1.0f - frac) + vv * frac) * r;
         }
