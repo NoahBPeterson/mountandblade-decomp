@@ -1,5 +1,6 @@
 # c2force directives (../vs2005-cpp docs/c2/c2force.md), cl 13.10.3052: ?make_slider@@YAPAUUiB@@PAUMissionUi@@MMM@Z 0x4dfd50.
 # A build forced with them is never a match (docs/matching.md "c2force-equivalent"); check: tools/matching/c2force_chk.py --filter 004dfd50
 # re-derived 2026-12-23 (the source had changed under the old directives)
-csplit ?make_slider@@YAPAUUiB@@PAUMissionUi@@MMM@Z _n$149914
-csplit ?make_slider@@YAPAUUiB@@PAUMissionUi@@MMM@Z _n$149925
+# renumbered 2026-12-31: the names carry the unit's scope serials, which any earlier declaration shifts (stable spelling for a newer c2force: _n#1, _n#2)
+csplit ?make_slider@@YAPAUUiB@@PAUMissionUi@@MMM@Z _n$149902
+csplit ?make_slider@@YAPAUUiB@@PAUMissionUi@@MMM@Z _n$149913
