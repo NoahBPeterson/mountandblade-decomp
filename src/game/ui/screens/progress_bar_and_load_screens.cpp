@@ -939,6 +939,7 @@ void PolyMesh::build_ribbons(rgl::mesh* owner)
     owner->clear_geometry();
     for (unsigned i = 0; i < edges.size(); ++i) {
         MEdge& e = edges[i];
+        MEdge& e_2 = edges[i];
         float w;
         unsigned color;
         if (mode == 1 && e.flag != 0) {
@@ -952,8 +953,10 @@ void PolyMesh::build_ribbons(rgl::mesh* owner)
             color = 0x77668866;
         }
         const rgl::vector4& p0 = verts[e.v0].pos;
-        const rgl::vector4& p1 = verts[e.v1].pos;
-        rgl::vector4 d = p1 - p0;
+        const rgl::vector4& p0_2 = verts[e.v0].pos;
+        const rgl::vector4& p1 = verts[e_2.v1].pos;
+        const rgl::vector4& p1_2 = verts[e.v1].pos;
+        rgl::vector4 d = p1_2 - p0_2;
         float len = normalize_inl(d);
         rgl::matrix m;
         m.o = p0;
@@ -962,15 +965,16 @@ void PolyMesh::build_ribbons(rgl::mesh* owner)
         normalize_inl(m.s);
         m.u = cross_inl(m.s, m.f);
         // Six vertices: three at the start of the segment and three at the far end, in the segment's frame (all offsets scale with the width)
+        float top = 0.08f, left = -0.07f, right = 0.07f, bottom = -0.2f, inset = 0.3f;
         rgl::vector4 v[6];
-        v[0] = xf_inl(m, w * rgl::vector4(0.0f, 0.0f, 0.08f)) + m.f * 0.3f;
-        v[1] = xf_inl(m, w * rgl::vector4(-0.07f, 0.0f, -0.2f)) + m.f * 0.3f;
-        v[2] = xf_inl(m, w * rgl::vector4(0.07f, 0.0f, -0.2f)) + m.f * 0.3f;
-        v[3] = xf_inl(m, w * rgl::vector4(0.0f, 0.0f, 0.08f)) + m.f * (len - 0.3f);
-        v[4] = xf_inl(m, w * rgl::vector4(-0.07f, 0.0f, -0.2f)) + m.f * (len - 0.3f);
+        v[0] = xf_inl(m, w * rgl::vector4(0.0f, 0.0f, top)) + m.f * inset;
+        v[1] = xf_inl(m, w * rgl::vector4(left, 0.0f, bottom)) + m.f * inset;
+        v[2] = xf_inl(m, w * rgl::vector4(right, 0.0f, bottom)) + m.f * inset;
+        v[3] = xf_inl(m, w * rgl::vector4(0.0f, 0.0f, top)) + m.f * (len - inset);
+        v[4] = xf_inl(m, w * rgl::vector4(left, 0.0f, bottom)) + m.f * (len - inset);
         int k = 0;
         int zero = 0;
-        v[5] = xf_inl(m, w * rgl::vector4(0.07f, 0.0f, -0.2f)) + m.f * (len - 0.3f);
+        v[5] = xf_inl(m, w * rgl::vector4(right, 0.0f, bottom)) + m.f * (len - inset);
 
         int idx[6];
         unsigned c = color;
@@ -982,10 +986,12 @@ void PolyMesh::build_ribbons(rgl::mesh* owner)
             int p = owner->add_point(&v[k]);
             idx[k] = owner->add_vertex(p, &uv, &c, &nn, &zero);
         }
-        owner->add_face(idx[0], idx[3], idx[4]);
-        owner->add_face(idx[0], idx[4], idx[1]);
-        owner->add_face(idx[0], idx[2], idx[3]);
-        owner->add_face(idx[2], idx[5], idx[3]);
+        int near_top_id = idx[0], near_left_id = idx[1], near_right_id = idx[2];
+        int far_top_id = idx[3], far_left_id = idx[4], far_right_id = idx[5];
+        owner->add_face(near_top_id, far_top_id, far_left_id);
+        owner->add_face(near_top_id, far_left_id, near_left_id);
+        owner->add_face(near_top_id, near_right_id, far_top_id);
+        owner->add_face(near_right_id, far_right_id, far_top_id);
     }
     owner->slots[1].f28 = 1;
     owner->slots[0].f28 = 1;

@@ -2731,6 +2731,14 @@ hash by temporary keys: adding temporaries moves the keys.
   the product in the caller. One wrong term among right ones: initialise the vector with the inline `operator-` and
   take the product through an inline `dot(a, b)` in x, y, z order (it compiles to z, y, x, as rgl::dot does); the
   per-file `*_dot3r` helpers that imitate that order are devices.
+- **One sum of a repeated group ordered differently: count the function's own names (`PolyMesh::build_ribbons` 41 -> 0).** Six
+  alike sums, five right, the last with its first term sorted last. A term's sort weight is 16 bits and grows with its symbol
+  keys, so past 0xffff it wraps to near 0; keys come in blocks of 32, so a few names more or fewer move a late symbol into
+  another block (key 1004 -> about 950). `symkeys whatif --batch` on one export (13 s) with `add:frame@_firstlocal:N`, N = 1..20,
+  gives the window of N that flips only the wrong sum (here 11 to 18). Then add that many names a person would write:
+  initialised locals and references count, even when they give no code (`float top = 0.08f, ..`, `int near_id = idx[0]`);
+  locals never used do not, and a reference that replaces `v[k]` removes one name for the one it adds. Re-run whatif
+  on the readable version: it needs its own N. Extra helper layers moved the same sum but broke an earlier normalize.
 - Last resort, a key pad: a never-called `static __forceinline` function under `if (0)` as the function's last
   statement. cl reads and expands it (its keys are taken) and emits no code. Agent::update_ai needed about 96 more
   keys after the last key any other sort depends on; 25 to 80 pad statements match, 20 or fewer do not. It says the
