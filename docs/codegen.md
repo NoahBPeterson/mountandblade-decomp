@@ -1775,6 +1775,13 @@ computation, one branch or one frame slot away, look here first.
   member's own destructor (`VarVec`, 0x4cb9e0).
 - **A store through a reference is an alias barrier.** `int& h = hword;` keeps a later load from being scheduled above
   the store (0x482170).
+  The reverse also decides rows: `gui_manager::draw_string` 0x4e43e0 (7 -> 0, 2026-12-31) had `float& pen = sel_ent;` in our source, and
+  a later load of another member (`mov ecx,[esi+568h]`) stayed behind the store where the original has it in front. Writing the member
+  itself (`sel_ent = sel_ent - height;`) lets the load move up. Symptom: same instructions, one member load on the wrong side of a
+  member store: look for a local reference first.
+- **Both subtractions before both additions (`fxch; fadd K; fstp; fadd K; fstp`): a two-float vector for the plain difference first.**
+  Same row: `V2 d(hi.x - lo.x, hi.y - lo.y); V2 sz(d.x + 0.02f, d.y + 0.02f);` matches; one expression per component, separate float
+  locals, and `+=` on an array all leave each addition next to its subtraction.
 - **STL spelling matters.** `dq[dq.size() - 1]` and `dq.back()` compile differently (0x4ebb80).
 - **`mov ecx, ...` before a call to a free function means a member call.** Fix the declaration (0x4ebb80, 0x4406a0).
 - **Struct copies.** A copy through a typed pointer (`*d = *(const vector4*)c`) can match where four scalar copies

@@ -129,7 +129,6 @@ void gui_manager::draw_string(tstring* s, float height, int arg, char wrap)
         tstring font("ui_font");
         overlay->res = g_resmgr.get_material(font);
     }
-    float& pen = sel_ent;
     {
         float xmax = x + 1.0f;
         float xmin = x - 1.0f;
@@ -137,24 +136,21 @@ void gui_manager::draw_string(tstring* s, float height, int arg, char wrap)
         float scale[2];
         scale[0] = height;
         scale[1] = height;
-        rgl::vector4 pos(x, pen, 0.0f);         // w is never set: the slot is the dead "ui_font" tstring's, so
+        rgl::vector4 pos(x, sel_ent, 0.0f);     // w is never set: the slot is the dead "ui_font" tstring's, so
                                                 // the glyph vertices get that tstring's len (7), as in the original
         float out[2];
         g_font->layout_text(out, s, &pos, scale, overlay, (const unsigned*)&col, &xmin, &xmax, flags);
     }
-    pen = pen - height;
+    sel_ent = sel_ent - height;
     float w;
     {
         rgl::vector4 lo, hi;
         overlay->calc_bounds(&lo, &hi);
         w = hi.x - lo.x;
-        float sz[2];
-        float at[2];
-        sz[0] = hi.x - lo.x + 0.02f;
-        sz[1] = hi.y - lo.y + 0.02f;
-        at[0] = lo.x - 0.01f;
-        at[1] = lo.y - 0.01f;
-        set_rect(at, sz);
+        V2 d(hi.x - lo.x, hi.y - lo.y);
+        V2 sz(d.x + 0.02f, d.y + 0.02f);
+        V2 at(lo.x - 0.01f, lo.y - 0.01f);
+        set_rect(&at.x, &sz.x);
     }
     {
         float v[2];
