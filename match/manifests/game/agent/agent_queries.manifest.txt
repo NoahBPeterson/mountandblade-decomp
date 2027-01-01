@@ -66,3 +66,4 @@
 ../src/game/agent/agent_queries.cpp  $L  00436d76  /O2 /MT /Gy /TP
 ../src/game/agent/agent_queries.cpp  ?walk@cell_grid@rgl@@QAEXPBM0PAY01HPAH@Z  00437290  /O2 /MT /Gy /TP
 ../src/game/agent/agent_queries.cpp  ?pick_sounds@Agent@@QAEXHHPAH000@Z  004362e0  /O2 /MT /Gy /TP
+../src/game/agent/agent_queries.cpp  ?classify@Agent@@QAEXH@Z  00435520  /O2 /MT /Gy /TP

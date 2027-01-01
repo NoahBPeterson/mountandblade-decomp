@@ -406,19 +406,26 @@ bool Agent::flag_0x400_or_0x114() const
         r = true;
     return r;
 }
+// a ranged weapon's type; the two returns keep the branches in the original's order (a returned || does not)
+static inline bool is_ranged_type(unsigned t)
+{
+    if (t == itp_type_bow || t == itp_type_crossbow || t == itp_type_thrown || t == itp_type_pistol || t == itp_type_musket)
+        return true;
+    return false;
+}
 // @ 0x435520
 void Agent::classify(int key)
 {
     if (slot_pair(key).item >= 0) {
         ItemKind* r = &g_items[slot_pair(key).item];
         unsigned t = r->type_flags & 0xff;
-        if (t == 8 || t == 9 || t == 10 || t == 0x10 || t == 0x11) {
+        if (is_ranged_type(t)) {
             if ((r->flags & 0xff000) == 0x30000 || (r->flags & 0xff000) == 0x20000)   // 64-bit compares (the high halves' xor/test)
                 variant = 1;
             else
                 variant = 0;
         } else {
-            variant = (t == 7) * 2 + 1;
+            variant = t == itp_type_shield ? 3 : 1;
         }
     }
 }

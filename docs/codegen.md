@@ -2764,6 +2764,9 @@ hash by temporary keys: adding temporaries moves the keys.
   Two months of notes read the two spilled products as x87 pressure. They are `plane += dir * a * k` with an inline product that
   returns a Vec2 by value and takes the scale as `const float&` (by value the scale is loaded once and kept: 30). A local that shares
   its stack slot with a compiler temporary just before its address is passed is uninitialised there; do not give it a value.
+- **A long `||` test whose fall-through block comes first and whose else block comes last: the test is an inline helper with two returns**
+  (`Agent::classify` 0x435520, 19 -> 0, 2027-01-01): `if (a || b || ..) return true; return false;`. The same helper as `return a || b || ..;`
+  and the test written in place both put the else block first.
 - **Small readable symptoms from `Party::tick` (0x4b80d0, 3,686 bytes, 25 -> 0, 2027-01-01).** (1) Both words of a small vector loaded, both
   stored, then read back from the destination (`fld [ebp+0x40]`): a struct copy, not two member assignments. (2) `mov eax,[g]` again after a
   call, then `add eax, off`: the global is named again and the member's inline method is called on it; do not cache the global. (3) `fsqrt`
