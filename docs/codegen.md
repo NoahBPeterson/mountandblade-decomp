@@ -2764,6 +2764,11 @@ hash by temporary keys: adding temporaries moves the keys.
   Two months of notes read the two spilled products as x87 pressure. They are `plane += dir * a * k` with an inline product that
   returns a Vec2 by value and takes the scale as `const float&` (by value the scale is loaded once and kept: 30). A local that shares
   its stack slot with a compiler temporary just before its address is passed is uninitialised there; do not give it a value.
+- **Two or three identical `return` tails in the original are often ONE return in the source (`Agent::attack_speed` 0x438360, 21 -> 0, 2027-01-01).**
+  cl copies a short return block into branches that end in it. Writing the copies as early returns adds uses of the variables they
+  read, which changes the slot order (here `base` came before `f`) and how the first item access is addressed. Write the branches as
+  assignments and one return at the end first. `neartriage`'s "reads another float constant" line is a real value difference: here
+  the original adds `0.8f` widened to a double, not `0.8`.
 - **A compiler temporary in the wrong stack slot is a lifetime question, not a tie-break (`capsule_sphere_contact` 0x409ac0, 2 -> 0, 2027-01-01).**
   `slots` lists which elements share a colour. If the original keeps temporary T out of variable A's slot, A is still live when T is made:
   move A's last use after T (here `vector4 point = A * r + centre;` before `c.normal = A`). If the original puts T inside A's slot, T is A:

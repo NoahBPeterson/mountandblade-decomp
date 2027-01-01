@@ -336,9 +336,7 @@ float Agent::attack_speed()
     float f = 1.0f;
     float base = 10.0f;
     ItemRef cur = cur_pair();
-    if (cur.item < 0)
-        goto done;
-    {
+    if (cur.item >= 0) {
         ItemKind* it = &g_items[cur.item];
         base = (float)it->shoot_speed;
         unsigned type = it->type_flags & 0xff;
@@ -348,18 +346,18 @@ float Agent::attack_speed()
             if (v >= lvl) v = lvl;
             f = (float)v * 0.12f + 1.0f;
             if (horse != -1)
-                f = ((float)g_game->skill_level(troop, 0x17) * 0.019 + 0.8) * f;
+                f = ((float)g_game->skill_level(troop, 0x17) * 0.019 + 0.8f) * f;
             if (g_mission->precip_mode == 1)
-                return (float)sqrt(f * 0.9f) * base * 1.2f;
+                f = f * 0.9f;
         } else if (type == 10) {
             f = (float)g_game->skill_level(troop, 0x22) * 0.1f + 1.0f;
             if (horse != -1)
-                return (float)sqrt(((float)g_game->skill_level(troop, 0x17) * 0.019 + 0.8) * f) * base * 1.2f;
+                f = ((float)g_game->skill_level(troop, 0x17) * 0.019 + 0.8f) * f;
         } else if (type == 9) {
             if (g_mission->precip_mode == 1) f = 0.75f;
         }
     }
-done:
+    // one return: cl copies this tail into the branches that end in it
     return (float)sqrt(f) * base * 1.2f;
 }
 
