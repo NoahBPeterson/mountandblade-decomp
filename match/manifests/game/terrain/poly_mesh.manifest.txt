@@ -98,3 +98,4 @@
 ../src/game/terrain/poly_mesh.cpp  ??1cell@rgl@@QAE@XZ  00431ab0  /O2 /MT /Gy /TP
 ../src/game/terrain/poly_mesh.cpp  ??_Ecell@rgl@@QAEPAXI@Z  00431d30  /O2 /MT /Gy /TP
 ../src/game/terrain/poly_mesh.cpp  ?build_light_frame@world@rgl@@QAEXPAUmatrix@2@PAUvector4@2@@Z  00470c00  /O2 /MT /Gy /TP
+../src/game/terrain/poly_mesh.cpp  ?light_particle@Terrain@@QAEXPAUparticle_list@@H_N@Z  00471b30  /O2 /MT /Gy /TP

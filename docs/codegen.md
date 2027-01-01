@@ -2754,6 +2754,12 @@ hash by temporary keys: adding temporaries moves the keys.
   of them unused. That is `m.u = -r; ... dot(m.u, -r)`: the second `-r` reuses the first one's values, which live in three
   float slots of their own (43 -> 28 by itself). `lea ecx,[m]` repeated before the second of two calls on one object means
   that the callee's body was not in the unit (18.3); hiding it and filling m in the order o, f, u gave 6.
+- **A load kept in front of a float store: the stored vector is a temporary built by its own constructor** (`Terrain::light_particle`
+  0x471b30, 48 -> 0, 2027-01-01). schedwant said `unalias` for the copy of the mesh point against the store to the transformed
+  point. A named vector4 is assumed to overlap it, in any scope and through any inline helper; `vector4(a, b, c)` is not, but computes
+  z, y, x. A small struct derived from vector4 whose constructor body assigns x, y, z, passed as `&(const vector4&)T(..)`, gives both.
+- `mov edx,[vec]; lea edi,[edx+iv]` against `mov edi,[vec]; add edi,iv`: the element is indexed twice (`T& v = a[j]; f(&a[j].m);`).
+- Two sums with their loads swapped: name both operands by references first, in the order that fixes them (`mx` before `mn`).
 - **One sum of a repeated group ordered differently: count the function's own names (`PolyMesh::build_ribbons` 41 -> 0).** Six
   alike sums, five right, the last with its first term sorted last. A term's sort weight is 16 bits and grows with its symbol
   keys, so past 0xffff it wraps to near 0; keys come in blocks of 32, so a few names more or fewer move a late symbol into

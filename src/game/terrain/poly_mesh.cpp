@@ -395,6 +395,17 @@ float Terrain::sun_visibility(const float* p)
     return 0.0f;
 }
 
+// p through the frame m, built in place: light_particle passes one straight to the shadow map (a named vector4 there is assumed
+// to overlap the mesh points, which keeps the copy of the point in front of the first store)
+struct frame_point : vector4 {
+    __forceinline frame_point(const matrix& m, const vector4& p)
+    {
+        x = p.x * m.s.x + (p.z * m.u.x + p.y * m.f.x) + m.o.x;
+        y = p.x * m.s.y + (p.z * m.u.y + p.y * m.f.y) + m.o.y;
+        z = p.x * m.s.z + (p.z * m.u.z + p.y * m.f.z) + m.o.z;
+    }
+};
+
 // @ 0x471b30
 void Terrain::light_particle(particle_list* l, int idx, bool trace)
 {
@@ -408,15 +419,18 @@ void Terrain::light_particle(particle_list* l, int idx, bool trace)
                 if ((pt->flags & 0x80000i64) != 0 && (&world->hf->cols[p->cx][p->cy].id)[p->triangle] >= 0) {
                     vector4 n;
                     n.x = -sun_dir[0]; n.y = -sun_dir[1]; n.z = -sun_dir[2];
-                    light = dot3(n, p->frame.u);
-                    if (light <= 0.0f) light = 0.0f;
+                    float v = dot3(n, p->frame.u);
+                    if (0.0f > v) v = 0.0f;
+                    light = v;
                 }
                 if (g_use_shaders == 0 || g_options.i7c == 0) {
                     vector4 sum, c;
                     AnimBox* bx = &pt->boxes[p->anim];
-                    sum.x = bx->mx.x + bx->mn.x;
-                    sum.y = bx->mn.y + bx->mx.y;
-                    sum.z = bx->mn.z + bx->mx.z;
+                    const vector4& mx = bx->mx;
+                    const vector4& mn = bx->mn;
+                    sum.x = mn.x + mx.x;
+                    sum.y = mn.y + mx.y;
+                    sum.z = mn.z + mx.z;
                     c.x = sum.x * 0.5f;
                     c.y = sum.y * 0.5f;
                     c.z = sum.z * 0.5f;
@@ -440,27 +454,28 @@ void Terrain::light_particle(particle_list* l, int idx, bool trace)
                             light *= 0.1f;
                     }
                 }
-                vector4 wp;
-                wp.w = 1.0f;
-                for (int j = p->first[k]; j < p->last[k]; j++) {
-                    float lf = light;
-                    if (g_use_shaders != 0 && g_options.i7c == 1) {
-                        vector4 q = m->points[m->vertices[j].index].a;
-                        wp.x = q.x * m->local_frame.s.x + (q.z * m->local_frame.u.x + q.y * m->local_frame.f.x) + m->local_frame.o.x;
-                        wp.y = q.x * m->local_frame.s.y + (q.z * m->local_frame.u.y + q.y * m->local_frame.f.y) + m->local_frame.o.y;
-                        wp.z = q.x * m->local_frame.s.z + (q.z * m->local_frame.u.z + q.y * m->local_frame.f.z) + m->local_frame.o.z;
-                        float occ;
-                        g_shadow_map.test(&wp, &occ);
-                        lf = occ * light;
-                    }
-                    vertex60& v = m->vertices[j];
-                    vector4 col = rgl::unpack_color((const unsigned*)&v.linear_color);
-                    vector4 t1, t2, t3, r;
-                    vscale_to(t1, sun_diffuse, lf);
-                    vscale_to(t2, sun_ambient, 1.5f);
-                    t3.x = t1.x + t2.x; t3.y = t1.y + t2.y; t3.z = t2.z + t1.z;
-                    r.x = t3.x * col.x; r.y = t3.y * col.y; r.z = t3.z * col.z;
-                    v.color = rgl::pack_color(&r);
+                int j = p->first[k];
+                if (j < p->last[k]) {
+                    vector4 r;
+                    r.w = 1.0f;                                  // the alpha pack_color writes
+                    do {
+                        float lf = light;
+                        if (g_use_shaders != 0 && g_options.i7c == 1) {
+                            vector4 q = m->points[m->vertices[j].index].a;
+                            float occ;
+                            g_shadow_map.test(&(const vector4&)frame_point(m->local_frame, q), &occ);
+                            lf = occ * light;
+                        }
+                        vertex60& v = m->vertices[j];
+                        vector4 col = rgl::unpack_color((const unsigned*)&m->vertices[j].linear_color);
+                        vector4 t1, t2;
+                        vscale_to(t1, sun_diffuse, lf);
+                        vscale_to(t2, sun_ambient, 1.5f);
+                        vector4 t3 = t1 + t2;
+                        r.x = col.x * t3.x; r.y = col.y * t3.y; r.z = col.z * t3.z;
+                        v.color = rgl::pack_color(&r);
+                        j++;
+                    } while (j < p->last[k]);
                 }
                 m->slots[0].f28 = 1;
             }
