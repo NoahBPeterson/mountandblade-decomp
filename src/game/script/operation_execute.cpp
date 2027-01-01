@@ -2563,7 +2563,9 @@ static __forceinline const __int64& lvalue_ref(const __int64& v) { return v; }
 char Operation::execute(__int64* locals, int* context, int* error)
 {
     char buf[0x200];
-    g_script_error = 0;
+    // a stand-in spelling: cl must not connect this store with the read at the end, or g_script_error competes for a register in
+    // every case (mission_tpl_entry_set_override_flags: one value too many). A plain store, a reference, a pointer and memset do
+    *(volatile int*)&g_script_error = 0;   // connect; the original's wording is not known
     g_cur_opcode = id;
     unsigned op_word = id;
     char result = 1;
