@@ -1,0 +1,1 @@
+../src/engine/math/matrix_to_local.cpp  ?transform_point_to_local@matrix@rgl@@QBE?AUvector4@2@ABU32@@Z  00407f70  /O2 /MT /Gy /TP

@@ -2746,6 +2746,14 @@ hash by temporary keys: adding temporaries moves the keys.
   2026-12-31, edits found by c2scope's sumorder tool): a twin of the helper with its parameters in the other order, the result of
   one call held in a named local, a call through a second inline function. Each one alone scored 8 or worse; three together match.
   When `levers` finds no clean shift, these call-site forms have to be tried in combination, not one at a time.
+- **A lane's key is made where the variable is first MENTIONED, not where it gets its value (`segment_closest_points` 0x409500,
+  43 -> 0, 2027-01-01).** Symptom: the products come out right when two vectors are assigned in the other order, but then the
+  assignments' own code is swapped. Mention the later vector first without emitting code: `(void)d2.x; (void)d2.y; (void)d2.z;`
+  before d1 is assigned matches (so does a first store to all three lanes that is overwritten; zeroing them does not).
+- **The same operator written twice: dead x87 loads.** In the same function the original loads three negated lanes and pops two
+  of them unused. That is `m.u = -r; ... dot(m.u, -r)`: the second `-r` reuses the first one's values, which live in three
+  float slots of their own (43 -> 28 by itself). `lea ecx,[m]` repeated before the second of two calls on one object means
+  that the callee's body was not in the unit (18.3); hiding it and filling m in the order o, f, u gave 6.
 - **One sum of a repeated group ordered differently: count the function's own names (`PolyMesh::build_ribbons` 41 -> 0).** Six
   alike sums, five right, the last with its first term sorted last. A term's sort weight is 16 bits and grows with its symbol
   keys, so past 0xffff it wraps to near 0; keys come in blocks of 32, so a few names more or fewer move a late symbol into

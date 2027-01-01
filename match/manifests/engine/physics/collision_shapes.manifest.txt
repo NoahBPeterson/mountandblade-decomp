@@ -13,7 +13,6 @@
 ../src/engine/physics/collision_shapes.cpp  ?dot@rgl@@YAMABUvector4@1@0@Z  00407e90  /O2 /MT /Gy /TP
 ../src/engine/physics/collision_shapes.cpp  ?cross@rgl@@YAXAAUvector4@1@ABU21@1@Z  00407eb0  /O2 /MT /Gy /TP
 ../src/engine/physics/collision_shapes.cpp  ?orthonormalize@matrix@rgl@@QAEXXZ  00407ef0  /O2 /MT /Gy /TP
-../src/engine/physics/collision_shapes.cpp  ?transform_point_to_local@matrix@rgl@@QBE?AUvector4@2@ABU32@@Z  00407f70  /O2 /MT /Gy /TP
 ../src/engine/physics/collision_shapes.cpp  ??0shape_base@@QAE@XZ  00407ff0  /O2 /MT /Gy /TP
 ../src/engine/physics/collision_shapes.cpp  ?clone@shape_base@@UAEPAU1@XZ  00408020  /O2 /MT /Gy /TP
 ../src/engine/physics/collision_shapes.cpp  ?scale@shape_base@@UAEXABUvector4@rgl@@@Z  00408030  /O2 /MT /Gy /TP
@@ -134,3 +133,4 @@
 ../src/engine/physics/collision_shapes.cpp  $L  0040e200  /O2 /MT /Gy /TP
 ../src/engine/physics/collision_shapes.cpp  ??4?$vector@Uvector4@rgl@@V?$allocator@Uvector4@rgl@@@std@@@std@@QAEAAV01@ABV01@@Z  0040d3d0  /O2 /MT /Gy /TP
 ../src/engine/physics/collision_shapes.cpp  ??4?$vector@Umface@@V?$allocator@Umface@@@std@@@std@@QAEAAV01@ABV01@@Z  0040d5e0  /O2 /MT /Gy /TP
+../src/engine/physics/collision_shapes.cpp  ?segment_closest_points@@YAXPBUvector4@rgl@@000PAU12@1@Z  00409500  /O2 /MT /Gy /TP

@@ -103,12 +103,7 @@ void matrix::orthonormalize()
     normalize(s, s);
     cross(u, s, f);
 }
-// @ 0x407f70
-vector4 matrix::transform_point_to_local(const vector4& p) const
-{
-    vector4 d(p.x - o.x, p.y - o.y, p.z - o.z);
-    return vector4(s.x * d.x + s.y * d.y + s.z * d.z, f.x * d.x + f.y * d.y + f.z * d.z, u.x * d.x + u.y * d.y + u.z * d.z);
-}
+// 0x407f70 matrix::transform_point_to_local: engine/math/matrix_to_local.cpp (segment_closest_points matches only without its body in sight)
 
 } // namespace rgl
 
@@ -504,31 +499,31 @@ void sphere_sphere_contact(sphere* a, sphere* b, int max, contact* out, int* cou
         }
     }
 }
+// -v; segment_closest_points writes it twice, and the compiler keeps the first result for the second use
+static inline vector4 neg(const vector4& v) { return vector4(-v.x, -v.y, -v.z); }
 // @ 0x409500
 // Closest points between segments [a0,a1] and [b0,b1]; outA on the first, outB on the second.
 void segment_closest_points(const vector4* a0, const vector4* a1, const vector4* b0, const vector4* b1, vector4* outA, vector4* outB)
 {
     float a;
     vector4 d2, r, d1;
+    (void)d2.x; (void)d2.y; (void)d2.z;     // no code: a lane's sort key is made where it is first mentioned, and the products in b want d1's after d2's
     float e;
     d1.x = a1->x - a0->x; d1.y = a1->y - a0->y; d1.z = a1->z - a0->z;
     d2.x = b1->x - b0->x; d2.y = b1->y - b0->y; d2.z = b1->z - b0->z;
     r.x = a0->x - b0->x; r.y = a0->y - b0->y; r.z = a0->z - b0->z;
-    float c = r.x * d2.x + r.y * d2.y + r.z * d2.z;
-    float b = d1.x * d2.x + d1.y * d2.y + d1.z * d2.z;
-    float rd1 = r.x * d1.x + r.y * d1.y + r.z * d1.z;
-    e = d2.x * d2.x + d2.y * d2.y + d2.z * d2.z;
-    a = d1.x * d1.x + d1.y * d1.y + d1.z * d1.z;
+    float c = rgl::dot(r, d2);
+    float b = rgl::dot(d1, d2);
+    float rd1 = rgl::dot(r, d1);
+    e = rgl::dot(d2, d2);
+    a = rgl::dot(d1, d1);
     float denom = (float)(a * e - b * b);
     if (denom < 1e-06f) {
         // (nearly) parallel: work in a frame whose forward axis is a0->a1.
-        float nrz, nry, nrx;
-        vector4 tu;
         matrix m;
         m.o = *a0;
-        tu.x = nrx = -r.x; tu.y = nry = -r.y; tu.z = nrz = -r.z;
-        m.u = tu;
         m.f = d1;
+        m.u = neg(r);
         m.orthonormalize();
         vector4 l3 = m.transform_point_to_local(*b0);
         vector4 l4 = m.transform_point_to_local(*b1);
@@ -549,7 +544,7 @@ void segment_closest_points(const vector4* a0, const vector4* a1, const vector4*
                     if (swapped) pick = b1;
                 } else if (!swapped) pick = b1;
                 *outB = *pick;
-                float dot = m.u.x * nrx + m.u.y * nry + m.u.z * nrz;
+                float dot = rgl::dot(m.u, neg(r));
                 *outA = *outB - m.u * dot;
                 return;
             }

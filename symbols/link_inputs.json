@@ -182,6 +182,7 @@
   "dxutil",
   "agent_item_pick",
   "collision_shapes",
+  "matrix_to_local",
   "collision_vminmax",
   "text_stream",
   "resource_manager_init",

@@ -955,3 +955,5 @@ cpp-split	src/game/campaign/map_builder_and_data_load.cpp	src/game/campaign/map_
 sidecar	src/game/campaign/map_builder_and_data_load.manifest.txt	match/manifests/game/campaign/map_scan_arrays.manifest.txt			0x523630	0x5236f0	1		follows its .cpp (row 0x523630)
 cpp-split	src/game/agent/agent_logic.cpp	src/game/agent/agent_ragdoll.cpp			0x44fc60	0x451710			Agent::start_ragdoll alone: the matrix bodies it needs visible change pick_sound_ids 0x440070
 sidecar	src/game/agent/agent_logic.nonmatching.txt	match/manifests/game/agent/agent_ragdoll.nonmatching.txt			0x44fc60	0x451710	1		follows its .cpp (row 0x44fc60)
+cpp-split	src/engine/physics/collision_shapes.cpp	src/engine/math/matrix_to_local.cpp	106	112	0x407f70	0x407fe8	7		matrix::transform_point_to_local alone: segment_closest_points 0x409500 calls it twice and reloads ecx, so the original did not see its body there
+sidecar	match/manifests/engine/physics/collision_shapes.manifest.txt	match/manifests/engine/math/matrix_to_local.manifest.txt			0x407f70	0x407fe8	1		follows its .cpp (row 0x407f70)
