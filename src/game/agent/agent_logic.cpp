@@ -195,6 +195,11 @@ template tstring* std::vector<tstring>::_Ucopy(tstring*, tstring*, tstring*);
 template const NewtonRagDollBone** std::vector<const NewtonRagDollBone*>::_Ucopy(std::vector<const NewtonRagDollBone*>::const_iterator, std::vector<const NewtonRagDollBone*>::const_iterator, const NewtonRagDollBone**);
 
 // ---- the agent's hand position -----------------------------------------------------------------------------------------------------------------
+// the plane-vector operators hand_pos is written with: each product is a temporary of its own, and the scale goes by reference
+static inline Vec2 plane_mul(const vec2& a, const float& s) { return Vec2(a.x * s, a.y * s); }
+static inline void plane_add(vec2& r, const vec2& a) { r.x += a.x; r.y += a.y; }
+static inline void plane_sub(vec2& r, const vec2& a) { r.x -= a.x; r.y -= a.y; }
+static inline Vec2 plane_side(const vec2& d) { return Vec2(d.y, -d.x); }
 // @ 0x43a510
 void Agent::hand_pos(vector4* out)
 {
@@ -206,8 +211,7 @@ void Agent::hand_pos(vector4* out)
         else h = (g_game->chars[troop].flags30 & 0x4000000i64) != 0 ? 1 : 0;
     }
     ClassInfo* r = &g_mission->teams[c].cls[h];
-    float dy = r->dir.y;
-    float ndx = -r->dir.x;
+    Vec2 side = plane_side(r->dir);
     bool left = false;
     float k = 1.0f;
     if (r->mode == 1) {
@@ -222,28 +226,14 @@ void Agent::hand_pos(vector4* out)
     }
     if (horse != -1) k *= 1.6f;
     *out = r->pos;
-    float px = r->dir.x * ai.hand_off.y;
-    float py = r->dir.y * ai.hand_off.y;
-    float nx = px * k + out->x;
-    float ny = py * k + out->y;
-    out->x = nx;
-    out->y = ny;
-    if (left) {
-        out->x = nx - k * r->dir.x;
-        out->y = ny - k * r->dir.y;
-    }
-    float pdy = dy * ai.hand_off.x;
-    float pndx = ndx * ai.hand_off.x;
-    float t8 = pdy * k;
-    float x2 = t8 + out->x;
-    out->x = x2;
-    float y2 = pndx * k + out->y;
+    plane_add(out->plane(), plane_mul(plane_mul(r->dir, ai.hand_off.y), k));
+    if (left)
+        plane_sub(out->plane(), plane_mul(r->dir, k));
+    plane_add(out->plane(), plane_mul(plane_mul(side, ai.hand_off.x), k));
+    float height;                                            // only floor_at writes it
+    const vec2& zw = *(const vec2*)&ai.hand_off_z;
     float kk = k * 0.1f;
-    out->y = y2;
-    out->x = x2 + kk * ai.hand_off_z;
-    float t4 = kk * ai.hand_off_w;
-    out->y = y2 + t4;
-    float height = x2;
+    plane_add(out->plane(), plane_mul(zw, kk));
     face* hit;
     g_mission->scene->floor_at(out, &height, &hit);
     out->z = height;

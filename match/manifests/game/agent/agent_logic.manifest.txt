@@ -156,3 +156,4 @@
 ../src/game/agent/agent_logic.cpp  ?update_controls@Agent@@QAEXM@Z  004556d0  /O2 /MT /Gy /TP
 ../src/game/agent/agent_logic.cpp  ?update_ai@Agent@@QAEXXZ  004465e0  /O2 /MT /Gy /TP
 ../src/game/agent/agent_logic.cpp  ?top_up_ammo@Agent@@QAEHH@Z  00445a90  /O2 /MT /Gy /TP
+../src/game/agent/agent_logic.cpp  ?hand_pos@Agent@@QAEXPAUvector4@rgl@@@Z  0043a510  /O2 /MT /Gy /TP

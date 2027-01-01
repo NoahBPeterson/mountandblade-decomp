@@ -2760,6 +2760,10 @@ hash by temporary keys: adding temporaries moves the keys.
   z, y, x. A small struct derived from vector4 whose constructor body assigns x, y, z, passed as `&(const vector4&)T(..)`, gives both.
 - `mov edx,[vec]; lea edi,[edx+iv]` against `mov edi,[vec]; add edi,iv`: the element is indexed twice (`T& v = a[j]; f(&a[j].m);`).
 - Two sums with their loads swapped: name both operands by references first, in the order that fixes them (`mx` before `mn`).
+- **`fmul k; fstp [tmp]; fmul k; fld [tmp]; fadd [x]` is a small-vector operator chain (`Agent::hand_pos` 0x43a510, 53 -> 0, 2027-01-01).**
+  Two months of notes read the two spilled products as x87 pressure. They are `plane += dir * a * k` with an inline product that
+  returns a Vec2 by value and takes the scale as `const float&` (by value the scale is loaded once and kept: 30). A local that shares
+  its stack slot with a compiler temporary just before its address is passed is uninitialised there; do not give it a value.
 - **One sum of a repeated group ordered differently: count the function's own names (`PolyMesh::build_ribbons` 41 -> 0).** Six
   alike sums, five right, the last with its first term sorted last. A term's sort weight is 16 bits and grows with its symbol
   keys, so past 0xffff it wraps to near 0; keys come in blocks of 32, so a few names more or fewer move a late symbol into
