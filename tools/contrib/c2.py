@@ -19,6 +19,9 @@ TOOL (docs: ../vs2005-cpp/docs/c2/<name>.md; `c2.py doc NAME` prints one):
   helpersweep  inline-helper rewrites that fix a colouring order (--want 'A>B')
   effectmine   mutations mined for a wanted effect (mine; --want drop:N ...)
   --func NAME  use this decorated name instead of chk.py's marker (for rows chk.py binds only "~size")
+  sumorder     a WRONG sum / product order (symkeys sites) -> the source edits that turn it round, sets of up to three at once
+               (docs/c2/sumorder.md). --why: one compile, why each sort is wrong; without it the search (2 jobs, minutes:
+               run it in the background). Best source in --out DIR, patch on stdout; exit 0 = bdiff 0, 3 = nearer, 4 = none.
   symkeys      symbol keys / sort sites: c2.py symkeys 0x<va> SUB [args] (SUB = keys, sites, events, whatif, levers, compare, export).
                Slow on big rows: `symkeys 0x<va> export --out work/match/X.json` once (background), then
                `symkeys 0x<va> sites --from work/match/X.json` etc. run in seconds. Without --from, `sites` marks every
@@ -46,7 +49,7 @@ TOOLS = {"regs": ["tools/c2trace.py", "regs"], "regmap": ["tools/c2trace.py", "r
          "icount": ["tools/icount.py"], "sched": ["tools/c2sched.py"], "il": ["tools/c2trace.py", "il"],
          "tsweep": ["tools/tsweep.py"],
          "helpersweep": ["tools/helpersweep.py"], "effectmine": ["tools/effectmine.py", "mine"],
-         "schedwant": ["tools/schedwant.py"], "symkeys": ["tools/symkeys.py"], "sulever": ["tools/sulever.py"], "addrwhy": ["tools/addrwhy.py"],
+         "schedwant": ["tools/schedwant.py"], "symkeys": ["tools/symkeys.py"], "sumorder": ["tools/sumorder.py"], "sulever": ["tools/sulever.py"], "addrwhy": ["tools/addrwhy.py"],
          "slotwant": ["tools/slotwant.py"],   # frame layout inverse (docs/c2/slotwant.md); gets --image/--va below
          "realize": ["tools/realize.py"],
          "regback": ["tools/regback.py"],     # per value: the condition its original register needs, or "no variable at all"
@@ -54,7 +57,7 @@ TOOLS = {"regs": ["tools/c2trace.py", "regs"], "regmap": ["tools/c2trace.py", "r
          "inline": ["tools/c2inline.py"],
          "calleevis": ["tools/calleevis.py"],   # does it matter that a callee has no body in the unit (docs/c2/calleevis.md)
          "x87round": ["tools/x87round.py"]}   # rounding points (float32/64 stores) paired by dataflow (docs/c2/x87round.md)     # per-site inliner decisions (docs/c2/inline.md): --func = the row (substring), --callee C     # register-allocation inverse (docs/c2/realize.md): --from scratch|slots, --from-rasim auto, edit EDIT..
-ASM = {"regmap", "icount", "tsweep", "helpersweep", "effectmine", "schedwant", "realize", "x87round", "regback", "rwsweep", "calleevis"}      # take --asm-vs
+ASM = {"regmap", "icount", "tsweep", "helpersweep", "effectmine", "schedwant", "realize", "x87round", "regback", "rwsweep", "calleevis", "sumorder"}      # take --asm-vs
 SLOTS, MAXJOBS = 8, 4
 if os.path.exists(os.path.join(ROOT, "work", "locks", "laptop_off")):
     # every traced compile runs under wine on the 10-core Mac: 2026-11-25 three effectmine runs at --jobs 4 each
@@ -117,8 +120,12 @@ def main():
         i = rest.index("--from-rasim") + 1
         if i < len(rest) and rest[i] not in ("auto", "-"):
             rest[i] = os.path.abspath(rest[i])
+    if tool == "sumorder" and "--out" not in rest:          # its default is a folder in the c2scope checkout
+        rest += ["--out", os.path.join(ROOT, "work", "match", "sumorder", "%08x" % va)]
+    if tool == "sumorder":
+        os.makedirs(rest[rest.index("--out") + 1], exist_ok=True)
     if "--jobs" in rest:
-        i = rest.index("--jobs"); rest[i + 1] = str(min(MAXJOBS, int(rest[i + 1])))
+        i = rest.index("--jobs"); rest[i + 1] = str(min(2 if tool == "sumorder" else MAXJOBS, int(rest[i + 1])))
     elif tool in ("tsweep", "helpersweep", "effectmine", "rwsweep"):
         rest += ["--jobs", str(MAXJOBS)]
 
