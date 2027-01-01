@@ -551,10 +551,16 @@ void Mission::rebuild_nav(int which, int)
             if (!s) s = (const char*)&nm.buf;
             mb_error("Unable to find body %s", s);
         }
-        r->shape->get_max(&hi);
-        static_cast<vec2&>(hi) = V2(hi.x + 1.0f, hi.y + 1.0f);
-        r->shape->get_min(&lo);
-        static_cast<vec2&>(lo) = V2(lo.x - 1.0f, lo.y - 1.0f);
+        {
+            vector4 mx;
+            r->shape->get_max(&mx);
+            static_cast<vec2&>(hi) = vector4(mx.x + 1.0f, mx.y + 1.0f, 0.0f);
+        }
+        {
+            vector4 mn;
+            r->shape->get_min(&mn);
+            static_cast<vec2&>(lo) = V2(mn.x - 1.0f, mn.y - 1.0f);
+        }
     }
     int lod1 = LOG2UP((hi.x - lo.x) * (1.0f / 3.0f));
     int lod2 = LOG2UP((hi.y - lo.y) * (1.0f / 3.0f));
