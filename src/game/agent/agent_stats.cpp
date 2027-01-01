@@ -996,6 +996,8 @@ float rgl::world::floor_z(const vector4* p)
 // is hit (that shape goes to *hit)
 
 
+static inline float min_f(float a, float b) { return b < a ? b : a; }
+
 // @ 0x439d60
 int rgl::world::trace_ray(const vector4* a, const vector4* b, float maxlen, shape_base** hit, int unused)
 {
@@ -1006,12 +1008,8 @@ int rgl::world::trace_ray(const vector4* a, const vector4* b, float maxlen, shap
         d.x = b->x - a->x;
         d.y = b->y - a->y;
         d.z = b->z - a->z;
-        float len = d.normalize();
-        if (maxlen < len) len = maxlen;
-        vector4 t;
-        t.y = d.y * len;
-        t.z = d.z * len;
-        t.x = d.x * len;
+        float len = min_f(d.normalize(), maxlen);
+        vector4 t(d.x * len, d.y * len, d.z * len);
         d.x = t.x + a->x;
         d.y = t.y + a->y;
         d.z = t.z + a->z;
