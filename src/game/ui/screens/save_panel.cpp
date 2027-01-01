@@ -72,6 +72,21 @@ static const char* text_of(const tstring* s)
     return b ? b : (const char*)&s->buf;
 }
 
+// fills the dialog box for a question with a text field. The original (0x4ea40c..0x4ea42d) stores the prompt into +0x1c and
+// the two answers into +0x78 / +0x88: +0x1c = the question, +0x78 = ui_ok, +0x88 = ui_cancel.
+static inline void open_text_box(ResultWindow* rec, const tstring& question, const tstring& yes, const tstring& no,
+                                 int* answer, tstring* text, const tstring& initial, int kind)
+{
+    rec->s68.clear();
+    rec->name = question;
+    rec->s78 = yes;
+    rec->s88 = no;
+    rec->flag = answer;
+    rec->text = text;
+    rec->s54 = initial;
+    rec->w04 = kind;
+}
+
 // @ 0x4ea290
 void C4c31c0::frame_update(float)
 {
@@ -79,11 +94,10 @@ void C4c31c0::frame_update(float)
     // it (its own local buffer is 0x104), so this is a char buffer of that size - the 16 bytes it used to have
     // were overrun, corrupting the neighbouring `name` buffer (crash 0x73726573 = the tail of "...\users").
     for (int i = 0; i < 9; i++) {
-        if (!labels[i])
-            continue;
-        MissionUi* button = labels[i];
-        if (button->clear_mask(0x10000))
-            select(i);
+        if (labels[i]) {
+            if (labels[i]->clear_mask(0x10000))
+                select(i);
+        }
     }
     if (btn_done->clear_mask(0x10000) && (is_load || slots[sel218].bad_type == 0
                                           && slots[sel218].bad_version == 0
@@ -108,17 +122,7 @@ void C4c31c0::frame_update(float)
                 tstring title2(pathbuf);
                 const tstring* rc = g_strtable.lookup(cancel);
                 const tstring* ro = g_strtable.lookup(ok);
-                ResultWindow* rec = g_menu_rec;
-                rec->s68.clear();
-                // The original (0x4ea40c..0x4ea42d) stores the prompt into +0x1c and the two answers into +0x78/+0x88:
-                // +0x1c = the question, +0x78 = ui_ok, +0x88 = ui_cancel.
-                rec->name = title2;
-                rec->s78 = *ro;
-                rec->s88 = *rc;
-                rec->flag = &sel220;
-                rec->text = &t224;
-                rec->s54 = *slotname;
-                rec->w04 = 3;
+                open_text_box(g_menu_rec, title2, *ro, *rc, &sel220, &t224, *slotname, 3);
             }
             g_windows.set_state(0);
         } else {

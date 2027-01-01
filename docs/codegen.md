@@ -3049,3 +3049,12 @@ which uses the second name took:
   `if (slot == 0) {..} else if (slot == 1) {..}`, whose folded arm still splits the block when the scheduler runs. So
   expand the callee's WHOLE body with the constant argument, never a hand-trimmed copy. The hint was a variant with the
   store inside an if/else arm: the order came out right there.
+- **Only the register rotation of a small loop is left: compare `regs --why` priorities, and count live values in OTHER
+  blocks.** C4c31c0::frame_update (9 -> 0): the loop counter (35) was coloured before `rc` (32) of a dialog block 80 lines
+  further down, so it took ebp; the original has it in ebx, which is free of cost only once `rc` holds it. A block's term in
+  the priority is (values live there) x (reference cost), so one more live value in `rc`'s block turns 32 into 36. The source
+  cause was an inline helper (`open_text_box(rec, q, yes, no, &answer, &text, initial, kind)`): its by-value pointer
+  parameters are the extra values. Plain locals in the same place did not do it (160 forms). Run of stores into one record
+  through a pointer + several addresses evaluated first = suspect an inline helper.
+- **`mov eax, [p]; cmp eax, 0; je; mov ecx, eax` in a loop is two reads of `a[i]` in the source** (`if (a[i]) { if
+  (a[i]->f()) .. }`), not a local pointer: a local loads ecx directly (C4c31c0::frame_update, C4c3050::frame_update).
