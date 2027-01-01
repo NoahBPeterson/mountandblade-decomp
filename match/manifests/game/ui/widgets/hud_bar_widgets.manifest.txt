@@ -12,3 +12,4 @@
 ../src/game/ui/widgets/hud_bar_widgets.cpp  ?animate@DropDown@@UAEXH@Z  00496d30  /O2 /MT /Gy /TP
 ../src/game/ui/widgets/hud_bar_widgets.cpp  ?scroll_refresh@Camera@@QAEXABUvec2@@@Z  00498420  /O2 /MT /Gy /TP
 ../src/game/ui/widgets/hud_bar_widgets.cpp  ?create_slider_overlay@widget_mgr@@QAEHHH@Z  00495970  /O2 /MT /Gy /TP
+../src/game/ui/widgets/hud_bar_widgets.cpp  ?set_part@mesh@rgl@@QAEXABUmatrix@2@@Z  00495ba0  /O2 /MT /Gy /TP

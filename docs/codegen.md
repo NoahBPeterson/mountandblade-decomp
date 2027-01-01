@@ -2735,6 +2735,10 @@ hash by temporary keys: adding temporaries moves the keys.
   marks it right / WRONG. On the old `PolyMesh::build_ribbons` it names the one wrong sort of 125. `c2.py symkeys 0xVA levers`
   then lists the symbol shifts that fix the WRONG ones and keep the right ones, each with the kind of source edit. Until
   2026-12-31 c2.py did not hand symkeys the original's listing, so neither compared anything.
+- **Small changes to how an inline helper is called move the keys without changing any value** (mesh::set_part 0x495ba0, 8 -> 0,
+  2026-12-31, edits found by c2scope's sumorder tool): a twin of the helper with its parameters in the other order, the result of
+  one call held in a named local, a call through a second inline function. Each one alone scored 8 or worse; three together match.
+  When `levers` finds no clean shift, these call-site forms have to be tried in combination, not one at a time.
 - **One sum of a repeated group ordered differently: count the function's own names (`PolyMesh::build_ribbons` 41 -> 0).** Six
   alike sums, five right, the last with its first term sorted last. A term's sort weight is 16 bits and grows with its symbol
   keys, so past 0xffff it wraps to near 0; keys come in blocks of 32, so a few names more or fewer move a late symbol into

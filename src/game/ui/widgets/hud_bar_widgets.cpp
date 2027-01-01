@@ -106,20 +106,31 @@ static inline rgl::vector4 mh_rot(const rgl::matrix& m, const rgl::vector4& p)
                         m.s.y * p.x + m.f.y * p.y + m.u.y * p.z,
                         m.s.z * p.x + m.f.z * p.y + m.u.z * p.z);
 }
+// The same rotation with the vector first. Which of the two a call uses, and the named result for points[i].b, decide the
+// order in which cl adds the terms (docs/codegen.md 18.5); the values are the same.
+static inline rgl::vector4 mh_rot_r(const rgl::vector4& p, const rgl::matrix& m)
+{
+    return rgl::vector4(m.s.x * p.x + m.f.x * p.y + m.u.x * p.z,
+                        m.s.y * p.x + m.f.y * p.y + m.u.y * p.z,
+                        m.s.z * p.x + m.f.z * p.y + m.u.z * p.z);
+}
 
 // @ 0x495ba0
 void rgl::mesh::set_part(const rgl::matrix& mtx)
 {
     ensure_local();
     for (unsigned i = 0; i < points.size(); i++) {
-        points[i].a = mh_rot(mtx, points[i].a);
-        points[i].b = mh_rot(mtx, points[i].b);
+        points[i].a = mh_rot_r(points[i].a, mtx);
+        {
+            rgl::vector4 b = mh_rot(mtx, points[i].b);
+            points[i].b = b;
+        }
     }
     for (unsigned i = 0; i < vertices.size(); i++)
         vertices[i].normal = mh_rot(mtx, vertices[i].normal);
     for (int i = 0; i < kf.count; i++) {
         for (unsigned j = 0; j < kf.frames[i].verts.size(); j++)
-            kf.frames[i].verts[j] = mh_rot(mtx, kf.frames[i].verts[j]);
+            kf.frames[i].verts[j] = mh_rot_r(kf.frames[i].verts[j], mtx);
         for (unsigned j = 0; j < kf.frames[i].norms.size(); j++)
             kf.frames[i].norms[j] = mh_rot(mtx, kf.frames[i].norms[j]);
     }
