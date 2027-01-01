@@ -1,9 +1,11 @@
 //-----------------------------------------------------------------------------
-// File: operation_execute.cpp  (0x49cc60..0x4b1160)
+// File: operation_execute.cpp  (0x49b1c0..0x4b1160)
 //
-// Desc: validators (register-convention statics), operand accessors and try linker (Elem / DialogBlock), the view Camera, party attach / spawn / deploy helpers, trigger enter/exec, trigger_item_mesh, Operation::execute (4,100-line switch over 591 opcodes)
-//       and DialogBlock::run_line (0x4b0940): it shares the file static g_script_error (0x5e259c) with execute, so the two were one object.
-//       The other part of what was game/script/script_interpreter.cpp is script_support.cpp (docs/source_tree.md sections 3.2 and 12).
+// Desc: Mission::place, the GameData gold / quest / label helpers, battle icon, order arrow, Mission::order; validators
+//       (register-convention statics), operand accessors and try linker (Elem / DialogBlock), the view Camera, party attach /
+//       spawn / deploy helpers, trigger enter/exec, trigger_item_mesh, Operation::execute (a switch over 591 opcodes) and
+//       DialogBlock::run_line. One object in the original (docs/original_tus.md, TU 92): execute's stack frame needs the body
+//       of Mission::place (spawn_item's item shares a slot only when cl sees that the callee does not keep its address).
 //-----------------------------------------------------------------------------
 
 #define RGL_VECTOR4_OPS_OUT_OF_LINE   // this object holds the out-of-line copy 0x407cd0 of vector4::operator* (defined below)
@@ -116,6 +118,523 @@ template<> void std::vector<int>::push_back(const int&);                        
 // register rotation.
 static int g_script_error;                       // 0x5e259c (.bss)
 #include "game/script/script_interpreter_shared.h"   // the definitions this file shares with its sibling parts
+extern Font* g_font;                                // 0x5e2934
+
+// ======================================================================================
+// slice s0049aca0 (namespace c49aca0)
+// ======================================================================================
+namespace c49aca0 {
+// Slice s0049aca0: a mission-UI "text list" panel.  The panel (`this` of 0x49aca0/0x49ad20/0x49b4f0, a
+// MissionUi-derived widget) owns a container object (vptr 0x592848, base ctor 0x4931a0) that it builds in
+// create() and a std::vector<E100> of text rows; create() also builds one flag-widget child per row (UiA,
+// vptr 0x591d58, base ctor 0x48ae20).  Also here: the container's scalar deleting destructor, the vector
+// fast path / insert / _Insert_n, a Mission::add_placed trampoline and the text-rect layout wrapper.
+// Names and field names are provisional; every offset is read off the disassembly.
+
+using rgl::vector4;
+
+// ---- shared engine types -------------------------------------------------------------------------
+using rgl::mesh;
+
+// ---- std::vector<NodeA*> (the container's rows): push_back 0x49b120 / insert 0x49b170 are game/ui/widgets/drop_down_list.cpp's instances;
+// _Insert_n 0x49b1c0 is the real vector's, instantiated below (after the namespace)
+// ---- function definitions (in VA order) ----------------------------------------------------------
+
+// 0x49b37d is not a function: it is the catch(...) funclet inside the vector<NodeA*>::_Insert_n (std::vector<NodeA*>::_Insert_n 0x49b1c0, whose COMDAT really spans
+// 0x49b1c0..0x49b4af); see nonmatching.txt.
+
+// 0x49b4f0 is MissionUi::get_xy (game/ui/widgets/widget_manager.cpp): the base class's text-rect slot, not this panel's
+
+} // namespace c49aca0
+
+struct NodeA;                                    // the vector's element points at the container (DropDown's rows, game/ui/widgets/widget_manager.cpp)
+// @ 0x49b1c0
+template void std::vector<NodeA*>::_Insert_n(std::vector<NodeA*>::iterator, size_t, NodeA* const&);
+
+// @ 0x49b4b0
+// Mission::place: place the prop `item` (an ItemRef: id, modifier word) at the trigger block's frame.
+int Mission::place(const ItemRef* p)
+{
+    int a = -1;
+    int b = 6;
+    return add_placed(&b, &p->item, &p->word, &::g_game->trigger_frame, &a);
+}
+
+// @ 0x49b630
+void gui_manager::set_font_mesh(const tstring* text, int arg)
+{
+    {
+        tstring name("ui_font");
+        m1480.res = (skin*)g_resmgr.get_material(name);
+    }
+    m1480.clear_geometry();
+    if (text->len > 0) {
+        float   out[2];
+        vector4 pos;
+        float   scale[2];
+        float   xmax = 0.35f;
+        float   xmin = -0.35f;
+        unsigned color = arg;
+        scale[0] = 0.017f; scale[1] = 0.017f;
+        pos.x = -0.35f; pos.y = 0.0f; pos.z = 0.0f;
+        g_font->layout_text(out, text, &pos, scale, &m1480, &color, &xmin, &xmax, 0x100);
+        m1480.mask = 1;
+        m1220.mask = 1;
+    } else {
+        m1480.mask = 0;
+        m1220.mask = 0;
+    }
+}
+
+
+// ======================================================================================
+// slice s0049bea0 (namespace c49bea0)
+// ======================================================================================
+// GameData members of slice s0049b630 (the slices called the game-data object `Mission`): the value counters, the quest
+// "taken" stamp and the label text layout. Fields not in game_data.h are reached by offset.
+// ======================================================================================
+#include "game/campaign/event.h"           // (the shared class header named here too: the resolution audit reads the annotations of directly included headers)
+
+// ---- shared log tail of 0x49b720 / 0x49b820 (inlined in both; the source of the original
+// likely had a static helper, but cl 13.10 inlines it at /O2 regardless of `noinline`) ----------
+static __forceinline void value_message(GameData* m, int amount, const char* key, const int* sound_id)
+{
+    char buf[0x200];
+    {
+        tstring s(key);
+        sprintf(buf, g_strtable.lookup(s)->c_str(), m->string_value(amount).c_str());
+    }
+    g_gui.add(tstring(buf), -1);
+    g_sound_mgr.play(*sound_id, 1, &g_sound_mgr.frame.o, 1.0f, 0);
+}
+
+// @ 0x49b720
+void GameData::add_gold(int gold, int troop)
+{
+    Troop* rec = troops + troop;
+    rec->gold += gold;                             // Troop +0x3b4 (gold)
+    if (troop == 0 && game_started != 0 && gold != 0)
+        value_message(this, gold, "ui_you_got_value", &g_sound_mgr.slot[10]);
+}
+
+// @ 0x49b820
+void GameData::remove_gold(int gold, int troop)
+{
+    Troop* rec = troops + troop;
+    rec->gold -= gold;
+    if (rec->gold < 0)
+        rec->gold = 0;
+    if (troop == 0 && game_started != 0 && gold != 0)
+        value_message(this, gold, "ui_you_lost_value", &g_sound_mgr.slot[9]);
+}
+
+static inline bool quest_bit(unsigned v, int n) { return ((v >> n) & 1) != 0; }
+
+// @ 0x49b930
+void GameData::start_quest(int quest, int giver_troop)
+{
+    WL_MARKER(12)
+    quests[quest].giver_troop = giver_troop;       // +0x118
+    quests[quest].start_time = (float)(g_ticks[game_clock.clock] - game_clock.start) * 1e-5f;   // +0x11c (game time when started)
+    QuestRec* rec = &quests[quest];
+    if (!quest_bit(rec->flags2, 1) && rec->f64_flag)
+        return;
+    tstring name(quests[quest].text);
+    char buf[0x200];
+    {
+        tstring key("ui_new_quest_taken");
+        const char* n = name.c_str();
+        tstring* f = g_strtable.lookup(key);
+        mb_snprintf(buf, 0x200, f->c_str(), n);
+    }
+    g_gui.add(tstring(buf), 0xffd0f0c8);
+    g_sound_mgr.play(g_sound_mgr.slot[2], 1, &g_sound_mgr.frame.o, 1.0f, 0);
+    rec->flags = 0x100;
+    WL_MARKER(13)
+}
+
+struct LabelScale { float x, y; LabelScale(float a, float b) : x(a), y(b) {} };
+
+// @ 0x49baa0
+void GameData::label_text(rgl::mesh* m, const tstring* text, char flag, int arg, const float* h)
+{
+    unsigned flags = 0;
+    rgl::vector4 pos(0.05f, 0.1f, 0.2f);
+    LabelScale scale(0.2f, 0.2f);
+    float   xmin = 0.0f;
+    float   xmax = 1.0f;
+
+    if (flag) {
+        float x = label_scale * *h;
+        pos = rgl::vector4(0.0f, 0.1f, 0.4f);              // 0x49bb06: 0x3ecccccd
+        scale = LabelScale(x * 0.6f, x * 0.6f);
+        xmin = x * -1.0f;
+        xmax = x;
+        flags = 0x10;
+    }
+    float   out[2];
+    int     a = arg;
+    Font* font = g_font;
+    m->clear_geometry();
+    font->layout_text(out, text, &pos, (float*)&scale, m, (const unsigned*)&a, &xmin, &xmax, flags);
+}
+
+#include "game/data/map10007.h"
+// the id lookup: visible here too, as a header inline in the original (the same definition as game/ui/widgets/widget_base.cpp; the row
+// owner wins the link). codegen.md 18.3.
+inline int Map10007::lookup(unsigned id)
+{
+    if (id < 0x2717)
+        return tab[id].value;
+    int h = id % 0x2717;
+    int n = 0;
+    if (tab[h].key != id) {
+        do {
+            if (n >= 1000)
+                return -1;
+            h = (h + 0x4f) % 0x2717;
+            n++;
+        } while (tab[h].key != id);
+    }
+    if (n < 1000)
+        return tab[h].value;
+    return -1;
+}
+
+// The by-value forms (codegen.md 18.10), local to this unit: as inline members of the shared headers they shifted symbol keys in every
+// unit that includes them, and PartyWindow::add_strip_icon (inventory_window.cpp) lost its match (found 2026-12-30).
+static inline void rotate_about_u_value(rgl::mat3& m, float angle) { m.rotate_about_u(&angle); }
+static inline void set_fbc_value(rgl::entity* e, float v) { e->set_fbc(&v); }
+
+// @ 0x49bbb0
+void GameData::spawn_battle_icon(unsigned id)
+{
+    Event* rec = events.atu(id);
+    rgl::strategic_entity* e = (rgl::strategic_entity*)g_script.level->create_entity(9);      // set_local_scaled is devirtualized: vtbl+0x98 is called directly
+    rec->entity = e;
+
+    {
+        // both arguments are temporaries of the new-expression: the original builds them after operator new returns
+        e->shape = new ::sphere(rgl::vector4(0.0f, 0.0f, 0.0f), &(const float&)0.3f);         // operator new(0x44), then the constructor 0x4332a0 when it is not null
+    }
+
+    {
+        rgl::matrix tmp;
+        ((rgl::matrix&)e->local) = *identity_pos(&tmp);         // orig: rep movsd of 0x10 dwords, no virtual call (a real call needs the c49bea0 local identity_pos)
+    }
+    rec->bind_host();
+
+    if (rec->type == 1) {
+        parties.get_w(rec->party_a)->ai_behavior = 7;  // ai_bhvr_in_battle
+        parties.get_w(rec->party_b)->ai_behavior = 7;
+        parties.get_w(rec->party_a)->battle = id;
+        parties.get_w(rec->party_b)->battle = id;
+    }
+
+    if (rec->type == 1) {
+        {
+            tstring nm("battle_icon");
+            e->add_mesh((rgl::mesh*)((::resmgr*)&::g_resmgr)->get_object(&nm)->clone());
+        }
+        rotate_about_u_value(e->meshes[0]->local_frame, 1.5707964f);       // 0x3fc90fdb (1.5707963f rounds to 0x3fc90fda)
+
+        rgl::mesh* label = build_legend_mesh(e);     // 0x495b20
+
+        {
+            Party* pb = parties.get_w(rec->party_b);
+            if (pb->flags & 0x400) {
+                float h = 1.0f;
+                tstring kn("ui_siege");
+                label_text(label, g_strtable.lookup(kn), 1, 1, &h);
+            } else {
+                float h = 1.0f;
+                tstring kn("ui_battle");
+                label_text(label, g_strtable.lookup(kn), 1, 1, &h);
+            }
+        }
+
+        e->local.o = rgl::vector4(rec->pos.x, rec->pos.y, rec->z + 0.4f);
+    }
+    e->game_id = id;
+    e->map_kind = 3;
+}
+
+static inline float order_label_size(Party* e)
+{
+    if ((e->flags_lo & 0x3000) == 0)
+        return 0.5f;
+    if ((e->flags_lo & 0x3000) == 0x1000)
+        return 0.75f;
+    return 1.0f;
+}
+static inline const tstring* order_label_name(Party* e)
+{
+    if (g_module_settings.show_party_ids_instead_of_names)
+        return &e->key;
+    const tstring* f = 0;
+    if (e->flag == 0)
+        f = g_strtable.find(&e->key);
+    return f ? f : &e->name;
+}
+
+// @ 0x49bea0
+void GameData::add_order_arrow(int id)
+{
+    Party* e = parties.get_w(id);
+    rgl::strategic_entity* o = (rgl::strategic_entity*)g_script.level->create_entity(9);
+    e->model = o;
+    o->shape = new ::sphere(rgl::vector4(0.0f, 0.0f, 0.0f), &(const float&)0.3f);   // both temporaries are built after operator new returns
+    {
+        c49bea0::matrix tmp;
+        static_cast<rgl::matrix&>(o->local) = *c49bea0::identity_pos(&tmp);
+    }
+    e->update_flags();                                // 0x49bf6d: the original calls it on the record (ecx = ebx), not e->model
+    e->label = build_legend_mesh(o);                  // 0x495b20 (the original passes e->model, which is o)
+    if (e->flags & 0x80000) {
+        float scale = 1.0f;
+        tstring s("");
+        label_text(e->label, &s, 0, 1, &scale);
+    } else if (e->flags & 0x400) {
+        float scale = 1.0f;
+        label_text(e->label, order_label_name(e), 1, (int)order_label_size(e), &scale);
+        tstring mat_name("map_legend_outline");
+        skin* mat = g_resmgr.get_material(mat_name);
+        rgl::mesh* lb = e->label;
+        skin* old = lb->res;
+        if (old) old->refcount--;
+        lb->res = mat;
+        if (mat) mat->refcount++;
+    } else {
+        float scale = 1.0f;
+        label_text(e->label, order_label_name(e), 0, (int)order_label_size(e), &scale);
+    }
+    o->game_id = id;
+    o->map_kind = 1;
+    if (o->get_radius() < 0.9f) {
+        set_fbc_value(o, 0.9f);                     // the inline's parameter lands in the dead `id` home slot, as in the original
+    }
+    e->place_on_map();
+}
+
+// @ 0x49c170
+void Mission::check_slot(int id, unsigned bits)
+{
+    if (id >= 0 && id < g_mission_templates[mode].n_spawns) {
+        SpawnRec* r = &g_mission_templates[mode].recs[id];
+        int eax_, ebx_;
+
+        // the unit's mark record (::Mission::recs, mission.h MarkRec): its current frame m from the copy m1, both counts cleared
+        recs[r->id].m = recs[r->id].m1;
+        recs[r->id].cnt2 = 0;                           // r->id is re-read: the stores may alias it
+        recs[r->id].cnt = 0;
+        add_amount(id, bits);
+        int f = r->flags;
+        if (f & 1) { announce_enemies = 1; return; }
+        if (f & 2) { announce_reinforcements = 1; return; }
+        int b;
+        int a = f & 0x40;
+        if (((f & 0x40) == 0 && (f & 0x80) == 0) || (a != 0 && player_side == 0) || ((b = f & 0x80) != 0 && player_side == 1)) { announce_reinforcements = 1; return; }
+        if ((a != 0 && player_side == 1) || (b != 0 && player_side == 0)) { announce_enemies = 1; return; }
+        if ((a != 0 && chosen_side == 1) || (b != 0 && chosen_side == 0)) { announce_reinforcements = 1; return; }
+        if ((a != 0 && chosen_side == 0) || (b != 0 && chosen_side == 1)) announce_enemies = 1;
+    } else {
+        g_gui.add(tstring("Invalid entry no for add_reinforcements"), -1);
+    }
+}
+
+// the agent's nav-mesh face (0x43cb30) through a forwarder: the agent pointer is formed in a scratch register, then moved to ecx
+inline int nav_face(::Agent* a) { return a->update_nav_face(); }
+
+static ::Agent* agent_by_id(Mission* m, unsigned id) {
+    return &(&*m->agents.pages.begin())[id >> 4][id & 0xf];
+}
+
+// look a localisation key up in the mission string table; the held buffer, or "" when absent
+static const char* order_string(const char* key) {
+    tstring tmp(key);
+    tstring* r = g_strtable.lookup(tmp);
+    return r->buf ? r->buf : (const char*)&r->buf;
+}
+
+// AgentTable::get 0x43b1f0 and the two scans written through it: visible here as in the original unit (docs/codegen.md 18.3)
+inline __declspec(noinline) Agent* AgentTable::get(unsigned id)
+{
+    return &pages[id >> 4][id & 0xf];
+}
+inline int AgentTable::first_used()
+{
+    unsigned v = 0;
+    for (; (int)v < count; v++)
+        if (get(v)->in_use)
+            break;
+    return v;
+}
+__declspec(noinline) void AgentTable::next_used(unsigned* i)
+{
+    ++*i;
+    while ((int)*i < count) {
+        unsigned v = *i;
+        if (pages[v >> 4][v & 0xf].in_use != 0) break;
+        ++*i;
+    }
+}
+
+// @ 0x49c2c0
+void Mission::order(int index, int order) {
+    char ordstr[0x200];                 // this+0x38: the localised order caption
+    char ordtxt[0x200];                 // this+0x238: the leader's order text
+    char msg[0x200];                    // this+0x438: the composed log line
+
+    rgl::vector4 p;                  // like rgl's 3-argument vector4: w is never set, and the whole-struct copies carry it
+    int k = 0;
+    ordstr[0] = 0;
+
+    if (order == 0) {                           // hold this position
+        TeamRec* L = &teams[index];
+        if (L->leader != -1) {
+            int f = nav_face(agent_by_id(this, L->leader));
+            rgl::vector4 zero;               // (0, 0, 0) with w unset, as rgl's 3-argument vector4: set_vec copies the leftover w into every armed slot
+            zero.x = 0.0f;
+            zero.y = 0.0f;
+            zero.z = 0.0f;
+            L->set_vec(&agent_by_id(this, L->leader)->pos, &f, &zero);
+            if (L->cls[0].use) L->cls[0].kind = 1;
+            if (L->cls[1].use) L->cls[1].kind = 1;
+            if (L->cls[2].use) L->cls[2].kind = 1;
+            { tstring key("ui_hold_this_position_e_"); strcpy(ordstr, g_strtable.lookup(key)->c_str()); }
+        }
+    } else if (order == 1) {                    // follow me
+        TeamRec* L = &teams[index];
+        if (L->leader != -1) {
+            if (L->cls[0].use) L->cls[0].kind = 2;
+            if (L->cls[1].use) L->cls[1].kind = 2;
+            if (L->cls[2].use) L->cls[2].kind = 2;
+            int f = nav_face(agent_by_id(this, L->leader));
+            L->set_vec(&agent_by_id(this, L->leader)->pos, &f,
+                    &agent_by_id(this, L->leader)->v56b4);
+            { tstring key("ui_follow_me_e_"); strcpy(ordstr, g_strtable.lookup(key)->c_str()); }
+        }
+    } else if (order == 2) {                    // charge
+        TeamRec* L = &teams[index];
+        if (L->cls[0].use) L->cls[0].kind = 0;
+        if (L->cls[1].use) L->cls[1].kind = 0;
+        if (L->cls[2].use) L->cls[2].kind = 0;
+        { tstring key("ui_charge_e_"); strcpy(ordstr, g_strtable.lookup(key)->c_str()); }
+    } else if (order == 11) {                   // stand ground
+        TeamRec* L = &teams[index];
+        if (L->cls[0].use) L->cls[0].kind = 3;
+        if (L->cls[1].use) L->cls[1].kind = 3;
+        if (L->cls[2].use) L->cls[2].kind = 3;
+        { tstring key("ui_stand_ground_e_"); strcpy(ordstr, g_strtable.lookup(key)->c_str()); }
+    } else if (order == 3) {                    // mount horses
+        TeamRec* L = &teams[index];
+        L->set_v(1);
+        { tstring key("ui_mount_horses_e_"); strcpy(ordstr, g_strtable.lookup(key)->c_str()); }
+    } else if (order == 4) {                    // dismount
+        TeamRec* L = &teams[index];
+        L->set_v(2);
+        { tstring key("ui_dismount_e_"); strcpy(ordstr, g_strtable.lookup(key)->c_str()); }
+    } else if (order == 7) {                    // stand closer
+        TeamRec* L = &teams[index];
+        L->bump(-1);
+        { tstring key("ui_stand_closer_e_"); strcpy(ordstr, g_strtable.lookup(key)->c_str()); }
+    } else if (order == 8) {                    // spread out
+        TeamRec* L = &teams[index];
+        L->bump(1);
+        { tstring key("ui_spread_out_e_"); strcpy(ordstr, g_strtable.lookup(key)->c_str()); }
+    } else if (order == 5) {                    // advance
+        TeamRec* L = &teams[index];
+        for (k = 0; k < 3; ++k) {
+            ClassInfo* s = &L->cls[k];
+            if (s->use == 0)
+                continue;
+            if (s->kind == 0)
+                continue;
+            rgl::vector4 step(s->dir.x * 7.0f, s->dir.y * 7.0f, s->dir.z * 7.0f);        // the three products are formed (z spilled to a float temp) before the adds
+            p.x = step.x + s->pos.x;
+            p.y = step.y + s->pos.y;
+            p.z = step.z + s->pos.z;
+            if (!point_in_rect(&p))
+                continue;
+            s->pos = p;
+            s->nav = scene->nearest_face(&p.x);
+            rgl::vector4 zero;               // (0, 0, 0) with w unset: the original copies the leftover frame word into extra.w
+            zero.x = 0.0f;
+            zero.y = 0.0f;
+            zero.z = 0.0f;
+            s->target = zero;
+            s->kind = 1;
+        }
+        { tstring key("ui_advance_e_"); strcpy(ordstr, g_strtable.lookup(key)->c_str()); }
+    } else if (order == 6) {                    // fall back
+        TeamRec* L = &teams[index];
+        for (k = 0; k < 3; ++k) {
+            ClassInfo* s = &L->cls[k];
+            if (s->use == 0)
+                continue;
+            if (s->kind == 0)
+                s->pos = s->sum;
+            rgl::vector4 p;                  // like rgl's 3-argument vector4: w is never set, and the whole-struct copies carry it
+            rgl::vector4 step(s->dir.x * 7.0f, s->dir.y * 7.0f, s->dir.z * 7.0f);
+            p.x = s->pos.x - step.x;
+            p.y = s->pos.y - step.y;
+            p.z = s->pos.z - step.z;
+            if (!point_in_rect(&p))
+                continue;
+            s->pos = p;
+            s->nav = scene->nearest_face(&p.x);
+            rgl::vector4 zero;               // (0, 0, 0) with w unset: the original copies the leftover frame word into extra.w
+            zero.x = 0.0f;
+            zero.y = 0.0f;
+            zero.z = 0.0f;
+            s->target = zero;
+            s->kind = 1;
+        }
+        { tstring key("ui_fall_back_e_"); strcpy(ordstr, g_strtable.lookup(key)->c_str()); }
+    } else if (order == 9) {                    // use blunt weapons
+        set_weapon_order_1(index, 1);
+        { tstring key("ui_use_blunt_weapons_e_"); strcpy(ordstr, g_strtable.lookup(key)->c_str()); }
+    } else if (order == 10) {                   // use any weapon
+        set_weapon_order_1(index, 0);
+        { tstring key("ui_use_any_weapon_e_"); strcpy(ordstr, g_strtable.lookup(key)->c_str()); }
+    } else if (order == 12) {                   // hold fire
+        set_weapon_order_2(index, 1);
+        { tstring key("ui_hold_fire_e_"); strcpy(ordstr, g_strtable.lookup(key)->c_str()); }
+    } else if (order == 13) {                   // fire at will
+        set_weapon_order_2(index, 0);
+        { tstring key("ui_fire_at_will_e_"); strcpy(ordstr, g_strtable.lookup(key)->c_str()); }
+    }
+
+    // inform the local agent, but only about its own order group
+    if (player_id >= 0) {
+        ::Agent* la = agent_by_id(this, player_id);
+        int g = la->team;
+        if (g < 0 || g >= 8)
+            g = 7;
+        if (g == index) {
+            teams[index].make_label(ordtxt);
+            sprintf(msg, ordstr, ordtxt);
+            tstring line(msg);                  // copied into the by-value argument (0x42c110), destroyed after the call
+            g_gui.add(line, 0xfffffefb);
+        }
+    }
+
+    // re-seed the order parameters of every agent in this order group
+    ::AgentTable* tbl = &agents;
+    unsigned id = tbl->first_used();
+    while (id < (unsigned)tbl->count) {
+        ::Agent* a = agent_by_id(this, id);
+        int g = a->team;
+        if (g < 0 || g >= 8)
+            g = 7;
+        if (g == index) {
+            a->ai.ta.start = g_ticks[a->ai.ta.clock];
+            a->ai.ta_interval = (float)(rand() % 0x3dc9) * 6.3223117e-05f + 1.0f;
+        }
+        tbl->next_used(&id);
+    }
+}
+
 
 ItemRef __cdecl pick_slot_item(int troop, int slot, int mask, int n, int* cand, char remove, char* found);   // 0x46b190 game/terrain/terrain_cells.cpp
 struct CarryCtx;
@@ -706,19 +1225,6 @@ __declspec(noinline) void PartyMgr::next_party_id(int* id)
     else
         *id = (&*pages.begin())[i >> 4][i & 0xf].id;
 }
-__declspec(noinline) void AgentTable::next_used(unsigned* i)
-{
-    ++*i;
-    while ((int)*i < count) {
-        unsigned v = *i;
-        if (pages[v >> 4][v & 0xf].in_use != 0) break;
-        ++*i;
-    }
-}
-inline __declspec(noinline) Agent* AgentTable::get(unsigned id)
-{
-    return &pages[id >> 4][id & 0xf];
-}
 __declspec(noinline) int min_int(const int& a, const int& b) { return a < b ? a : b; }
 // more callees whose bodies the object sees: their by-pointer arguments share the low frame slots
 static __forceinline vector4 vis_mul(const vector4& a, const float& s) { return vector4(a.x * s, a.y * s, a.z * s); }
@@ -972,24 +1478,6 @@ __declspec(noinline) void TableauTbl::spawn_scaled2(int index, const rgl::matrix
 }
 // PartyMgr::get and the id lookup: visible here too, as header inlines in the original. cl then knows the calls keep the
 // operands in registers (esi = params[0] low, ebx = params[1] low across PartyMgr::get, 0x49fb9f..).
-inline int Map10007::lookup(unsigned id)
-{
-    if (id < 0x2717)
-        return tab[id].value;
-    int h = id % 0x2717;
-    int n = 0;
-    if (tab[h].key != id) {
-        do {
-            if (n >= 1000)
-                return -1;
-            h = (h + 0x4f) % 0x2717;
-            n++;
-        } while (tab[h].key != id);
-    }
-    if (n < 1000)
-        return tab[h].value;
-    return -1;
-}
 __declspec(noinline) Party* PartyMgr::get(int id)
 {
     int k = this->lookup(id);
@@ -2043,10 +2531,33 @@ bool Troop::is_hero()
     if (flags30 & 0x10) return true;
     return false;
 }
+// the original calls identity_pos 0x40cd00 / identity3 0x40cd60 themselves and reads the returned pointer; on other targets
+// (arm64: the result pointer travels in x8) the by-value wrappers do
+#ifdef _M_IX86
+#undef IDENTITY_VALUE
+typedef rgl::frame_value (__cdecl* identity_value_fn)();
+typedef rgl::mat3_value (__cdecl* identity3_value_fn)();
+#define IDENTITY_VALUE() (((identity_value_fn)(rgl::matrix* (__cdecl*)(rgl::matrix*))rgl::identity_pos)())
+#define IDENTITY3_VALUE() (((identity3_value_fn)(rgl::mat3* (__cdecl*)(rgl::mat3*))rgl::identity3)())
+#else
+#define IDENTITY3_VALUE() rgl::identity3_value()
+#endif
 #define CS(s) (((const tstring*)(s))->c_str_out_of_line())
-#define faction(id) (&g_game->factions[id])
-#define quest(id) (&g_game->quests[id])
-#define scene(id) (&g_game->scenes[id])
+// the table accessors take the table's owner as well as the index, as member functions would: every parameter of an inline
+// function uses one of cl's symbol numbers, and the number that params[0]'s low half gets after them decides the base / index
+// order of every `table[id]` address below (docs/codegen.md, "symbol numbers wrap at 1024")
+static __forceinline Party* party_at(GameData* g, int id) { return g->parties.get(id); }
+static __forceinline Troop* troop_at(GameData* g, int id) { return &g->chars[id]; }
+static __forceinline FactionRec* faction_at(GameData* g, int id) { return &g->factions[id]; }
+static __forceinline QuestRec* quest_at(GameData* g, int id) { return &g->quests[id]; }
+static __forceinline SceneFile* scene_at(GameData* g, int id) { return &g->scenes[id]; }
+static __forceinline rgl::matrix& script_pos_at(ScriptState* s, int i) { return (rgl::matrix&)s->pos[i]; }
+#define party(id) party_at(g_game, id)
+#define troop(id) troop_at(g_game, id)
+#define faction(id) faction_at(g_game, id)
+#define quest(id) quest_at(g_game, id)
+#define scene(id) scene_at(g_game, id)
+#define script_pos(i) script_pos_at(&g_script, i)
 // @ 0x49fa10
 char Operation::execute(__int64* locals, int* context, int* error)
 {
@@ -3915,7 +4426,7 @@ char Operation::execute(__int64* locals, int* context, int* error)
         break;
     case op::party_get_position:
         if (check_register((int)params[0]) && check_party((int)params[1])) {
-            ASSIGN_MAT3(*(rgl::mat3*)&script_pos((int)params[0]), rgl::identity3_value());
+            ASSIGN_MAT3(*(rgl::mat3*)&script_pos((int)params[0]), IDENTITY3_VALUE());
             script_pos((int)params[0]).o = party_pos(party((int)params[1]));
         }
         break;
@@ -4331,7 +4842,7 @@ char Operation::execute(__int64* locals, int* context, int* error)
     case op::agent_get_look_position:
         if (check_register((int)params[0]) && warn_agent((int)params[1])) {
             int p = (int)params[0];
-            ASSIGN_MAT3(*(rgl::mat3*)&script_pos(p), rgl::identity3_value());
+            ASSIGN_MAT3(*(rgl::mat3*)&script_pos(p), IDENTITY3_VALUE());
             AgentTable* t = &mission()->agents;
             int a = (int)params[1];
             script_pos(p).o = t->get(a)->pos;
@@ -4347,7 +4858,7 @@ char Operation::execute(__int64* locals, int* context, int* error)
             if (t->get((int)params[1])->body)
                 script_pos((int)params[0]) = (rgl::matrix&)t->get((int)params[1])->body->local;      // the body frame (+0x58)
             else {
-                ASSIGN_MAT3(*(rgl::mat3*)&script_pos((int)params[0]), rgl::identity3_value());
+                ASSIGN_MAT3(*(rgl::mat3*)&script_pos((int)params[0]), IDENTITY3_VALUE());
                 script_pos((int)params[0]).o = t->get((int)params[1])->pos;
             }
         }
@@ -4560,9 +5071,9 @@ char Operation::execute(__int64* locals, int* context, int* error)
             agent((int)params[0])->set_sel(&si_0);
             Mission* m = mission();
             int a = (int)params[0];
-            TeamRec* tr = &m->teams[m->agents.get(a)->clamped_team()];
+            TeamRec* tr = &m->teams[agent(a)->clamped_team()];
             if (tr->leader < 0)
-                tr->leader = m->agents.get(a)->pool_id;
+                tr->leader = agent(a)->pool_id;
         }
         break;
     }
@@ -6189,6 +6700,9 @@ char Operation::execute(__int64* locals, int* context, int* error)
 #undef faction
 #undef quest
 #undef scene
+#undef party
+#undef troop
+#undef script_pos
 
 // @ 0x4b0940
 char DialogBlock::run_line(__int64* locals, int* idx, int* script)

@@ -9,7 +9,7 @@ src/engine/math/matrix_to_local.cpp
 src/engine/physics/collision_vminmax.cpp
 src/game/agent/agent_logic.cpp
 src/game/agent/agent_ragdoll.cpp
-src/game/script/script_support.cpp
+src/game/script/operation_execute.cpp
 src/engine/render/mesh.cpp
 src/engine/render/particle_system.cpp
 src/engine/math/noise.cpp

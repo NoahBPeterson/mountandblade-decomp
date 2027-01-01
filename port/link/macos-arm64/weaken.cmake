@@ -21,7 +21,7 @@ mb_weaken(src/engine/physics/collision_shapes.cpp
     ___clang_call_terminate)
 mb_weaken(src/engine/physics/rigid_body.cpp
     ___clang_call_terminate)
-mb_weaken(src/engine/physics/world_cells.cpp
+mb_weaken(src/engine/physics/world_cells_tail.cpp
     __ZTINSt9__mb_vc7111logic_errorE
     __ZTINSt9__mb_vc7112length_errorE
     __ZTINSt9__mb_vc7112out_of_rangeE
@@ -127,6 +127,14 @@ mb_weaken(src/game/agent/agent_logic.cpp
     __ZTINSt9__mb_vc7112length_errorE
     __ZTINSt9__mb_vc7112out_of_rangeE
     __ZTS9PlacedObj
+    __ZTSNSt9__mb_vc7111logic_errorE
+    __ZTSNSt9__mb_vc7112length_errorE
+    __ZTSNSt9__mb_vc7112out_of_rangeE
+    ___clang_call_terminate)
+mb_weaken(src/game/agent/agent_ragdoll.cpp
+    __ZTINSt9__mb_vc7111logic_errorE
+    __ZTINSt9__mb_vc7112length_errorE
+    __ZTINSt9__mb_vc7112out_of_rangeE
     __ZTSNSt9__mb_vc7111logic_errorE
     __ZTSNSt9__mb_vc7112length_errorE
     __ZTSNSt9__mb_vc7112out_of_rangeE
@@ -417,14 +425,6 @@ mb_weaken(src/game/save/save_game.cpp
     __ZTSNSt9__mb_vc7112length_errorE
     __ZTSNSt9__mb_vc7112out_of_rangeE
     ___clang_call_terminate)
-mb_weaken(src/game/save/save_records.cpp
-    __ZTINSt9__mb_vc7111logic_errorE
-    __ZTINSt9__mb_vc7112length_errorE
-    __ZTINSt9__mb_vc7112out_of_rangeE
-    __ZTSNSt9__mb_vc7111logic_errorE
-    __ZTSNSt9__mb_vc7112length_errorE
-    __ZTSNSt9__mb_vc7112out_of_rangeE
-    ___clang_call_terminate)
 mb_weaken(src/game/script/operation_execute.cpp
     __Z10rand_belowPKi
     __Z11clamp_indexPKiS0_S0_
@@ -480,22 +480,6 @@ mb_weaken(src/game/script/operation_execute.cpp
     __ZTSNSt9__mb_vc7112length_errorE
     __ZTSNSt9__mb_vc7112out_of_rangeE
     ___clang_call_terminate)
-mb_weaken(src/game/script/script_support.cpp
-    __ZTINSt9__mb_vc7111logic_errorE
-    __ZTINSt9__mb_vc7112length_errorE
-    __ZTINSt9__mb_vc7112out_of_rangeE
-    __ZTSNSt9__mb_vc7111logic_errorE
-    __ZTSNSt9__mb_vc7112length_errorE
-    __ZTSNSt9__mb_vc7112out_of_rangeE
-    ___clang_call_terminate)
-mb_weaken(src/game/terrain/dust_particles.cpp
-    __ZTINSt9__mb_vc7111logic_errorE
-    __ZTINSt9__mb_vc7112length_errorE
-    __ZTINSt9__mb_vc7112out_of_rangeE
-    __ZTSNSt9__mb_vc7111logic_errorE
-    __ZTSNSt9__mb_vc7112length_errorE
-    __ZTSNSt9__mb_vc7112out_of_rangeE
-    ___clang_call_terminate)
 mb_weaken(src/game/terrain/poly_mesh.cpp
     __ZTI9PlacedObj
     __ZTINSt9__mb_vc7111logic_errorE
@@ -507,6 +491,14 @@ mb_weaken(src/game/terrain/poly_mesh.cpp
     __ZTSNSt9__mb_vc7112out_of_rangeE
     ___clang_call_terminate)
 mb_weaken(src/game/terrain/terrain_render.cpp
+    ___clang_call_terminate)
+mb_weaken(src/game/terrain/terrain_scene_renderer.cpp
+    __ZTINSt9__mb_vc7111logic_errorE
+    __ZTINSt9__mb_vc7112length_errorE
+    __ZTINSt9__mb_vc7112out_of_rangeE
+    __ZTSNSt9__mb_vc7111logic_errorE
+    __ZTSNSt9__mb_vc7112length_errorE
+    __ZTSNSt9__mb_vc7112out_of_rangeE
     ___clang_call_terminate)
 mb_weaken(src/game/terrain/wind_helpers.cpp
     ___clang_call_terminate)

@@ -1,5 +1,5 @@
 //-----------------------------------------------------------------------------
-// File: script_interpreter_shared.h  (shared by operation_execute.cpp and script_support.cpp)
+// File: script_interpreter_shared.h  (the helpers operation_execute.cpp uses)
 //
 // Desc: forward declarations and the slice namespaces (c49b630: the sound manager view, c49bea0: the vector / matrix views of the
 //       order code) that both parts of the old script_interpreter.cpp used, kept once.

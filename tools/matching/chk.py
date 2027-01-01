@@ -68,6 +68,25 @@ def levenshtein(a, b, same=lambda x, y: x == y):
         k *= 2
 
 
+def table_start(data, entry):
+    """Offset of the switch tables cl puts after a function's code: the first run of 4 dwords that `entry(pos)` takes for
+    addresses; len(data) if there is none."""
+    for pos in range(0, len(data) - 15):
+        if entry(pos) and entry(pos + 4) and entry(pos + 8) and entry(pos + 12):
+            return pos
+    return len(data)
+
+
+def table_keys(data, pos, entry):
+    """The switch tables as (key, size) units: a dword that is an address is one unit (its target moves with any shift, as a
+    jump's does), every other byte (the index table) is one unit by value."""
+    while pos < len(data):
+        if pos + 4 <= len(data) and entry(pos):
+            yield b"table entry", 4; pos += 4
+        else:
+            yield bytes(data[pos:pos + 1]), 1; pos += 1
+
+
 def insn_keys(theirs, omask, mine, rmask):
     """([(accepted keys, size)] of the original, [(key, size)] of ours). A key is (bytes, has a relocated field). Our
     relocated fields are masked; the original has no relocation table, so a 4-byte field of its that holds an image
@@ -77,9 +96,17 @@ def insn_keys(theirs, omask, mine, rmask):
     md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
     md.detail = True
 
-    def walk(data):
+    def theirs_entry(p):                       # an address inside this function: near the address of the other entries
+        v = int.from_bytes(theirs[p:p + 4], "little")
+        return 0x400000 <= v < 0x10000000 and abs(v - int.from_bytes(theirs[p - 4:p] if p >= 4 else b"", "little")) < len(theirs) \
+            or 0x400000 <= v < 0x10000000 and abs(v - int.from_bytes(theirs[p + 4:p + 8], "little")) < len(theirs)
+
+    def mine_entry(p):
+        return all(p + k in rmask for k in range(4))
+
+    def walk(data, end):
         pos = 0
-        while pos < len(data):
+        while pos < end:
             i = next(md.disasm(bytes(data[pos:pos + 16]), pos, 1), None)
             yield pos, i, (i.size if i is not None else 1)
             pos += i.size if i is not None else 1
@@ -89,12 +116,14 @@ def insn_keys(theirs, omask, mine, rmask):
             return i.mnemonic.encode()
 
     ours = []
-    for pos, i, n in walk(mine):
+    mend = table_start(mine, mine_entry)
+    for pos, i, n in walk(mine, mend):
         rel = any(pos + k in rmask for k in range(n))
         ours.append((kind(i) and (kind(i), False) or
                      (bytes(0 if pos + k in rmask else mine[pos + k] for k in range(n)), rel), n))
     orig = []
-    for pos, i, n in walk(theirs):
+    tend = table_start(theirs, theirs_entry) if mend < len(mine) else len(theirs)
+    for pos, i, n in walk(theirs, tend):
         if kind(i):
             orig.append((frozenset([(kind(i), False)]), n))
             continue
@@ -109,6 +138,8 @@ def insn_keys(theirs, omask, mine, rmask):
                 b[f:f + 4] = bytes(4)
             acc.add((bytes(b), True))
         orig.append((frozenset(acc), n))
+    ours += [((k, False), n) for k, n in table_keys(mine, mend, mine_entry)]
+    orig += [(frozenset([(k, False)]), n) for k, n in table_keys(theirs, tend, theirs_entry)]
     return orig, ours
 
 

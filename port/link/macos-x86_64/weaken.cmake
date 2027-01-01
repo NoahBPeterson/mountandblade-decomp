@@ -168,8 +168,6 @@ mb_weaken(src/game/script/operation_execute.cpp
     __ZNK3rgl7vector4mlERKf
     __ZNK5Agent12clamped_teamEv
     ___clang_call_terminate)
-mb_weaken(src/game/script/script_support.cpp
-    ___clang_call_terminate)
 mb_weaken(src/game/terrain/dust_particles.cpp
     ___clang_call_terminate)
 mb_weaken(src/game/terrain/poly_mesh.cpp

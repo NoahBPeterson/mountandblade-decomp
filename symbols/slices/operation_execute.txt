@@ -1,1 +1,17 @@
 0049e580 ??_ECamera@@UAEPAXI@Z  # deleting destructor, slot 0 of the vtable ctor 0x49deb0 stores
+# extra name -> address facts for the scratch resolution audit of src/game/script (addresses above the annotation
+# range 0x1900000, and names no symbols/ file lists)
+08ee30ec ?g_in_meta_mission@@3DA
+08ed50c8 ?g_dialogs@@3UDialogMgrX@@A
+08ed50d4 ?g_conversation_troop@@3HA
+08ed50d8 ?g_encountered_party@@3HA
+08ed50dc ?g_conversation_agent@@3HA
+08ed4f88 ?g_skin_count@@3HA
+08ed4f58 ?g_meshes@@3PAUMeshRec@@A
+08ed5090 ?g_emit_defs@@3UParticleMgr@@A
+08ed4f5c ?g_mesh_count@@3HA
+08ed5094 ?g_particle_system_count@@3HA
+# src/game/party2/camera.cpp: globals above the audit's annotation limit and the namespaced view classes
+08ed4f7c ?g_skins_begin@c49f060@@3PAHA  # body mesh table (vector<int>, entry ptr at +0x1e8)
+08ed4f88 ?g_skin_count@c49f060@@3IA
+0049b1c0 ?_Insert_n@?$vector@PAUNodeA@@V?$allocator@PAUNodeA@@@std@@@std@@IAEXViterator@12@IABQAUNodeA@@@Z  # std::vector<NodeA*>::_Insert_n (explicit instantiation in script_support.cpp; the equiv binding: the module has two _Insert_n instances)

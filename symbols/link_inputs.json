@@ -285,7 +285,6 @@
   "hud_bar_widgets",
   "widget_manager",
   "drop_down_list",
-  "script_support",
   "party_map",
   "party_track_allocator",
   "http_client",

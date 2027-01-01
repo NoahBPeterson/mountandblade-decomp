@@ -1,9 +1,0 @@
-../src/game/script/script_support.cpp  ?place@Mission@@QAEHPBUItemRef@@@Z  0049b4b0  /O2 /MT /Gy /TP
-../src/game/script/script_support.cpp  ?add_gold@GameData@@QAEXHH@Z  0049b720  /O2 /MT /Gy /TP
-../src/game/script/script_support.cpp  ?remove_gold@GameData@@QAEXHH@Z  0049b820  /O2 /MT /Gy /TP
-../src/game/script/script_support.cpp  ?label_text@GameData@@QAEXPAUmesh@rgl@@PBUtstring@@DHPBM@Z  0049baa0  /O2 /MT /Gy /TP
-../src/game/script/script_support.cpp  ?check_slot@Mission@@QAEXHI@Z  0049c170  /O2 /MT /Gy /TP
-../src/game/script/script_support.cpp  ?set_font_mesh@gui_manager@@QAEXPBUtstring@@H@Z  0049b630  /O2 /MT /Gy /TP
-../src/game/script/script_support.cpp  ?start_quest@GameData@@QAEXHH@Z  0049b930  /O2 /MT /Gy /TP
-../src/game/script/script_support.cpp  ?spawn_battle_icon@GameData@@QAEXI@Z  0049bbb0  /O2 /MT /Gy /TP
-../src/game/script/script_support.cpp  ?add_order_arrow@GameData@@QAEXH@Z  0049bea0  /O2 /MT /Gy /TP

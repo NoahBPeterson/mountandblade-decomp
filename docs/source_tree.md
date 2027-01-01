@@ -808,3 +808,5 @@ stays (the user's rule: keep it if not all nine hold). Details: docs/c2scope_eva
   document, `docs/source_tree_moves.tsv`, `tools/migrate/restructure*.py`, `docs/original_tus.md` stem tables and the 2026-10-25 transcript; (d)
   `tools/port/find_views_core.json` ("the old home" ranking data of find_views.py), `docs/insn_exact.json`, `docs/tickets/021-padding-sites.tsv`:
   generated data keyed by the old names; (e) dated notes inside `.nonmatching.txt` rows and commit hashes with an old path.
+
+2027-01-01: `game/script/script_support.cpp` (row 1 of section 3.2) is merged back into `operation_execute.cpp`: TU 92 is one object, and `Operation::execute`'s stack frame needs the body of `Mission::place`.
