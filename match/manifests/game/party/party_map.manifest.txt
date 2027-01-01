@@ -64,3 +64,4 @@
 ../src/game/party/party_map.cpp  ?plan_order@Party@@QAEXXZ  004b3ce0  /O2 /MT /Gy /TP
 ../src/game/party/party_map.cpp  ?place_on_map@Party@@QAEXXZ  004b2880  /O2 /MT /Gy /TP
 ../src/game/party/party_map.cpp  ?party_value@GameData@@QAEMI@Z  004b4800  /O2 /MT /Gy /TP
+../src/game/party/party_map.cpp  ?tick@Party@@QAEXM@Z  004b80d0  /O2 /MT /Gy /TP

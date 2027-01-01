@@ -2847,11 +2847,15 @@ inline void rgl::mesh::set_time(const float* t)
     }
 }
 // helpers of Party::tick (0x4b80d0)
+// r = a - b, written to r in place
+static inline void sub2(vec2& r, const vec2& a, const vec2& b) { r.x = a.x - b.x; r.y = a.y - b.y; }
+
 static inline float plane_dist(const vec2& a, const rgl::vector4& b)
 {
     float dx = a.x - b.x;
     float dy = a.y - b.y;
-    return sqrtf(dy * dy + dx * dx);
+    float q = dy * dy + dx * dx;   // a named sum: the sqrt then goes before the next load
+    return sqrtf(q);
 }
 
 static __forceinline rgl::vector4 v4_half(const rgl::vector4& v) { return rgl::vector4(v.x * 0.5f, v.y * 0.5f, v.z * 0.5f); }
@@ -2949,10 +2953,8 @@ void Party::tick(float dt)
         }
 
         if (dist > 0.0f) {
-            this->dir.x = dir.x;
-            this->dir.y = dir.y;
-            dir.x = this->dir.x - old_dir.x;
-            dir.y = this->dir.y - old_dir.y;
+            *(vec2*)&this->dir = *(vec2*)&dir;
+            sub2(*(vec2*)&dir, *(const vec2*)&this->dir, *(const vec2*)&old_dir);
             dir.normalize();
             float want = (float)atan2(-dir.x, dir.y);
             if (angle > 6.2831855f)
@@ -2988,11 +2990,10 @@ void Party::tick(float dt)
                     if ((char)terrain_is_road(mask)) {
                         ok = true;
                     } else if (mask != 0xf && id == g_game->main_party && g_game->timer13a90.elapsed() > 0.05f) {
-                        GameData* g = g_game;
                         rgl::vector4 ev = v2_to3d(dir);
                         g_script.pos[0].o = ev;
-                        g->emit_event(0x14, 0, 0);
-                        g->timer13a90.restamp();
+                        g_game->emit_event(0x14, 0, 0);
+                        g_game->timer13a90.restamp();
                         kind = 0;
                         moving = 0;
                         needs_repath = 0;
