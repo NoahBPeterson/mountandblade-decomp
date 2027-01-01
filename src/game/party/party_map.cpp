@@ -859,6 +859,8 @@ static inline int max_hit_points(Troop* t)
         v = g_clamp_max;
     return base + v * 2 + 0x23;
 }
+static inline Troop* troop_at(GameData* g, int i) { return &g->troops[i]; }
+
 // @ 0x4b2c00
 void Party::tick_stats()
 {
@@ -873,7 +875,7 @@ void Party::tick_stats()
     // food growth / stack decay over the party's troop stacks
     for (int i = 0; i < nstacks; i++) {
         Stack& st = stacks[i];
-        Troop* ch = &g->troops[st.troop];
+        Troop* ch = troop_at(g, st.troop);
         if ((ch->flags30 & 0x10) != 0) {
             float limit = (float)max_hit_points(ch);
             if (ch->hp < limit) {
@@ -895,7 +897,6 @@ void Party::tick_stats()
                     st.wounded--;
                 }
             } while (--n);
-            g = g_game;
         }
     }
 

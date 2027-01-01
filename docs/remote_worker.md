@@ -104,6 +104,11 @@ How it works:
   (a header the scan missed) run locally. `MB_RC=0` turns it off. It is also off when `~/.config/mb-compile-server` (one line,
   `100.84.111.92:47813`) does not exist (or `MB_RC_ENDPOINT` unset).
 
+**Since 2027-01-01 the compile server runs from `F:\mb-live`** (the external USB SSD, exFAT), because D: is being repartitioned:
+`powershell -NoProfile -ExecutionPolicy Bypass -File F:\mb-live\rcstart.ps1` (default port 47813; it holds its own Python, toolchain,
+DX SDK, token and store; log and pid in `F:\mb-live\jobs`), keep-awake in `F:\mb-live\jobs\awake.ps1`. The D: commands below are
+for when D:\mb is back.
+
 Start / stop / check (the server must be detached from the ssh session, so use WMI, not `startjob.ps1`'s `Start-Process`, which dies with
 the session):
 
