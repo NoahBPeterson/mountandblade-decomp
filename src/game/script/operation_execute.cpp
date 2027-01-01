@@ -2543,21 +2543,22 @@ typedef rgl::mat3_value (__cdecl* identity3_value_fn)();
 #define IDENTITY3_VALUE() rgl::identity3_value()
 #endif
 #define CS(s) (((const tstring*)(s))->c_str_out_of_line())
-// the table accessors take the table's owner as well as the index, as member functions would: every parameter of an inline
-// function uses one of cl's symbol numbers, and the number that params[0]'s low half gets after them decides the base / index
-// order of every `table[id]` address below (docs/codegen.md, "symbol numbers wrap at 1024")
-static __forceinline Party* party_at(GameData* g, int id) { return g->parties.get(id); }
+// every used parameter of an inline function takes one of cl's symbol numbers, and the number that params[0]'s low half gets
+// after them decides the base / index order of every `table[id]` address below (docs/codegen.md, "symbol numbers wrap at
+// 1024"): so troop() takes its owner as well, and faction / quest / scene index their table directly
+static __forceinline Party* party_at(int id) { return g_game->parties.get(id); }
 static __forceinline Troop* troop_at(GameData* g, int id) { return &g->chars[id]; }
-static __forceinline FactionRec* faction_at(GameData* g, int id) { return &g->factions[id]; }
-static __forceinline QuestRec* quest_at(GameData* g, int id) { return &g->quests[id]; }
-static __forceinline SceneFile* scene_at(GameData* g, int id) { return &g->scenes[id]; }
-static __forceinline rgl::matrix& script_pos_at(ScriptState* s, int i) { return (rgl::matrix&)s->pos[i]; }
-#define party(id) party_at(g_game, id)
+static __forceinline rgl::matrix& script_pos_at(int i) { return (rgl::matrix&)g_script.pos[i]; }
+#define party(id) party_at(id)
 #define troop(id) troop_at(g_game, id)
-#define faction(id) faction_at(g_game, id)
-#define quest(id) quest_at(g_game, id)
-#define scene(id) scene_at(g_game, id)
-#define script_pos(i) script_pos_at(&g_script, i)
+#define faction(id) (&g_game->factions[id])
+#define quest(id) (&g_game->quests[id])
+#define scene(id) (&g_game->scenes[id])
+#define script_pos(i) script_pos_at(i)
+// the result's address goes through an inline function for the same reason (216 uses)
+static __forceinline const __int64& lvalue_ref(const __int64& v) { return v; }
+#undef SET_LV
+#define SET_LV(e) set_lvalue(locals, lvalue_ref((__int64)(e)))
 // @ 0x49fa10
 char Operation::execute(__int64* locals, int* context, int* error)
 {
@@ -2616,8 +2617,9 @@ char Operation::execute(__int64* locals, int* context, int* error)
     case op::entering_town: {
         // the main party is travelling to the town (ai_bhvr_attack_party with the town as object) and is within
         // 2.3 times its radius of it
+        int mp = g_game->main_party;
         GameData* game = g_game;
-        int mp = game->main_party; PartyMgr* pm = &game->parties;
+        PartyMgr* pm = &game->parties;
         result = 0;
         if ((__int64)((Party*)pm->get(mp))->ai_object == params[0] &&
             ((Party*)pm->get(mp))->ai_behavior == ai_bhvr_attack_party) {
@@ -4634,7 +4636,7 @@ char Operation::execute(__int64* locals, int* context, int* error)
         break;
     case op::party_set_next_battle_simulation_time:
         if (check_party((int)params[0])) {
-            GameData* g = g_game;
+            GameData*& g = g_game;
             int p = (int)params[0];
             if (((Party*)g->parties.get(p))->battle >= 0) {
                 float t = (float)params[1];
@@ -6066,11 +6068,13 @@ char Operation::execute(__int64* locals, int* context, int* error)
         break;
     case op::store_pow:
         // pow(double, double): the original calls the CRT's _CIpow on the x87 stack (the float overload would call a
-        // float pow). The multiplier is converted at each use: cl stores it once and divides by it, where a float
-        // local divisor is rewritten as one reciprocal and multiplies (different rounding)
-        SET_LV(round_i64((float)(pow((double)((float)params[1] / (float)g_script.fixed_point_multiplier),
-                                     (double)((float)params[2] / (float)g_script.fixed_point_multiplier)) *
-                                 (float)g_script.fixed_point_multiplier)));
+        // float pow), and rounds its result to a float. The multiplier is converted at each use: cl stores it once and
+        // divides by it, where a float local divisor is rewritten as one reciprocal and multiplies (different rounding)
+        {
+            float p = (float)pow((double)((float)params[1] / (float)g_script.fixed_point_multiplier),
+                                 (double)((float)params[2] / (float)g_script.fixed_point_multiplier));
+            SET_LV(round_i64(p * (float)g_script.fixed_point_multiplier));
+        }
         break;
     case op::store_sin:
         // degrees in fixed point. The parentheses are the original's operation order (x * k, then / m): without
