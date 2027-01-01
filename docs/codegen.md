@@ -3066,3 +3066,12 @@ which uses the second name took:
   through a pointer + several addresses evaluated first = suspect an inline helper.
 - **`mov eax, [p]; cmp eax, 0; je; mov ecx, eax` in a loop is two reads of `a[i]` in the source** (`if (a[i]) { if
   (a[i]->f()) .. }`), not a local pointer: a local loads ecx directly (C4c31c0::frame_update, C4c3050::frame_update).
+
+### One variable shared by several cases: read it off the stack slots
+
+cl's packer gives out 4-byte stack slots by number of uses (most first), each variable trying the newest slot first. A variable
+with 3 or 4 uses in one case that sits where only a variable with 6 or more could be is one variable declared at the top of the
+function and used by several cases. Operation::execute's `mp` (store_troop_kind_count, store_num_regular_prisoners) and `end`
+(store_num_parties_of_template, store_random_party_of_template) are such pairs: declared per case all four cases have the wrong
+slots, declared once they all get the original's. `c2trace.py slots SRC --func F --export S.json --orig ORIG.s --diff` prints the
+slots that differ and the visiting order with use counts.

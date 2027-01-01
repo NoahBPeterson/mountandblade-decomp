@@ -1069,6 +1069,36 @@ __declspec(noinline) int Troop::nibble(int i)
     if (v > cap) v = cap;
     return v;
 }
+// visible here (header inlines in the original): cl then knows what the calls keep in registers
+inline __declspec(noinline) int Troop::max_hit_points()
+{
+    int base = attributes[0];                   // strength
+    int v = nib_b[0x12] & 0xf;                  // skill 36 (ironflesh): the low nibble of the byte at +0x7a
+    if (v < 0)
+        v = 0;
+    else if (v > g_skill_tbl[36].max_rank)
+        v = g_skill_tbl[36].max_rank;
+    return base + v * 2 + 0x23;
+}
+inline __declspec(noinline) int Troop::find_free()
+{
+    int r = -1;
+    bool found = false;
+    int n = inv_count();
+    int i = 0;
+    ItemRef* p = inv;
+    do {
+        if (i >= n)
+            return r;
+        if (p->item == -1) {
+            r = i;
+            found = true;
+        }
+        i++;
+        p++;
+    } while (!found);
+    return r;
+}
 __declspec(noinline) int Troop::inv_count()
 {
     if (!(flags30 & 0x10)) return 0x5a;
@@ -2563,6 +2593,9 @@ static __forceinline const __int64& lvalue_ref(const __int64& v) { return v; }
 char Operation::execute(__int64* locals, int* context, int* error)
 {
     char buf[0x200];
+    // shared by the cases that count parties: one variable each, or the packer gives their stack slots to others (c2trace.py slots)
+    int mp;
+    unsigned end;
     // a stand-in spelling: cl must not connect this store with the read at the end, or g_script_error competes for a register in
     // every case (mission_tpl_entry_set_override_flags: one value too many). A plain store, a reference, a pointer and memset do
     *(volatile int*)&g_script_error = 0;   // connect; the original's wording is not known
@@ -4034,18 +4067,7 @@ char Operation::execute(__int64* locals, int* context, int* error)
         }
         break;
     case op::troop_add_item:
-        // (troop_add_item, <troop_id>, <item_id>, [modifier])
-        if (check_troop((int)params[0]) && IN_RANGE(params[1], 0, g_item_kind_count)) {
-            if (params[0] == (__int64)g_game->player_troop)
-                ((GameData*)g_game)->add_inventory((int)params[1], (int)params[2]);
-            else {
-                int item = (int)params[1];
-                Troop* t = troop((int)params[0]);
-                int k = t->find_free();
-                if (k >= 0)
-                    t->set_slot(item, k, (int)params[2]);
-            }
-        }
+        if (check_troop((int)params[0]) && IN_RANGE(params[1], 0, g_item_kind_count)) { if (params[0] == (__int64)g_game->player_troop) ((GameData*)g_game)->add_inventory((int)params[1], (int)params[2]); else { int k = troop((int)params[0])->find_free(); if (k >= 0) troop((int)params[0])->set_slot((int)params[1], k, (int)params[2]); } }
         break;
     case op::troop_remove_item:
         if (check_troop((int)params[0])) {
@@ -4227,17 +4249,7 @@ char Operation::execute(__int64* locals, int* context, int* error)
             troop((int)params[0])->faction = (int)params[1];
         break;
     case op::troop_set_health:
-        // (troop_set_health, <troop_id>, <relative health (0-100)>, [absolute])
-        if (check_troop((int)params[0])) {
-            if (params[2]) {
-                Troop* t = troop((int)params[0]);
-                t->hit_points = (float)clamp_index((int)params[1], 0, HPMAX(t) + 1);
-            } else {
-                Troop* t = troop((int)params[0]);
-                t->hit_points = (float)clamp_index((int)((__int64)HPMAX(t) * params[1] / 100), 0,
-                                                   HPMAX(t) + 1);
-            }
-        }
+        if (check_troop((int)params[0])) { if (params[2]) { Troop* t = troop((int)params[0]); troop((int)params[0])->hit_points = (float)clamp_index((int)params[1], 0, t->max_hit_points() + 1); } else { Troop* t = troop((int)params[0]); troop((int)params[0])->hit_points = (float)clamp_index((int)((__int64)t->max_hit_points() * params[1] / 100), 0, t->max_hit_points() + 1); } }
         break;
     case op::troop_get_upgrade_troop:
         // (troop_get_upgrade_troop, <destination>, <troop_id>, <upgrade_path>): path 0 or 1
@@ -4943,8 +4955,7 @@ char Operation::execute(__int64* locals, int* context, int* error)
     case op::agent_set_scripted_destination:
         // [auto_set_z_to_ground_level] inside the scene bounds only
         if (warn_agent((int)params[0]) && check_register((int)params[1])) {
-            Mission* m = mission();
-            if (params[2]) {
+            if (params[2]) { Mission* m = mission();
                 if (m->scene_box.x0 <= script_pos((int)params[1]).o.x && script_pos((int)params[1]).o.x < m->scene_box.x1 && m->scene_box.y0 <= script_pos((int)params[1]).o.y && script_pos((int)params[1]).o.y < m->scene_box.y1) {
                     float z = m->scene->floor_z(&script_pos((int)params[1]).o);
                     script_pos((int)params[1]).o.z = z;
@@ -6105,7 +6116,7 @@ char Operation::execute(__int64* locals, int* context, int* error)
         // party whose id is the troop id (original bug)
         {
             int count = 0, k = 0;
-            int mp = g_game->main_party;
+            mp = g_game->main_party;
             PartyMgr* pm = &g_game->parties;
             if (((Party*)pm->get(mp))->num_stacks > 0) {
                 do {
@@ -6121,7 +6132,7 @@ char Operation::execute(__int64* locals, int* context, int* error)
         // the main party's non-hero prisoner stacks, sizes read from party <party_id> (original bug)
         {
             int count = 0, k = 0;
-            int mp = g_game->main_party;
+            mp = g_game->main_party;
             PartyMgr* pm = &g_game->parties;
             if (((Party*)pm->get(mp))->num_stacks > 0) {
                 do {
@@ -6392,57 +6403,27 @@ char Operation::execute(__int64* locals, int* context, int* error)
         {
             int n = 0;
             PartyMgr* pm = &g_game->parties;
-            int id = pm->first_party_id();
-            unsigned end = g_game->parties.serial;
-            while ((unsigned)id < end) {
-                if ((__int64)((Party*)pm->get(id))->template_id == params[1])
-                    ++n;
-                pm->next_party_id(&id);
-            }
+            int id = pm->first_party_id(); end = g_game->parties.serial; while ((unsigned)id < end) { if ((__int64)((Party*)pm->get(id))->template_id == params[1]) ++n; pm->next_party_id(&id); } 
             SET_LV((__int64)n);
         }
         break;
     case op::store_random_party_of_template:
-        // fails if no party exists with the template (two passes over the party table)
         {
             int n = 0;
             PartyMgr* pm = &g_game->parties;
-            unsigned end;
-            {
-                int id = pm->first_party_id();
-                end = g_game->parties.serial;
-                while ((unsigned)id < end) {
-                    if ((__int64)((Party*)pm->get(id))->template_id == params[1])
-                        ++n;
-                    pm->next_party_id(&id);
-                }
-            }
+            {int id = pm->first_party_id(); end = g_game->parties.serial; while ((unsigned)id < end) { if ((__int64)((Party*)pm->get(id))->template_id == params[1]) ++n; pm->next_party_id(&id); } }
             int found = -1;
             if (n > 0) {
                 int pick = rand_below(&n);
                 pm = &g_game->parties;
                 n = 0;
                 int id = pm->first_party_id();
-                if (pick >= 0) {
-                    end = g_game->parties.serial;
-                    while ((unsigned)id < end) {
-                        if ((__int64)((Party*)pm->get(id))->template_id == params[1]) {
-                            if (n == pick)
-                                found = id;
-                            ++n;
-                        }
-                        pm->next_party_id(&id);
-                        if (n > pick)
-                            break;
-                    }
-                }
+                if (pick >= 0) {end = g_game->parties.serial; do { if ((unsigned)id >= end) break; if ((__int64)((Party*)pm->get(id))->template_id == params[1]) { if (n == pick) found = id; ++n; } pm->next_party_id(&id); } while (n <= pick); }
             }
-            result = found >= 0;
+            if (found < 0) result = 0;
             SET_LV((__int64)found);
         }
         break;
-
-    // ---- string registers ----------------------------------------------------------------------------------------
     case op::str_clear:
         if (check_register((int)params[0]))
             g_script.str[(int)params[0]].clear();
