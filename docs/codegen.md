@@ -2764,6 +2764,10 @@ hash by temporary keys: adding temporaries moves the keys.
   Two months of notes read the two spilled products as x87 pressure. They are `plane += dir * a * k` with an inline product that
   returns a Vec2 by value and takes the scale as `const float&` (by value the scale is loaded once and kept: 30). A local that shares
   its stack slot with a compiler temporary just before its address is passed is uninitialised there; do not give it a value.
+- **A compiler temporary in the wrong stack slot is a lifetime question, not a tie-break (`capsule_sphere_contact` 0x409ac0, 2 -> 0, 2027-01-01).**
+  `slots` lists which elements share a colour. If the original keeps temporary T out of variable A's slot, A is still live when T is made:
+  move A's last use after T (here `vector4 point = A * r + centre;` before `c.normal = A`). If the original puts T inside A's slot, T is A:
+  write the product into A (`scale_to(A, B, t); A = A + p0;`). Both changes were needed: the first alone stays at 2, the second alone gives 30.
 - **One sum of a repeated group ordered differently: count the function's own names (`PolyMesh::build_ribbons` 41 -> 0).** Six
   alike sums, five right, the last with its first term sorted last. A term's sort weight is 16 bits and grows with its symbol
   keys, so past 0xffff it wraps to near 0; keys come in blocks of 32, so a few names more or fewer move a late symbol into

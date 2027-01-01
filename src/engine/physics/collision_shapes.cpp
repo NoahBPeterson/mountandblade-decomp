@@ -562,6 +562,8 @@ void segment_closest_points(const vector4* a0, const vector4* a1, const vector4*
     }
 }
 
+static inline void scale_to(vector4& r, const vector4& v, float k) { r.x = v.x * k; r.y = v.y * k; r.z = v.z * k; }
+
 // @ 0x409ac0
 // capsule a (segment p0-p1, radius at +0x60) against sphere b (centre +0x30, radius +0x40).
 // A holds the segment direction, then the closest point, then the contact normal; the closest point and the contact
@@ -578,7 +580,8 @@ void capsule_sphere_contact(capsule* a, sphere* b, int max, contact* out, int* c
     if (t < 0.0f) A = a->p0;
     else if ((float)sqrt(A.x * A.x + (A.z * A.z + A.y * A.y)) < t) A = a->p1;
     else {
-        A = B * t + a->p0;
+        scale_to(A, B, t);   // the product is built in A itself
+        A = A + a->p0;
     }
     vector4 e(A.x - b->center.x, A.y - b->center.y, A.z - b->center.z);
     float depth = (a->radius + b->radius) - (float)sqrt(e.x * e.x + (e.y * e.y + e.z * e.z));
@@ -586,9 +589,10 @@ void capsule_sphere_contact(capsule* a, sphere* b, int max, contact* out, int* c
         int n = ++*count;
         if (n <= max) {
             normalize(A, e);
+            vector4 point = A * b->radius + b->center;   // before the copy of A: keeps A live across the product
             contact c;
             c.normal = A;
-            c.point = A * b->radius + b->center;
+            c.point = point;
             c.depth = depth;
             out[n - 1] = c;
         }

@@ -134,3 +134,4 @@
 ../src/engine/physics/collision_shapes.cpp  ??4?$vector@Uvector4@rgl@@V?$allocator@Uvector4@rgl@@@std@@@std@@QAEAAV01@ABV01@@Z  0040d3d0  /O2 /MT /Gy /TP
 ../src/engine/physics/collision_shapes.cpp  ??4?$vector@Umface@@V?$allocator@Umface@@@std@@@std@@QAEAAV01@ABV01@@Z  0040d5e0  /O2 /MT /Gy /TP
 ../src/engine/physics/collision_shapes.cpp  ?segment_closest_points@@YAXPBUvector4@rgl@@000PAU12@1@Z  00409500  /O2 /MT /Gy /TP
+../src/engine/physics/collision_shapes.cpp  ?capsule_sphere_contact@@YAXPAUcapsule@@PAUsphere@@HPAUcontact@@PAH@Z  00409ac0  /O2 /MT /Gy /TP
