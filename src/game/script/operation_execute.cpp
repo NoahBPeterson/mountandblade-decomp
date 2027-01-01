@@ -2694,41 +2694,10 @@ char Operation::execute(__int64* locals, int* context, int* error)
 
     // ---- conditions: parties joining -----------------------------------------------------------------------
     case op::hero_can_join:
-        // a free stack slot and room under the party size limit ([party_id], default the main party)
-        if (check_party((int)params[0])) {
-            if (params[0] == 0) {
-                GameData* game = g_game;
-                int main = game->main_party;
-                PartyMgr* m = &game->parties;
-                int stacks = party(g_game->main_party)->max_stacks();
-                int members;
-                if (stacks - ((Party*)m->get(main))->first_flagged() >= 1 && ((members = party(g_game->main_party)->sum_head()), ((Party*)m->get(main))->max_members() > members))
-                    result = 1;
-                else
-                    result = 0;
-            } else {
-                int stacks = party((int)params[0])->max_stacks();
-                result = stacks > party((int)params[0])->first_flagged();
-            }
-        }
+        if (check_party((int)params[0])) { if (params[0] == 0) { GameData* game = g_game; int main = game->main_party; PartyMgr* m = &game->parties;int members; result = (party(g_game->main_party)->max_stacks() - ((Party*)m->get(main))->first_flagged() >= 1 && ((members = party(g_game->main_party)->sum_head()), ((Party*)m->get(main))->max_members() > members)); } else { int stacks = party((int)params[0])->max_stacks(); result = stacks > party((int)params[0])->first_flagged(); } }
         break;
     case op::hero_can_join_as_prisoner:
-        if (check_party((int)params[0])) {
-            if (params[0] == 0) {
-                GameData* game = g_game;
-                int main = game->main_party;
-                PartyMgr* m = &game->parties;
-                int stacks = party(g_game->main_party)->max_stacks();
-                int members;
-                if (stacks - ((Party*)m->get(main))->count_tail() >= 1 && ((members = party(g_game->main_party)->sum_flagged()), ((Party*)m->get(main))->max_prisoners() > members))
-                    result = 1;
-                else
-                    result = 0;
-            } else {
-                int stacks = party((int)params[0])->max_stacks();
-                result = stacks > party((int)params[0])->count_tail();
-            }
-        }
+        if (check_party((int)params[0])) { if (params[0] == 0) { GameData* game = g_game; int main = game->main_party; PartyMgr* m = &game->parties;int members; result = (party(g_game->main_party)->max_stacks() - ((Party*)m->get(main))->count_tail() >= 1 && ((members = party(g_game->main_party)->sum_flagged()), ((Party*)m->get(main))->max_prisoners() > members)); } else { int stacks = party((int)params[0])->max_stacks(); result = stacks > party((int)params[0])->count_tail(); } }
         break;
     case op::party_can_join:
         if (g_dialogs.partner_party < 0 || !g_game->can_transfer(g_dialogs.partner_party, g_game->main_party, 0))
@@ -2743,32 +2712,10 @@ char Operation::execute(__int64* locals, int* context, int* error)
             result = 1;
         break;
     case op::troops_can_join:
-        if (params[0] > 0) {
-            GameData* game = g_game;
-            int main = game->main_party;
-            PartyMgr* m = &game->parties;
-            int stacks = party(g_game->main_party)->max_stacks();
-            __int64 total;
-            if (stacks - ((Party*)m->get(main))->first_flagged() >= 1 &&
-                ((total = (__int64)((Party*)m->get(main))->sum_head() + params[0]), (__int64)((Party*)m->get(main))->max_members() >= total))
-                result = 1;
-            else
-                result = 0;
-        }
+        if (params[0] > 0) { GameData* game = g_game; int main = game->main_party; PartyMgr* m = &game->parties; if (party(g_game->main_party)->max_stacks() - ((Party*)m->get(main))->first_flagged() >= 1 && ((Party*)m->get(main))->max_members() >= ((Party*)m->get(main))->sum_head() + params[0]) result = 1; else result = 0; }
         break;
     case op::troops_can_join_as_prisoner:
-        if (params[0] > 0) {
-            GameData* game = g_game;
-            int main = game->main_party;
-            PartyMgr* m = &game->parties;
-            int stacks = party(g_game->main_party)->max_stacks();
-            __int64 total;
-            if (stacks - ((Party*)m->get(main))->count_tail() >= 1 &&
-                ((total = (__int64)((Party*)m->get(main))->sum_flagged() + params[0]), (__int64)((Party*)m->get(main))->max_prisoners() >= total))
-                result = 1;
-            else
-                result = 0;
-        }
+        if (params[0] > 0) { GameData* game = g_game; int main = game->main_party; PartyMgr* m = &game->parties; if (party(g_game->main_party)->max_stacks() - ((Party*)m->get(main))->count_tail() >= 1 && ((Party*)m->get(main))->max_prisoners() >= ((Party*)m->get(main))->sum_flagged() + params[0]) result = 1; else result = 0; }
         break;
     case op::party_can_join_party:
         result = 0;
@@ -6139,17 +6086,10 @@ char Operation::execute(__int64* locals, int* context, int* error)
             SET_LV((__int64)troop((int)params[1])->gold);
         break;
     case op::store_num_free_stacks:
-        // (store_num_free_stacks, <destination>, <party_id>): the used stacks are counted on the main party
-        {
-            int used = party(g_game->main_party)->first_flagged();
-            SET_LV((__int64)(party((int)params[1])->max_stacks() - used));
-        }
+        { PartyMgr* m = &g_game->parties; SET_LV((__int64)(((Party*)m->get((int)params[1]))->max_stacks() - ((Party*)m->get(g_game->main_party))->first_flagged())); }
         break;
     case op::store_num_free_prisoner_stacks:
-        {
-            int used = party(g_game->main_party)->count_tail();
-            SET_LV((__int64)(party((int)params[1])->max_stacks() - used));
-        }
+        { PartyMgr* m = &g_game->parties; SET_LV((__int64)(((Party*)m->get((int)params[1]))->max_stacks() - ((Party*)m->get(g_game->main_party))->count_tail())); }
         break;
     case op::store_party_size:
         // (store_party_size, <destination>, [party_id])
