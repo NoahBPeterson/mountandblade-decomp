@@ -865,17 +865,16 @@ static inline Troop* troop_at(GameData* g, int i) { return &g->troops[i]; }
 void Party::tick_stats()
 {
     float speed = (float)skill_level(0xb) * 0.2f + 1.0f;
-    GameData* g = g_game;                            // read after skill_level: the original loads g_game after the call
-    if (id == g->main_party && g->rest_period > 0.0f && g->rest_attackable != 0) {
+    if (id == g_game->main_party && g_game->rest_period > 0.0f && g_game->rest_attackable != 0) {
         speed = speed + speed;
-    } else if (battle > 0 || (attached_to >= 0 && party_of(&g->parties, attached_to)->battle > 0)) {
+    } else if (battle > 0 || (attached_to >= 0 && party_found(&g_game->parties, attached_to)->battle > 0)) {
         speed = speed * 0.0f;
     }
 
     // food growth / stack decay over the party's troop stacks
     for (int i = 0; i < nstacks; i++) {
         Stack& st = stacks[i];
-        Troop* ch = troop_at(g, st.troop);
+        Troop* ch = troop_at(g_game, st.troop);
         if ((ch->flags30 & 0x10) != 0) {
             float limit = (float)max_hit_points(ch);
             if (ch->hp < limit) {
@@ -884,7 +883,6 @@ void Party::tick_stats()
                     add = add * (3 - g_options.dmg_to_player);
                 }
                 ch->hp = add + ch->hp;
-                g = g_game;
             }
             if (ch->hp > limit) {
                 ch->hp = limit;
@@ -900,13 +898,13 @@ void Party::tick_stats()
         }
     }
 
-    if (id != g->main_party) {
+    if (id != g_game->main_party) {
         return;
     }
 
     // main party: zoom easing, the first record's item slot decay, morale
     if (g_module_settings.disable_food_slot == 0) {
-        if (g->rest_period > 0.0f && g->rest_attackable != 0) {
+        if (g_game->rest_period > 0.0f && g_game->rest_attackable != 0) {
             zoom = zoom - 0.03f;
             if (zoom < 0.0f) {
                 zoom = 0.0f;
@@ -914,7 +912,7 @@ void Party::tick_stats()
                 zoom = 1.0f;
             }
         } else {
-            ItemRef* slot = &g->troops->equip[9];
+            ItemRef* slot = &g_game->troops->equip[9];
             if (slot->item >= 0) {
                 float chance = (float)sum_stat(0x10) * 0.02f;
                 if (zoom > 0.1f) {
@@ -965,13 +963,12 @@ void Party::tick_stats()
         } else if (morale > 1.0f) {
             morale = 1.0f;
         }
-        g = g_game;                                  // only on this path: with the food slot disabled the original keeps edi
     }
 
     // the player's item grid decay
-    Troop* pc = &g->troops[g->player];
-    PartyMgr* m = &g->parties;
-    float grid_chance = (float)m->at(m->lookup(g->main_party))->skill_level(0xb) * 0.001f;
+    Troop* pc = troop_at(g_game, g_game->player);
+    PartyMgr* m = &g_game->parties;
+    float grid_chance = (float)party_found(m, g_game->main_party)->skill_level(0xb) * 0.001f;
     if (!(g_game->rest_period > 0.0f)) {
         grid_chance = grid_chance * 1.5f;
     }
@@ -2256,10 +2253,10 @@ void Event::commit()
         unsigned id = list2[i];
         PartyMgr* pm = &g->parties;
         if (id < pm->serial) {
-            int j = pm->lookup(id);
+            int j = party_index(pm)->find(id);
             if (j >= 0 && (pm->pages[(unsigned)j >> 4] + (j & 15))->type == 1) {
                 g->refresh_party(id);
-                int m = g_game->parties.lookup(list2[i]);
+                int m = party_index(&g_game->parties)->find(list2[i]);
                 (g_game->parties.pages[m >> 4] + (m & 15))->dirty = 1;
             }
         }
@@ -2270,10 +2267,10 @@ void Event::commit()
         unsigned id = list1[i];
         PartyMgr* pm = &g->parties;
         if (id < pm->serial) {
-            int j = pm->lookup(id);
+            int j = party_index(pm)->find(id);
             if (j >= 0 && (pm->pages[(unsigned)j >> 4] + (j & 15))->type == 1) {
                 g->refresh_party(id);
-                int m = g_game->parties.lookup(list1[i]);
+                int m = party_index(&g_game->parties)->find(list1[i]);
                 (g_game->parties.pages[m >> 4] + (m & 15))->dirty = 1;
             }
         }

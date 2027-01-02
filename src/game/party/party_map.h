@@ -91,6 +91,31 @@ inline Pool<Event>* battles() { return &g_game->events; }                  // th
 inline Event* battle_get(unsigned i) { return battles()->get(i); }         // 0x48ef20
 inline Party* party_at(PartyMgr* m, int k) { return (Party*)((k & 0xf) * sizeof(Party) + (char*)*(m->pages.begin() + (k >> 4))); }
 inline Party* party_of(PartyMgr* m, int id) { return party_at(m, m->lookup(id)); }
+// The read-only twin of lookup: same code, so the original's linker kept one copy of both (0x48ad00). It is inline and too
+// big to inline: a caller sees from its body that the call writes no memory, and keeps globals in registers across it
+// (Party::tick_stats); around lookup the original reloads them (docs/codegen.md, "Two functions at one address"). It is not
+// declared in Map10007 itself: one more member there moves cl's symbol numbers and changes PartyWindow::add_strip_icon.
+struct PartyIndex : Map10007 { int find(unsigned id) const; };
+inline int PartyIndex::find(unsigned id) const
+{
+    if (id < 0x2717)
+        return tab[id].value;
+    int h = id % 0x2717;
+    int n = 0;
+    if (tab[h].key != id) {
+        do {
+            if (n >= 1000)
+                return -1;
+            h = (h + 0x4f) % 0x2717;
+            n++;
+        } while (tab[h].key != id);
+    }
+    if (n < 1000)
+        return tab[h].value;
+    return -1;
+}
+inline const PartyIndex* party_index(const PartyMgr* m) { return (const PartyIndex*)(const Map10007*)m; }
+inline Party* party_found(PartyMgr* m, int id) { return party_at(m, party_index(m)->find(id)); }   // through the read-only search
 
 #include "engine/audio/sound_mgr.h"                      // SoundMgr (play 0x442650)
 extern SoundMgr g_sound_mgr;                            // 0x5aa128

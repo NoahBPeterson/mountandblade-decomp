@@ -3144,3 +3144,24 @@ bytes. The original's wording isn't known.
 - `if (!(x & A) && !(x & B))` is merged into `mov r,[mem]; test rh, imm`.
 - A dead `lea r,[addr]` beside a load of the same address is a `std::vector<int>::iterator`.
 - A flag set from a comparison and stored before a call: try `result = found >= 0;` before `if (found < 0) result = 0;`.
+
+### Two functions at one address: one cl sees, one it doesn't (Party::tick_stats, 2 -> MATCH, 2027-01-01)
+
+The linker merges functions with identical code, so calls to one address may have been calls to two functions. The caller
+shows which: cl treats a call to a function whose body it can see differently from a call to an unknown one.
+
+- **Sign:** in one function a global stays in its register across the call (`mov edi,[g_game]; .. call 0x48ad00; .. [edi+..]`
+  with no reload), in its neighbours memory is read again after a call to the same address.
+- **Fix:** a second member with the same body, `inline` in the header and too big to inline: `find(..) const`
+  beside the opaque `lookup`. It compiles to the same 100 bytes, so it has its own manifest row at the same address.
+  (It now stands in a view type in party_map.h: even its declaration in the shared class moved symbol numbers and changed a
+  matched function in another file, PartyWindow::add_strip_icon, by 3 bytes. Only the full run_all.py showed it.)
+- **`inline` matters.** With the body visible in a plain `__declspec(noinline)` definition, cl also relies on which
+  registers the callee leaves alone and stops saving `ecx` (25 off). For an inline function it uses only what the body
+  does to memory. Where the definition stands in the file made no difference.
+- Making `lookup` itself visible fixed tick_stats and broke four matched functions in the same file.
+
+**A reload on the edge into a shared block is the allocator's, not the source's.** tick_stats reloads g_game at the loop's
+tail, only on the paths that wrote memory. Written by hand (`g = g_game;`) the reload gets its own block, another variable
+can be reloaded there too, and the registers move (41 off, about 900 forms tried). The right source has no local copy at
+all: every use reads `g_game`.
