@@ -10216,14 +10216,14 @@ int Agent::swing_trace(int hand, Missile* missile, Blow* out, float* scale)
         maxdist = (float)sqrt(d.x * d.x + (d.y * d.y + d.z * d.z));
     }
     CandList cand;
-    unsigned i;
+    int i;
     if (!prop_done && (missile != 0 || probed == 0)) {
         vector4 sd = sweep.p0 - sweep.p1;
         float limit2 = (sd.x * sd.x + (sd.y * sd.y + sd.z * sd.z)) + 50.0f;
         AgentTable& agents = g_mission->agents;
         i = agents.first_used();
         unsigned end = agents.count;
-        for (; i < end; g_mission->agents.next_used(&i)) {
+        for (; i < end; g_mission->agents.next_used((unsigned*)&i)) {
             if (ncand >= 0x400)
                 break;
             if (i != (unsigned)pool_id && i != (unsigned)horse) {
@@ -10250,8 +10250,8 @@ int Agent::swing_trace(int hand, Missile* missile, Blow* out, float* scale)
             cand[0] = cand[best];
             cand[best] = t;
         }
-        for (int k = 0; result == 0 && k < ncand; k++) {
-            unsigned c = cand.v[k];
+        for (i = 0; result == 0 && i < ncand; i++) {
+            unsigned c = cand[i];
             Agent* o = &g_mission->agents[c];
             bool hit = false;
             vector4 hitpt;
@@ -10377,7 +10377,7 @@ int Agent::swing_trace(int hand, Missile* missile, Blow* out, float* scale)
                 int twohand = 0;
                 if (sp.item >= 0 && (item_type_flags(sp) & 0x20000) != 0)
                     twohand = 1;
-                can = can_hit(pool_id, cand[k], hand, missile, &hitpt.x) != 0;
+                can = can_hit(pool_id, cand[i], hand, missile, &hitpt.x) != 0;
                 if (can) {
                     ItemRef os = o->slot_pair_fi(1);
                     if (os.item >= 0 && (item_type_flags(os) & 0xff) == itp_type_shield) {

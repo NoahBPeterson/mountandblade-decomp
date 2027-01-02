@@ -3231,6 +3231,13 @@ points to, as its address goes to calls cl can't see into.
 - `c2.py slotwant 0xVA --diag` lists the groups (26 s), then `--want 'with:A,B' --want 'apart:C,B'` names the conflict and compiles edits.
   Here `tstring k("..."); use(k); m = g_mission;` kept `k` alive one statement too long; `{ tstring k(...); use(k); }` gave 576 -> 474.
 
+### Which original variables share a slot (2027-01-02)
+
+- `work/match/omap.py SNAP.json ASM ORIG.s` (snapshot from `c2.py slots 0xVA --export`) lists, per original slot, which of our variables sit there.
+  - Two loops' indices in one slot, the second re-read from memory on every pass: one variable reused (`i`, address taken by `next_used(&i)`): swing_trace 625 -> 603.
+  - A variable written in several arms (`int snd;` set in four) that the original keeps in a late, shared slot: one declaration per arm.
+  - All slots equal up to a big array and the frame a little short: the array's size (move_step `shapes[8188]` -> `[0x2000]`, 394 -> 380).
+
 ### An `inline` body is not x87-free (ai_update_control, 2027-01-02)
 
 - Symptom: the original has `fld [const]` before a call and uses the value after it; ours stores it (`mov [slot], imm`) and reloads.
