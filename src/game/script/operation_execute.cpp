@@ -6207,19 +6207,11 @@ char Operation::execute(__int64* locals, int* context, int* error)
         }
         break;
     case op::store_conversation_agent:
-        // the dialog's agent for non-heroes; else the last agent of the conversation troop
         {
-            int v = -1;
-            if (!troop(g_dialogs.fc)->is_hero() && g_dialogs.partner_agent != -1)
+            int v = -1; int conv = g_dialogs.fc;
+            if (!troop(conv)->is_hero() && g_dialogs.partner_agent != -1)
                 v = g_dialogs.partner_agent;
-            else {
-                AgentTable* t = &mission()->agents;
-                unsigned id;
-                for (id = t->first_used(); id < (unsigned)t->count; t->next_used(&id)) {
-                    if (t->get(id)->troop == g_dialogs.fc)
-                        v = id;
-                }
-            }
+            else {  AgentTable* t = &mission()->agents; unsigned id; for (id = t->first_used(); id < (unsigned)t->count; t->next_used(&id)) { if (t->get(id)->troop == conv) v = id; } }
             SET_LV((__int64)v);
         }
         break;
