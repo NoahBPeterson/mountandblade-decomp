@@ -3259,6 +3259,15 @@ points to, as its address goes to calls cl can't see into.
 - A named `Mission* m = g_mission` costs a register or a spill slot where the original simply reads g_mission again. Try the version with no such local first.
 - Fixes of this kind can each score worse alone (540, 513) and better together (432): apply every one the listing shows, then score.
 
+### Solving the small slots from the sharing groups (process_blow 407 -> 94, 2027-01-02)
+
+- `work/match/omap2.py VA ASM LISTING SLOTS.out SYMBOL` prints the original's slot for each of our variables (names from our .asm, displacement difference
+  through the alignment, so pushes cancel). `omap.py` mis-votes when calls push a lot.
+- Read the groups with the packer's rule (size asc, uses desc, each joins the NEWEST colour without a conflict). A variable alone in a slot, or a group that
+  passes over a free newer slot, says that slot did not exist yet when it was visited: the newer one's members have FEWER uses than ours. Split them.
+- What that found here: `int kind; float var;` shared by 11 sound arms are 11 pairs (cl merges the equal first stores, so the code does not show it);
+  one `a` used twice is two variables; `hit_part` and the later 0x80 / 0x82 are two variables. Together 407 -> 94 with the code unchanged.
+
 ### An `inline` body is not x87-free (ai_update_control, 2027-01-02)
 
 - Symptom: the original has `fld [const]` before a call and uses the value after it; ours stores it (`mov [slot], imm`) and reloads.

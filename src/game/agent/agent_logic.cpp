@@ -9429,12 +9429,10 @@ static __forceinline Agent& agent_at(Mission* m, unsigned id) { return page_of(m
 // @ 0x457b40
 void Agent::process_blow(float unused)
 {
-    int attacker;
     float dmg;
     int hit_part;
     int anim_a, anim_b;
     int atk_troop, atk_rider;
-    Mission* m;
     bool stunned;
     bool cA, cB;
     vector4 imp;
@@ -9444,32 +9442,27 @@ void Agent::process_blow(float unused)
         return;
     if (has_blow == 0)
         return;
+    has_blow = 0;
     anim_a = -1;
     anim_b = -1;
-    attacker = blow.attacker;
     dmg = blow.dmg_out;
     hit_part = blow.absorbed;
-    has_blow = 0;
-    if (attacker >= 0)
-        ai.last_attacker = attacker;
+    if ((int)blow.attacker >= 0)
+        ai.last_attacker = blow.attacker;
     atk_troop = -1;
     atk_rider = -1;
-    if (attacker >= 0) {
-        Agent** pg = &g_mission->agents.pages[0];
-        if (pg[(unsigned)attacker >> 4][attacker & 0xf].kind == 0) {
-            atk_rider = attacker;
-            if (atk_rider >= 0)
-                atk_troop = pg[(unsigned)atk_rider >> 4][atk_rider & 0xf].troop;
-        } else if (pg[(unsigned)attacker >> 4][attacker & 0xf].rider >= 0) {
-            atk_rider = g_mission->agents.get(attacker)->rider;
-            if (atk_rider >= 0)
-                atk_troop = pg[(unsigned)atk_rider >> 4][atk_rider & 0xf].troop;
-        }
+    if ((int)blow.attacker >= 0) {
+        if (agent_at(g_mission, blow.attacker).kind == 0)
+            atk_rider = blow.attacker;
+        else if (agent_at(g_mission, blow.attacker).rider >= 0)
+            atk_rider = g_mission->agents.get(blow.attacker)->rider;
+        if (atk_rider >= 0)
+            atk_troop = agent_at(g_mission, atk_rider).troop;
     }
     if ((this->kind == 0 && blow.bone == 9) || (this->kind == 1 && blow.bone == 7)) {
         if (blow.item >= 0 && g_items[blow.item].is_ranged()) {
             dmg = dmg * 1.75f;
-            if (attacker == g_mission->player_id && g_options.damage_msgs != 0) {
+            if (blow.attacker == g_mission->player_id && g_options.damage_msgs != 0) {
                 {
                     tstring k("ui_head_shot");
                     g_gui.add(*g_strtable.lookup(k), 0xffffdd11);
@@ -9550,36 +9543,31 @@ void Agent::process_blow(float unused)
 
     // ---- hit sounds ----
     if (!(blow.flags & 0x20)) {
-        int kind;
-        float var;
-#define HIT_SOUND(k) { kind = (k); play_sound_var(&kind, &var); }
+#define HIT_SOUND(k, v) { int kind = (k); float var = (v); play_sound_var(&kind, &var); }
         if (blow.item >= 0) {
             if (g_items[blow.item].is_ranged()) {
-                var = 0.1f;
                 if (pool_id == g_mission->player_id)
-                    HIT_SOUND(0x66)
+                    HIT_SOUND(0x66, 0.1f)
                 else
-                    HIT_SOUND(0x64)
+                    HIT_SOUND(0x64, 0.1f)
             } else {
                 int blunt = (blow.item_mod & itp_wooden_attack) != 0 || blow.kind == 2;
-                var = 0.15f;
                 if (dmg < 9.0f) {
                     if (hit_part < 14) {
-                        if (blunt) HIT_SOUND(0x79) else HIT_SOUND(0x75)
+                        if (blunt) HIT_SOUND(0x79, 0.15f) else HIT_SOUND(0x75, 0.15f)
                     } else {
-                        if (blunt) HIT_SOUND(0x7b) else HIT_SOUND(0x77)
+                        if (blunt) HIT_SOUND(0x7b, 0.15f) else HIT_SOUND(0x77, 0.15f)
                     }
                 } else {
                     if (hit_part < 14) {
-                        if (blunt) HIT_SOUND(0x7a) else HIT_SOUND(0x76)
+                        if (blunt) HIT_SOUND(0x7a, 0.15f) else HIT_SOUND(0x76, 0.15f)
                     } else {
-                        if (blunt) HIT_SOUND(0x7c) else HIT_SOUND(0x78)
+                        if (blunt) HIT_SOUND(0x7c, 0.15f) else HIT_SOUND(0x78, 0.15f)
                     }
                 }
             }
         } else {
-            var = 0.15f;
-            HIT_SOUND(0x65)
+            HIT_SOUND(0x65, 0.15f)
         }
 #undef HIT_SOUND
     }
@@ -9636,7 +9624,7 @@ void Agent::process_blow(float unused)
             tm.start = g_ticks[tm.clock];
             body->fx->track_root_vel = 1;
             draw_name();
-            m = g_mission;
+            Mission* m = g_mission;
             if (rider == m->player_id && pool_id == m->player_horse_id && a_bit(g_mission_templates[m->mode].flags, 1) &&
                 item.item >= 0 && !a_bit(g_items[item.item].type_flags, 12)) {
                 GameData* g = g_game;
@@ -9710,7 +9698,7 @@ void Agent::process_blow(float unused)
         if (!(blow.dmg_out > 8.0f)) return;
         if (!(vel_xy.y > 0.1f)) return;
         if ((int)blow.attacker < 0) return;
-        if (!(rgl::dot(pos - m->agents.get(blow.attacker)->pos, body->local.f) < -0.5f)) return;
+        if (!(rgl::dot(pos - g_mission->agents.get(blow.attacker)->pos, body->local.f) < -0.5f)) return;
         if ((int)(anim[0].events & 0x1ffff) >= 0x4a) return;
         float a = 5.0f;
         float x = 5.0f / ((float)item.horse_charge() + 2.0f);
@@ -9722,16 +9710,16 @@ void Agent::process_blow(float unused)
             set_order(0, 0x19c, 0x100004a, 1.0f);
             return;
         }
-        a = 0.95f;
+        float b = 0.95f;
         float z = (float)item.horse_charge() * 0.01f + 0.7f;
-        vel_xy.y = fmin_ref(&z, &a) * vel_xy.y;
+        vel_xy.y = fmin_ref(&z, &b) * vel_xy.y;
         return;
     }
 
     // ---- a human ----
+    int order_prio = 0x80;
     stunned = false;
     bool knocked = false;
-    hit_part = 0x80;
     if (health < 1.0f) {
         vector4 apos;
         apos.x = 0.0f;
@@ -9761,22 +9749,22 @@ void Agent::process_blow(float unused)
         }
     } else {
         if (troop >= 0) {
-            if (((dmg < 1.0f) && (blow.dmg_in < (frand() + 1.0f) * (float)(g_game->chars[troop].attributes[0] + 15) * 0.2f)) ||   // strength (+0x58, 0x458bc1)
+            if (((dmg < 1.0f) && (blow.dmg_in < (float)(g_game->chars[troop].attributes[0] + 15) * (frand() + 1.0f) * 0.2f)) ||   // strength (+0x58, 0x458bc1)
                 dmg < g_module_settings.damage_interrupt_attack_treshold) {
                 if ((int)blow.attacker >= 0 && g_mission->agents.get(blow.attacker)->kind == 0)
                     stunned = true;
             }
         }
         if (this->horse == -1 && blow.item >= 0 &&
-            (ik = &g_items[blow.item], ik->is_ranged() || (ik->type_flags & 0xff) == itp_type_polearm)) {
+            (g_items[blow.item].is_ranged() || (g_items[blow.item].type_flags & 0xff) == itp_type_polearm)) {
             if (!stunned) {
-                if (((ik->type_flags & 0xff) == itp_type_polearm && frand() < 0.5f && blow.dmg_in > 15.0f) ||
+                if (((g_items[blow.item].type_flags & 0xff) == itp_type_polearm && frand() < 0.5f && blow.dmg_in > 15.0f) ||
                     ((g_items[blow.item].type_flags & 0xff) == itp_type_thrown && frand() < 0.4f && blow.dmg_in > 15.0f) ||
                     ((g_items[blow.item].type_flags & 0xff) == itp_type_bow && frand() < 0.3f && blow.dmg_in > 25.0f) ||
                     ((g_items[blow.item].type_flags & 0xff) == itp_type_crossbow && frand() < 0.3f && blow.dmg_in > 25.0f)) {
                     anim_a = move_anim(2);
                     float k = frand() * 0.2f + 2.1f;
-                    hit_part = 0x82;
+                    order_prio = 0x82;
                     imp = k * blow.dir;
                     knocked = true;
                 } else
@@ -9815,7 +9803,7 @@ void Agent::process_blow(float unused)
     cB = false;
     if (health < 1.0f) {
         health = 0.0f;
-        m = g_mission;
+        Mission* m = g_mission;
         float surg = 0.0f;
         if (m->player_id >= 0) {
             if (m->agents.get(m->player_id)->is_friend(this)) {
@@ -9853,19 +9841,18 @@ void Agent::process_blow(float unused)
             (mv_v4&)hit_vec *= 2.0f;
         }
         draw_name();
-        m = g_mission;
         if (this->horse >= 0) {
-            if (m->player_id < 0 || m->agents.get(m->player_id)->horse != -1 ||
-                ((blow.attacker != m->player_id || m->dismount_count >= 4) && !(m->flags & 1))) {
-                m->agents.get(this->horse)->dismount_state = 1;
+            if (g_mission->player_id < 0 || g_mission->agents.get(g_mission->player_id)->horse != -1 ||
+                ((blow.attacker != g_mission->player_id || g_mission->dismount_count >= 4) && !(g_mission->flags & 1))) {
+                g_mission->agents.get(this->horse)->dismount_state = 1;
                 Agent* h = g_mission->agents.get(this->horse);
                 { Timer& t = (Timer&)h->tm; t.start = g_ticks[t.clock]; }
             } else {
-                Agent* h = m->agents.get(this->horse);
+                Agent* h = g_mission->agents.get(this->horse);
                 vector4 bf = body->local.f * h->vel_xy.y;
                 ((Timer*)&t40)->set_delay(-1.4f);
                 impulse = bf;
-                m->agents.get(this->horse)->rider = -1;
+                g_mission->agents.get(this->horse)->rider = -1;
                 this->horse = -1;
                 g_mission->dismount_count++;
             }
@@ -9892,23 +9879,21 @@ void Agent::process_blow(float unused)
         }
     }
     if ((int)blow.attacker >= 0 && dmg > 0.01f) {
-        AgentTable* t = &g_mission->agents;
-        if (this->is_enemy(t->get(blow.attacker)) && t->get(blow.attacker)->troop >= 0 &&
-            g_game->chars[t->get(blow.attacker)->troop].is_hero() && blow.item >= 0) {
-            int cls = slot_class_impl(blow.item, t->get(blow.attacker)->slot_pair(1).item >= 0);
+        if (this->is_enemy(g_mission->agents.get(blow.attacker)) && g_mission->agents.get(blow.attacker)->troop >= 0 &&
+            g_game->chars[g_mission->agents.get(blow.attacker)->troop].is_hero() && blow.item >= 0) {
+            int cls = slot_class_impl(blow.item, g_mission->agents.get(blow.attacker)->slot_pair(1).item >= 0);
             int old = (int)g_game->chars[atk_troop].stat[cls];
             float dm = dmg;
             if (g_mission->flags & 1)
                 dm = dm * 0.33f;
             float amount = (((float)g_game->chars[troop].level + 10.0f) * dm) * 0.05f;
-            vector4 vA = v56b4 - t->get(blow.attacker)->v56b4;
-            vector4 vB = pos - t->get(blow.attacker)->pos;
+            vector4 vA = v56b4 - g_mission->agents.get(blow.attacker)->v56b4;
+            vector4 vB = pos - g_mission->agents.get(blow.attacker)->pos;
             float lenB = vB.normalize();
             float lenA = vA.normalize();
             float cl = rgl::cross(vA, vB).out_length();
             char msgbuf[512];
             char namebuf[128];
-            float w;
             if (cls == 3 || cls == 5 || cls == 4 || cls == 6) {
                 float tt = ((cl * lenA + 4.0f) * 0.25f) * ((lenB + 4.0f) * 0.25f) * 0.3f;
                 if (tt < 1.0f)
@@ -9927,11 +9912,9 @@ void Agent::process_blow(float unused)
                         g_gui.add(tstring(msgbuf), 0xffaaaaaa);
                     }
                 }
-                w = tt * amount;
-            } else {
-                w = amount;
+                amount = tt * amount;
             }
-            g_game->chars[atk_troop].adjust(cls, w * 0.02f);
+            g_game->chars[atk_troop].adjust(cls, amount * 0.02f);
             int nw = (int)g_game->chars[atk_troop].stat[cls];
             if (atk_troop == 0 && nw > old) {
                 ui_weapon_class_name(cls, namebuf);
@@ -9999,7 +9982,7 @@ void Agent::process_blow(float unused)
         }
         set_order(0, anim_a, 0x28000c8, 1.0f);
         state = 5;
-        m = g_mission;
+        Mission* m = g_mission;
         if (blow.attacker == m->player_id) {
             g_game->cnt_killed++;
             if (this->is_friend(m->agents.get(g_mission->player_id)))
@@ -10039,7 +10022,7 @@ void Agent::process_blow(float unused)
         }
         set_order(0, anim_a, 0x28000c8, 1.0f);
         state = 4;
-        m = g_mission;
+        Mission* m = g_mission;
         if (blow.attacker == m->player_id) {
             g_game->cnt_ko++;
             if (this->is_friend(m->agents.get(g_mission->player_id)))
@@ -10078,9 +10061,9 @@ void Agent::process_blow(float unused)
         play_class_sound(&kind);
     }
     if (anim_a >= 0)
-        set_order(0, anim_a, hit_part | 0x5800000, 1.0f);
+        set_order(0, anim_a, order_prio | 0x5800000, 1.0f);
     if (anim_b >= 0)
-        set_order(1, anim_b, hit_part | 0x5800000, 1.0f);
+        set_order(1, anim_b, order_prio | 0x5800000, 1.0f);
 }
 
 // ---- Agent::swing_trace: the melee swing / missile hit test ------------------------------------------------------------------------
