@@ -3252,6 +3252,13 @@ points to, as its address goes to calls cl can't see into.
 - `add r, base; mov r, [r+off]` instead of `mov r, [r+base+off]`: a pointer variable read more than once.
 - A static noinline copy of a function from another object is not opaque: cl keeps globals in registers across it. Re-reads after the call hint at that.
 
+### The same lookup computed twice (process_blow, 2027-01-02)
+
+- `and / imul 0x5928 / shr 4 / lea` repeated for an id already looked up: the source wrote the whole lookup again with the id read from memory
+  (`agent_at(g_mission, g_mission->player_id)` twice). A named `int lid` or a saved row pointer lets cl share the address.
+- A named `Mission* m = g_mission` costs a register or a spill slot where the original simply reads g_mission again. Try the version with no such local first.
+- Fixes of this kind can each score worse alone (540, 513) and better together (432): apply every one the listing shows, then score.
+
 ### An `inline` body is not x87-free (ai_update_control, 2027-01-02)
 
 - Symptom: the original has `fld [const]` before a call and uses the value after it; ours stores it (`mov [slot], imm`) and reloads.

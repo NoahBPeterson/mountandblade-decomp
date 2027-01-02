@@ -9425,6 +9425,7 @@ inline __declspec(noinline) bool Troop::is_hero()      // 0x435130
 
 struct mv_v4 : vector4 { void operator*=(const float& k) { x = x * k; y = y * k; z = z * k; } };
 static __forceinline Agent*& page_of(Mission* m, unsigned id) { return m->agents.pages[id >> 4]; }
+static __forceinline Agent& agent_at(Mission* m, unsigned id) { return page_of(m, id)[id & 0xf]; }
 // @ 0x457b40
 void Agent::process_blow(float unused)
 {
@@ -9451,17 +9452,16 @@ void Agent::process_blow(float unused)
     has_blow = 0;
     if (attacker >= 0)
         ai.last_attacker = attacker;
-    m = g_mission;
     atk_troop = -1;
     atk_rider = -1;
     if (attacker >= 0) {
-        Agent** pg = &m->agents.pages[0];
+        Agent** pg = &g_mission->agents.pages[0];
         if (pg[(unsigned)attacker >> 4][attacker & 0xf].kind == 0) {
             atk_rider = attacker;
             if (atk_rider >= 0)
                 atk_troop = pg[(unsigned)atk_rider >> 4][atk_rider & 0xf].troop;
         } else if (pg[(unsigned)attacker >> 4][attacker & 0xf].rider >= 0) {
-            atk_rider = m->agents.get(attacker)->rider;
+            atk_rider = g_mission->agents.get(attacker)->rider;
             if (atk_rider >= 0)
                 atk_troop = pg[(unsigned)atk_rider >> 4][atk_rider & 0xf].troop;
         }
@@ -9469,16 +9469,15 @@ void Agent::process_blow(float unused)
     if ((this->kind == 0 && blow.bone == 9) || (this->kind == 1 && blow.bone == 7)) {
         if (blow.item >= 0 && g_items[blow.item].is_ranged()) {
             dmg = dmg * 1.75f;
-            if (attacker == m->player_id && g_options.damage_msgs != 0) {
+            if (attacker == g_mission->player_id && g_options.damage_msgs != 0) {
                 {
                     tstring k("ui_head_shot");
                     g_gui.add(*g_strtable.lookup(k), 0xffffdd11);
                 }
-                m = g_mission;
             }
         }
     }
-    if (pool_id == m->player_id || rider == m->player_id) {
+    if (pool_id == g_mission->player_id || rider == g_mission->player_id) {
         if (g_options.dmg_to_player == 1)
             dmg = dmg * 0.5f;
         else if (g_options.dmg_to_player == 0)
@@ -9488,7 +9487,7 @@ void Agent::process_blow(float unused)
         GameData* g = g_game;
         if (dd != 2 &&
             ((this->kind == 0 && party == g->main_party) ||
-             (this->kind == 1 && rider >= 0 && m->agents.get(rider)->party == g->main_party))) {
+             (this->kind == 1 && rider >= 0 && g_mission->agents.get(rider)->party == g->main_party))) {
             if (dd == 1)
                 dmg = dmg * 0.75f;
             else if (dd == 0)
@@ -9500,7 +9499,7 @@ void Agent::process_blow(float unused)
     // ---- the damage messages ----
     {
         int shown = g_options.damage_msgs;
-        if (blow.attacker == m->player_id && shown != 0) {
+        if (blow.attacker == g_mission->player_id && shown != 0) {
             char msgbuf[512];
             if (this->kind != 0 && rider != -1) {
                 tstring k("ui_delivered_number_damage_to_horse");
@@ -9514,9 +9513,8 @@ void Agent::process_blow(float unused)
                 g_gui.add(t, -261);
             }
         } else {
-            int lid = m->player_id;
-            if (lid >= 0 && page_of(m, lid)[lid & 0xf].horse >= 0 &&
-                blow.attacker == page_of(m, lid)[lid & 0xf].horse && shown != 0 &&
+            if (g_mission->player_id >= 0 && agent_at(g_mission, g_mission->player_id).horse >= 0 &&
+                blow.attacker == agent_at(g_mission, g_mission->player_id).horse && shown != 0 &&
                 round_float(&dmg) != 0) {
                 char hbuf[64];
                 {
@@ -9529,17 +9527,15 @@ void Agent::process_blow(float unused)
                 }
             } else {
                 shown = g_options.damage_msgs;
-                m = g_mission;
-                if (pool_id == m->player_id && shown != 0) {
+                if (pool_id == g_mission->player_id && shown != 0) {
                     char hbuf[64];
                     {
                         tstring k("ui_received_number_damage");
                         sprintf(hbuf, g_strtable.lookup(k)->c_str(), round_float(&dmg));
                     }
                     g_gui.add(tstring(hbuf), 0xffe0c0c0);
-                } else if (m->player_id >= 0) {
-                    int l2 = m->player_id;
-                    if (page_of(m, l2)[l2 & 0xf].horse >= 0 && pool_id == page_of(m, l2)[l2 & 0xf].horse && shown != 0) {
+                } else if (g_mission->player_id >= 0) {
+                    if (agent_at(g_mission, g_mission->player_id).horse >= 0 && pool_id == agent_at(g_mission, g_mission->player_id).horse && shown != 0) {
                         char hbuf[64];
                         {
                             tstring k("ui_horse_received_number_damage");
@@ -9869,7 +9865,7 @@ void Agent::process_blow(float unused)
                 vector4 bf = body->local.f * h->vel_xy.y;
                 ((Timer*)&t40)->set_delay(-1.4f);
                 impulse = bf;
-                g_mission->agents.get(this->horse)->rider = -1;
+                m->agents.get(this->horse)->rider = -1;
                 this->horse = -1;
                 g_mission->dismount_count++;
             }
@@ -10026,14 +10022,11 @@ void Agent::process_blow(float unused)
                 sprintf(msgbuf, g_strtable.lookup(k)->c_str(), n2);
             }
             m = g_mission;
-            int lid = m->player_id;
             int color = 0xff44ddaa;
-            if (lid >= 0) {
-                if (m->agents.get(lid)->team == team)
-                    color = 0xffcc4411;
-                else if (lid >= 0 && m->agents.get(lid)->is_friend(this))
-                    color = 0xffce1180;
-            }
+            if (m->player_id >= 0 && m->agents.get(m->player_id)->team == team)
+                color = 0xffcc4411;
+            else if (m->player_id >= 0 && m->agents.get(m->player_id)->is_friend(this))
+                color = 0xffce1180;
             g_gui.add(tstring(msgbuf), color);
         }
         draw_name();
@@ -10068,14 +10061,11 @@ void Agent::process_blow(float unused)
                 sprintf(namebuf, g_strtable.lookup(k)->c_str(), n2);
             }
             m = g_mission;
-            int lid = m->player_id;
             int color = 0xff44ddaa;
-            if (lid >= 0) {
-                if (m->agents.get(lid)->team == team)
-                    color = 0xffcc9911;
-                else if (lid >= 0 && m->agents.get(lid)->is_friend(this))
-                    color = 0xffb26fdd;
-            }
+            if (m->player_id >= 0 && m->agents.get(m->player_id)->team == team)
+                color = 0xffcc9911;
+            else if (m->player_id >= 0 && m->agents.get(m->player_id)->is_friend(this))
+                color = 0xffb26fdd;
             g_gui.add(tstring(namebuf), color);
         }
         draw_name();
