@@ -385,6 +385,7 @@ inline __declspec(noinline) void rgl::world::query_box(const vector4* bmin, cons
 // @ 0x43a720
 int Agent::probe_shape_contact(shape_base* s, vector4* out_point, shape_base** out_shape, const char* flag)
 {
+    shape_base**& out = out_shape;      // no code; the caller's `found` then counts as escaped, as swing_trace 0x45a170 needs
     vector4 mn, mx;
     shape_base* found[0x2000];
     int n;
@@ -399,7 +400,7 @@ int Agent::probe_shape_contact(shape_base* s, vector4* out_point, shape_base** o
     for (int i = 0; i < count; i++) {
         if (shape_contact_count(s, found[i], 1, &c) != 0) {
             *out_point = c.point;
-            *out_shape = found[i];
+            *out = found[i];
             return 1;
         }
     }
