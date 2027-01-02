@@ -6557,11 +6557,8 @@ void Agent::shoot()
     P.z = f15.z + P.z;
 
     vector4 d0 = vel;
-    if (horse >= 0) {
-        vector4 tmp;
-        rotate_scale_xy(&tmp, &vel, &cur, &in_now.move);
-        d0 = tmp;
-    }
+    if (horse >= 0)
+        d0 = rotate_scale_xy(&vel, &cur, &in_now.move);
     float spr = aim_error;
     Mission* ms = g_mission;
     int tid = ai.target;

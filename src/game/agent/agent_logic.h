@@ -47,7 +47,7 @@ int __stdcall in_id_set(int id);                                        // 0x432
 #include "engine/resource/resource.h"
 
 
-rgl::vector4* __cdecl rotate_scale_xy(rgl::vector4* out, const rgl::vector4* in, const float* angle, const rgl::vector4* scale);   // 0x436210 (returns out: eax holds it to the ret)
+rgl::vector4 __cdecl rotate_scale_xy(const rgl::vector4* in, const float* angle, const rgl::vector4* scale);   // 0x436210 (by value: hidden result pointer)
 void __cdecl rand_cone_dir(rgl::vector4* out, rgl::vector4 dir, float spread);   // 0x432c40
 
 
