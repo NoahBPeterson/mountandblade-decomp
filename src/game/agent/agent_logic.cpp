@@ -5295,9 +5295,8 @@ lead_done:
         float ml2 = (float)sqrt(m.y * m.y + m.x * m.x);
         float nx, ny;
         if (ml2 > 0.0f) {
-            float inv = 1.0f / ml2;
-            nx = m.x * inv;
-            ny = m.y * inv;
+            nx = m.x * (1.0f / ml2);
+            ny = m.y * (1.0f / ml2);
         } else {
             nx = 0.0f;
             ny = 1.0f;
@@ -5314,9 +5313,8 @@ lead_done:
         }
         float l2 = (float)sqrt(l.x * l.x + l.y * l.y);
         if (l2 > 0.0f) {
-            float inv = 1.0f / l2;
-            l.x *= inv;
-            l.y *= inv;
+            l.x *= (1.0f / l2);
+            l.y *= (1.0f / l2);
         } else {
             l.x = 0.0f;
             l.y = 1.0f;
@@ -5378,9 +5376,8 @@ lead_done:
             float hl = (float)sqrt(h_x * h_x + h_y * h_y);
             float hx, hy;
             if (hl > 0.0f) {
-                float inv = 1.0f / hl;
-                hx = h_x * inv;
-                hy = h_y * inv;
+                hx = h_x * (1.0f / hl);
+                hy = h_y * (1.0f / hl);
             } else {
                 hx = 0.0f;
                 hy = 1.0f;
@@ -5388,9 +5385,8 @@ lead_done:
             float tl = (float)sqrt(tt.x * tt.x + tt.y * tt.y);
             float tx, ty;
             if (tl > 0.0f) {
-                float inv = 1.0f / tl;
-                tx = tt.x * inv;
-                ty = tt.y * inv;
+                tx = tt.x * (1.0f / tl);
+                ty = tt.y * (1.0f / tl);
             } else {
                 tx = 0.0f;
                 ty = 1.0f;
