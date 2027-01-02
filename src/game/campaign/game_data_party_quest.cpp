@@ -45,6 +45,7 @@
 #include "engine/math/float_consts.h"   // shared float constants kept in memory (0x549cdc ...)
 #include "game/script/script_state.h"   // ScriptState g_script (0xa70440): the one object
 #include "game/data/presentation.h"                               // widget_mgr, g_presentation (0x5e299c)
+#include "game/party/party_index.h"
 
 
 // ==== 0x490030: a random position around a point ===========================================================
@@ -432,7 +433,7 @@ void GameData::recruit(int id, int count, Party* dest)
         dest->nstacks = 0;
     int total = a - b;
 
-    idx = m->lookup(id);
+    idx = party_index(m)->find(id);
     Party* p = m->at(idx);
     if (p->stacks[0].troop == player && !agent_low(player))
         total--;

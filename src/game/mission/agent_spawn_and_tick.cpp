@@ -37,6 +37,7 @@ namespace rgl { struct lod_mesh; }
 #include "game/mission/mesh_build.h"          // setup_item_meshes (0x47cfe0)
 #include "game/data/skill_cap.h"
 #include "game/data/str_table.h"                 // StrTable g_strtable (0x5e2a18; its lookup takes the key by reference)
+#include "game/party/party_index.h"
 ItemRef pick_slot_item(int a, int b, int c, int d, int* e, char f, char* g);   // 0x46b190
 
 // Mission members in mission.h padding (reported for mission.h; named accessors meanwhile)
@@ -54,7 +55,7 @@ NOINL void Mission::spawn(Agent* a)
             PartyMgr& pm = g_game->parties;
             int mp = g_game->main_party;
             do {
-                int idx = pm.lookup(mp);
+                int idx = party_index(&pm)->find(mp);
                 Party* rec = pm.at(idx);
                 int cnt = rec->count;
                 int found = 0;

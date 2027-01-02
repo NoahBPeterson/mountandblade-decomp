@@ -831,7 +831,9 @@ static __forceinline tstring& text_or_s29ec0(tstring& key, tstring& def)
 // true when the prop's value names a chest of the current scene
 static __forceinline bool has_chest_s29ec0(int prop)
 {
-    return g_mission->props[prop].value < g_game->scenes[g_mission->scene_idx].chest_count && g_mission->props[prop].value >= 0;
+    // both reads index the plain array: through operator[] cl leaves a dead address add and a second copy of the value
+    return (&*g_mission->props.begin())[prop].value < g_game->scenes[g_mission->scene_idx].chest_count
+        && (&*g_mission->props.begin())[prop].value >= 0;
 }
 // an item reference built in place from an item id and its value word (the name buffer is pushed before it is built)
 struct item_ref_s29ec0 : ItemRef {
