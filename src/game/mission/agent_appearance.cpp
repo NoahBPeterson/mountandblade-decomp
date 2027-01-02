@@ -203,7 +203,7 @@ inline __declspec(noinline) void rgl::lod_mesh::apply(const matrix* m)
 
 // one mesh appended to the agent's lit body mesh, in white and in the frame of one skeleton element. The effect comes in as
 // the pointer: that places the colour's store just before the call, as in the original.
-static __forceinline void append_named(lod_mesh** d, const tstring& n, FxDef* fx, int bone)
+static __forceinline void append_named(lod_mesh** d, const tstring& n, FxDef*& fx, int bone)
 {
     unsigned c = 0xffffffff;
     (*d)->append(g_resmgr.get_lod_mesh(n), bone, (const matrix*)&fx->elems[bone].m4, &c);
@@ -356,7 +356,7 @@ void build_appearance(strategic_entity* a, int hand, int troop, int kind, ItemRe
             add_armor(h, stats);
             *out_body = new lod_mesh;
 
-            if (h.item >= 0) {
+            if (0 <= h.item) {                      // constant first: cl then keeps item_name_v's own item >= 0 test
                 if (g_items[h.item].type_flags & 0x1000000)
                     legs_covered = 1;
                 lod_mesh* hl = make_item_lod_v(h);

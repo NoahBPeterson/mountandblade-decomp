@@ -179,7 +179,7 @@ void setup_item_meshes(rgl::strategic_entity* body, int flag, int troop, rgl::lo
         return;
     for (int i = 0; i < 4; i++) {
         ItemRef ir = items[i];
-        if (items[i].item >= 0) {              // not ir.item: cl would then fold ir_mesh_name's own item >= 0 test
+        if (0 <= ir.item) {                    // constant first: cl then keeps ir_mesh_name's own item >= 0 test
             ItemKind* kind = g_items + ir.item;
             unsigned t = (unsigned)kind->type_flags & 0xff;
             if (t == 8 || t == 9 || t == 10 || t == 0x10 || t == 0x11 ||

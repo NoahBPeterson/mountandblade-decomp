@@ -7,3 +7,4 @@
 ../src/game/mission/scene_entities.cpp  ?use_carry@Skin@@QAEXPAUlod_mesh@rgl@@PBM@Z  0047de60  /O2 /MT /Gy /TP
 ../src/game/mission/scene_entities.cpp  ?build_entity@Terrain@@QAEXXZ  0047cae0  /O2 /MT /Gy /TP
 ../src/game/mission/scene_entities.cpp  ?blend_all@Skin@@QAEXPAUlod_mesh@rgl@@PAUArrSet@@PBM@Z  0047ddf0  /O2 /MT /Gy /TP
+../src/game/mission/scene_entities.cpp  ?setup_item_meshes@@YAXPAUstrategic_entity@rgl@@HHPAPAUlod_mesh@2@PAHPAUItemRef@@H@Z  0047cfe0  /O2 /MT /Gy /TP

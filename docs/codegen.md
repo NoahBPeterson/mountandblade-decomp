@@ -3166,6 +3166,15 @@ tail, only on the paths that wrote memory. Written by hand (`g = g_game;`) the r
 can be reloaded there too, and the registers move (41 off, about 900 forms tried). The right source has no local copy at
 all: every use reads `g_game`.
 
+### A repeated test cl drops: put the constant first in the outer one (setup_item_meshes, 17 -> MATCH; build_appearance, 13 -> 8; 2027-01-01)
+
+`if (h.item >= 0) { ... helper(h) ... }`, where the inlined helper tests `h.item >= 0` again: cl folds the inner test, the
+original kept both (`test edi,edi; jl` twice). Written `0 <= h.item`, the outer test leaves the inner one alone.
+
+- Same result: `0L <= h.item`, `!(0L > h.item)`. Still folded: `h.item >= 0L`, `!(h.item < 0)`, `(long)h.item >= 0`.
+- Reverse the OUTER test only. Reversing the helper's test changes its other uses (115).
+- The sign in the original: the same register tested against 0 twice with no write between, the second test inside an inline.
+
 ### Two swapped slots can be a missing variable elsewhere (MissionBlocker::probe_interaction, 6 -> MATCH, 2027-01-01)
 
 Only `this` and the loop counter `j` had each other's stack slot. Both are 4 bytes with 3 uses, so they tie, and no spelling
