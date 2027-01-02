@@ -129,6 +129,8 @@ inline __declspec(noinline) bool ItemKind::is_ranged()
     unsigned t = type_flags & 0xff;
     return t == itp_type_bow || t == itp_type_crossbow || t == itp_type_thrown || t == itp_type_pistol || t == itp_type_musket;
 }
+// Timer::elapsed: seconds since start; ai_update_control 0x448eb0 and swing_trace 0x45a170 are both closer with the body visible
+inline __declspec(noinline) float Timer::elapsed() const { return (float)(g_ticks[clock] - start) * 1e-5f; }
 // vector4::out_length 0x407c50: a header inline in the original, left out of line by cl. fire_check's g_mission survives the call, so the body was visible.
 inline __declspec(noinline) float rgl::vector4::out_length() const { return length(); }
 
