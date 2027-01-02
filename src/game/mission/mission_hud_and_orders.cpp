@@ -889,16 +889,17 @@ void MissionBlocker::probe_interaction()
         shape_base* shapes[0x2000];
         rgl::entity* ents[0x2000];
     } found;
-    int nfound[2];                              // [0] is the count; the original's object is 8 bytes (its slot is shared as one), [1] is never read
+    int nfound;                                 // shapes the face query found
+    int nents;                                  // entities the second query found
     {
     matrix ident;
     cap.transform((const ::pos*)identity_pos(&ident));
 
     best = 1e9f;
     second = 1e9f;
-    g_mission->scene->query_segment(&pos, &front, 0x110, found.shapes, nfound);
+    g_mission->scene->query_segment(&pos, &front, 0x110, found.shapes, &nfound);
     {
-        for (i = 0; i < nfound[0]; i++) {
+        for (i = 0; i < nfound; i++) {
             if (found.shapes[i]->shape_type() == 2) {
                 if (shape_contact_count(found.shapes[i], &cap, 1, &c)) {
                     vector4 hit = c.point;
@@ -929,8 +930,8 @@ void MissionBlocker::probe_interaction()
     }
     best += 1.0f;
 
-    g_mission->scene->collect(9, found.ents, nfound);
-    for (j = 0; j < nfound[0]; j++) {
+    g_mission->scene->collect(9, found.ents, &nents);
+    for (j = 0; j < nents; j++) {
         rgl::entity* e = found.ents[j];
         if (!e->shape)
             continue;

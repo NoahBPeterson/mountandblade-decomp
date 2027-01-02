@@ -3165,3 +3165,18 @@ shows which: cl treats a call to a function whose body it can see differently fr
 tail, only on the paths that wrote memory. Written by hand (`g = g_game;`) the reload gets its own block, another variable
 can be reloaded there too, and the registers move (41 off, about 900 forms tried). The right source has no local copy at
 all: every use reads `g_game`.
+
+### Two swapped slots can be a missing variable elsewhere (MissionBlocker::probe_interaction, 6 -> MATCH, 2027-01-01)
+
+Only `this` and the loop counter `j` had each other's stack slot. Both are 4 bytes with 3 uses, so they tie, and no spelling
+of either one moved them. The cause was a third variable: one count written as `int nfound[2]` with an unread `[1]`, where
+the original has two ints, one per query.
+
+- Frames over 128 bytes go through an unstable quicksort, so a tie is settled by the whole list: another variable's use
+  count, size or creation order can flip it. Two 4-byte ints with a few uses each are created before the tied pair, one
+  8-byte array after it.
+- `slotwant.py --want 'at:_this$=-33040'` lists use and size edits of single elements only; it does not try splitting one
+  element into two. `work/match/tiesim.py` simulated the sort and showed that creation order was enough.
+- **Suspect any array or struct with a member nothing reads.** It is often two variables that happen to lie side by side.
+- Same function: a test that reads `v[i].x` twice left a dead address add and a second copy of the value through
+  `operator[]`; `(&*v.begin())[i].x` in both places gave the original's single load (11 -> 6).
