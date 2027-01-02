@@ -3244,6 +3244,14 @@ points to, as its address goes to calls cl can't see into.
   (only when the two printed lengths agree). It showed melee states falling into the no-target reset: a behaviour bug, hidden since the function was written.
 - One slot written by "two" variables whose old value is read again afterwards: it is one variable (reach0), and the split version computes something else.
 
+### Repeated compares the compiler should have skipped (order_agent, UiE::key, 2027-01-02)
+
+- `if (k == 7 && x) .. else if (k == 2 ..)` with a NAMED k: cl threads the failed first arm past tests it knows are false. If the original repeats them,
+  the source read the value again per test (`(p->type & 0xff) == 7`), usually through an inline accessor.
+- Two arms that share the last compare-and-jump (`test x,x; jmp L; .. L: jg`) each end in their own `if (x <= 0) v = i;`, not in `continue` with one store after.
+- `add r, base; mov r, [r+off]` instead of `mov r, [r+base+off]`: a pointer variable read more than once.
+- A static noinline copy of a function from another object is not opaque: cl keeps globals in registers across it. Re-reads after the call hint at that.
+
 ### An `inline` body is not x87-free (ai_update_control, 2027-01-02)
 
 - Symptom: the original has `fld [const]` before a call and uses the value after it; ours stores it (`mov [slot], imm`) and reloads.

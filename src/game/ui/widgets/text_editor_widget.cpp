@@ -108,26 +108,24 @@ char UiE::key(unsigned p)
                 get_xy();
             } else if (ch == 8) {
                 if (name.len > 0) {
-                    n = 1;
-                    const char* q = name.buf + name.len - 1;
-                    while ((*q & 0xc0) == 0x80 && n < name.len) {
-                        n++;
-                        q--;
-                    }
-                    name.erase(name.len - n, n);
+                    int len = name.len;
+                    int m = 1;
+                    while ((name.buf[len - m] & 0xc0) == 0x80 && m < len)
+                        m++;
+                    name.erase(len - m, m);
                 }
                 get_xy();
             }
-            if (g_gui.last_key == 0xd)
-                goto leave_edit;
-        } else if (p == 0x10) {
-leave_edit:
-            pressed = 0;
-            g_gui.ui_active = 0;
-            g_gui.play_sound();
-            b = 1;
-            set_key_flags(0x10000);
+            if (g_gui.last_key != 0xd)
+                goto done;
+        } else if (p != 0x10) {
+            goto done;
         }
+        pressed = 0;
+        b = 1;
+        g_gui.ui_active = 0;
+        g_gui.play_sound();
+        set_key_flags(0x10000);
     } else if (p == 0x10) {
         pressed = 1;
         b = 1;
@@ -143,6 +141,7 @@ leave_edit:
             has_selection = 0;
         }
     }
+done:
     set_key_flags(p);
     refresh();
     return b;
