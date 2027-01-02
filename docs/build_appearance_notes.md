@@ -1,3 +1,6 @@
+**MATCHED on 1 Jan 2027.** The helmet test: `0 <= h.item` outside. The boots: `append_named` takes `FxDef*&`, and both append
+functions are visible. See docs/codegen.md; what follows is the history.
+
 # build_appearance 0x482240: where the matching stands (26 Dec 2026)
 
 Edit distance **13** of 1138 instructions (823 on 24 Dec, 30 on the morning of 26 Dec); landed in

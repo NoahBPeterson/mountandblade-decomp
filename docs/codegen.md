@@ -3174,6 +3174,21 @@ original kept both (`test edi,edi; jl` twice). Written `0 <= h.item`, the outer 
 - Same result: `0L <= h.item`, `!(0L > h.item)`. Still folded: `h.item >= 0L`, `!(h.item < 0)`, `(long)h.item >= 0`.
 - Reverse the OUTER test only. Reversing the helper's test changes its other uses (115).
 - The sign in the original: the same register tested against 0 twice with no write between, the second test inside an inline.
+- When it applies (c2scope's probes, 13.10 / 14.00 / 15.00; loadcse.md 10.1): the first test has its constant on the left
+  AND another branch stands between the two tests (here the `type_flags` test). With only a store or nothing between, the
+  second test goes either way. Works for <, <=, >, >=, signed and unsigned; does nothing for == and !=.
+
+### A store to a local scheduled too early: show cl the whole call chain that gets its address (build_appearance, 4 -> MATCH, 2027-01-01)
+
+`unsigned c = -1; d->append(mesh, bone, &fx->elems[bone].m4, &c);`: the original stores `c` just before the call, ours stored
+it before the load through `fx`. `c2.py schedwant` named one memory edge (`unalias:1`): cl thought `c` might be what `fx`
+points to, as its address goes to calls cl can't see into.
+
+- The fix: `lod_mesh::append` AND the `mesh_list::append` it passes the pointer on to, both visible (`inline
+  __declspec(noinline)`). With only the first visible nothing changes: the address still escapes one level down.
+- Scopes, blocks, by-value wrappers and a colour class (26 variants) all left it at 4 or worse.
+- Registers and store order were two separate faults: `FxDef*& fx` gave the registers (8 -> 4), the bodies gave the store.
+- So for a WANTED `unalias:X` on a local's store: first list every callee that gets the address, and their callees.
 
 ### Two swapped slots can be a missing variable elsewhere (MissionBlocker::probe_interaction, 6 -> MATCH, 2027-01-01)
 

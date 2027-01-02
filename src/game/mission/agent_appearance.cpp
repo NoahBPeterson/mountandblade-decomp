@@ -63,9 +63,10 @@ static __forceinline lod_mesh* clone_char_mesh(int colour, lod_mesh* Skin::* mes
 
 // ---- bodies the original's object saw ---------------------------------------------------------------------------------
 // Copies of functions that other files own (append_mesh: terrain_water_regen.cpp; set_bone_index, set_color:
-// mesh_vertex_ops.cpp, as lod_mesh::transform; lod_mesh::apply: terrain_render.cpp; the ItemRef getters: item_ref.cpp and agent_queries.cpp; identity3: collision_shapes.cpp). With the
+// mesh_vertex_ops.cpp, as lod_mesh::transform and both append functions; lod_mesh::apply: terrain_render.cpp; the ItemRef getters: item_ref.cpp and agent_queries.cpp; identity3: collision_shapes.cpp). With the
 // bodies in view cl keeps the item pair and mesh_color in registers over the calls, as the original does, and knows that
 // the frame passed to transform and apply does not escape (the order of the troop's flag test depends on it).
+// The same for the colour passed to append: both append bodies are needed, or its store moves up before the element load.
 inline __declspec(noinline) Skin* append_mesh(int colour, int kind, lod_mesh** c, const PackedState* a, const PackedState* b, char carried, int* out)
 {
     if (colour < 0)
@@ -199,6 +200,49 @@ inline __declspec(noinline) void rgl::lod_mesh::apply(const matrix* m)
 {
     for (int i = 0; i < count; i++)
         lists[i].apply(*m);
+}
+
+inline __declspec(noinline) void rgl::mesh_list::append(mesh_list* src, int bone, const matrix* m, const unsigned* color)
+{
+    for (iterator it = src->begin(); it < src->end(); ++it) {
+        if (bone == -1) {
+            mesh* c = ((rgl::mesh*)*it)->clone();
+            push_back(c);
+        } else {
+            mesh* c = new mesh;
+            skin* old = c->res;
+            skin* nw = (*it)->res;
+            if (old)
+                old->refcount--;
+            c->res = nw;
+            if (nw)
+                nw->refcount++;
+            push_back(c);
+            ((mesh*)c)->append_skinned(*it, (const mat4*)m, bone, *color, 0);      // 0x44eb00 (rgl::mesh::append_skinned, the rgl::mat4 frame)
+        }
+    }
+}
+
+inline __declspec(noinline) void rgl::lod_mesh::append(lod_mesh* src, int bone, const matrix* m, const unsigned* color)
+{
+    if (count < src->count) {
+        int old = count;
+        count = src->count;
+        if (old > 0) {
+            matrix ident;
+            unsigned white;
+            for (int i = old; i < count; i++) {
+                white = 0xffffffff;
+                lists[i].append(&lists[old - 1], -1, identity_pos(&ident), &white);
+            }
+        }
+    }
+    if (src->count < count && src->count > 0) {
+        for (int i = src->count; i < count; i++)
+            lists[i].append(&src->lists[src->count - 1], bone, m, color);
+    }
+    for (int i = 0; i < src->count; i++)
+        lists[i].append(&src->lists[i], bone, m, color);
 }
 
 // one mesh appended to the agent's lit body mesh, in white and in the frame of one skeleton element. The effect comes in as

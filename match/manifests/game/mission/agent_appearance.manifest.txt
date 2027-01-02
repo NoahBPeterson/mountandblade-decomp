@@ -1,0 +1,1 @@
+../src/game/mission/agent_appearance.cpp  ?build_appearance@@YAXPAUstrategic_entity@rgl@@HHHPAUItemRef@@PAPAUlod_mesh@2@PAHPAPAUmesh@2@32PAUEquipSet@@H@Z  00482240  /O2 /MT /Gy /TP
