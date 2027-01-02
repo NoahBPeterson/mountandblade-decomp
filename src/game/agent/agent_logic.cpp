@@ -10266,14 +10266,15 @@ int Agent::swing_trace(int hand, Missile* missile, Blow* out, float* scale)
             cand[best] = t;
         }
         for (int k = 0; result == 0 && k < ncand; k++) {
-            Agent* o = swing_agent(cand.v[k]);
+            unsigned c = cand.v[k];
+            Agent* o = &g_mission->agents[c];
             bool hit = false;
             vector4 hitpt;
             vector4 hp;
             vector4 nrm;
             int bone;
             int flg;
-            if (o->kind == 0) {
+            if (g_mission->agents[c].kind == 0) {
                 capsule oc;
                 o->get_label_box(&oc);
                 contact ct;
