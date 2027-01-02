@@ -10129,15 +10129,12 @@ static __forceinline bool rel_is(int a, int b, int v, int* rel)
     *rel = ((const int*)&g_mission->teams[0].relation[0])[a * 0x5b + b];
     return *rel == v;
 }
-#define SND(who, n) { int sid_ = (n); float var_ = 0.1f; (who)->play_sound_var(&sid_, &var_); }
 static __forceinline float sw_vlen(const vector4& v) { return (float)sqrt(v.y * v.y + (v.z * v.z + v.x * v.x)); }
 static __forceinline vector4 sw_vmul(const vector4& v, const float& k) { return vector4(v.x * k, v.y * k, v.z * k); }
 static __forceinline vector4 sw_smul(const float& k, const vector4& v) { return vector4(k * v.x, k * v.y, k * v.z); }
 static __forceinline vector4 sw_vadd(const vector4& a, const vector4& b) { return vector4(a.x + b.x, a.y + b.y, a.z + b.z); }
 static __forceinline vector4 sw_vsub(const vector4& a, const vector4& b) { return vector4(a.x - b.x, a.y - b.y, a.z - b.z); }
 
-#undef SND
-#define SND(who, n) { float var_ = 0.1f; int sid_ = (n); (who)->play_sound_var(&sid_, &var_); }
 static __forceinline bool rel_ref(int a, const int& b, int v, int* rel)
 {
     if (a < 0 || a >= 8 || b < 0 || b >= 8)
@@ -10146,6 +10143,26 @@ static __forceinline bool rel_ref(int a, const int& b, int v, int* rel)
     return *rel == v;
 }
 struct CandList { unsigned v[0x400]; unsigned& operator[](const unsigned& i) { return v[i]; } };
+// The helpers below also set the number of symbols cl allocates in swing_trace: its x87 operand order needs dT.y / dT.z at a symbol key
+// of 2048 or more (docs/codegen.md, "look for a key near 2048"), so folding one back into the body can undo the order.
+static __forceinline void play_sound_at(Agent* a, int n)
+{
+    float v = 0.1f;
+    int k = n;
+    a->play_sound_var(&k, &v);
+}
+static inline Agent* swing_agent(int id)
+{
+    unsigned u = id;
+    AgentTable& t = g_mission->agents;
+    return &t.pages[u >> 4][u & 0xf];
+}
+static __forceinline unsigned item_type_flags(const ItemRef& r)
+{
+    int id = r.item;
+    const ItemKind* k = &g_items[id];
+    return k->type_flags;
+}
 // @ 0x45a170
 int Agent::swing_trace(int hand, Missile* missile, Blow* out, float* scale)
 {
@@ -10225,7 +10242,7 @@ int Agent::swing_trace(int hand, Missile* missile, Blow* out, float* scale)
             if (i != (unsigned)pool_id && i != (unsigned)horse) {
                 Agent*& page = g_mission->agents.pages[i >> 4];
                 unsigned slot = i & 0xf;
-                if (agent_by_id(i)->body_state == 2 ||
+                if (swing_agent(i)->body_state == 2 ||
                     (is_friend(&page[slot]) && page[slot].body_state == 3 &&
                     g_mission->agents.get(i)->tm.elapsed() < 2.0f)) {
                     vector4 dd = page[slot].pos - sweep.p0;
@@ -10247,7 +10264,7 @@ int Agent::swing_trace(int hand, Missile* missile, Blow* out, float* scale)
             cand[best] = t;
         }
         for (int k = 0; result == 0 && k < ncand; k++) {
-            Agent* o = agent_by_id(cand.v[k]);
+            Agent* o = swing_agent(cand.v[k]);
             bool hit = false;
             vector4 hitpt;
             vector4 hp;
@@ -10284,8 +10301,8 @@ int Agent::swing_trace(int hand, Missile* missile, Blow* out, float* scale)
                 if (missile == 0) { if (hit_once) goto next; } else if (missile->spent) goto next;
                 {
                     int rd = o->rider;
-                    if (rd < 0 || !(char)is_neutral(agent_by_id(rd))) {
-                        if (missile != 0 || (rd >= 0 && is_enemy(agent_by_id(rd)))) {
+                    if (rd < 0 || !(char)is_neutral(swing_agent(rd))) {
+                        if (missile != 0 || (rd >= 0 && is_enemy(swing_agent(rd)))) {
                             bool h = false;
                             if (missile != 0) {
                                 h = o->capsule_hit(&sweep, &hp, &nrm, &bone);
@@ -10361,7 +10378,7 @@ int Agent::swing_trace(int hand, Missile* missile, Blow* out, float* scale)
                     if (pool_id != g_mission->player_id)
                         return 2;
                 } else if (fr) {
-                    vector4 dv(o->pos.x - pos.x, o->pos.y - pos.y, o->pos.z - pos.z);
+                    vector4 dv = o->pos - pos;
                     float dl = dv.normalize();
                     if (horse == -1 && o->horse == -1 &&
                         0.8f < dv.x * vel.x + (dv.y * vel.y + dv.z * vel.z) && dl < 1.3f)
@@ -10370,17 +10387,17 @@ int Agent::swing_trace(int hand, Missile* missile, Blow* out, float* scale)
                 }
                 sp = slot_pair_fi(0);
                 int twohand = 0;
-                if (sp.item >= 0 && (g_items[sp.item].type_flags & 0x20000) != 0)
+                if (sp.item >= 0 && (item_type_flags(sp) & 0x20000) != 0)
                     twohand = 1;
                 can = can_hit(pool_id, cand[k], hand, missile, &hitpt.x) != 0;
                 if (can) {
                     ItemRef os = o->slot_pair_fi(1);
-                    if (os.item >= 0 && (g_items[os.item].type_flags & 0xff) == itp_type_shield) {
+                    if (os.item >= 0 && (item_type_flags(os) & 0xff) == itp_type_shield) {
                         float dmg;
                         unsigned fl2[2];
                         hit_damage(hand, missile, &dmg, fl2, o->pool_id, scale);
                         ItemRef ms = slot_pair_fi(0);
-                        unsigned wf = ms.item < 0 ? 0 : g_items[ms.item].type_flags;
+                        unsigned wf = ms.item < 0 ? 0 : item_type_flags(ms);
                         if ((wf & 0x4000000) != 0)
                             dmg = dmg + dmg;
                         if (f100_is_0x48_and_charged())
@@ -10388,25 +10405,25 @@ int Agent::swing_trace(int hand, Missile* missile, Blow* out, float* scale)
                         if (missile != 0 && (g_items[missile->launcher.item].flags & 0xff000) != 0x10000)
                             o->refresh_carried(missile);
                         o->shield_hit((int)dmg);
-                        if ((g_items[os.item].type_flags & 0x40000) != 0) {
-                            if (twohand) { SND(o, 0x71); } else { SND(o, 0x73); }
+                        if ((item_type_flags(os) & 0x40000) != 0) {
+                            if (twohand) { play_sound_at(o, 0x71); } else { play_sound_at(o, 0x73); }
                         } else {
-                            if (!twohand) { SND(o, 0x72); } else { SND(o, 0x74); }
+                            if (!twohand) { play_sound_at(o, 0x72); } else { play_sound_at(o, 0x74); }
                         }
                     } else {
                         ItemRef os0 = o->slot_pair_fi(0);
                         if (sp.item == -1) {
-                            SND(this, 0x6d);
+                            play_sound_at(this, 0x6d);
                         } else {
-                            bool metal = os0.item >= 0 && (g_items[os0.item].type_flags & 0x40000) != 0;
+                            bool metal = os0.item >= 0 && (item_type_flags(os0) & 0x40000) != 0;
                             if (metal && twohand) {
-                                SND(this, 0x6e);
+                                play_sound_at(this, 0x6e);
                             }
                             else if (!metal && !twohand) {
-                                SND(this, 0x6f);
+                                play_sound_at(this, 0x6f);
                             }
                             else {
-                                SND(this, 0x70);
+                                play_sound_at(this, 0x70);
                             }
                         }
                     }
