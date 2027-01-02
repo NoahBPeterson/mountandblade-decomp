@@ -9411,13 +9411,9 @@ void Agent::update_controls(float dt)
 #define PB_IMPULSE() if (flags3c & 1) { \
         flags3c &= ~1u; \
         ((Timer*)&t40)->set_delay(-0.6f); \
-        impulse.x = imp.x + impulse.x; \
-        impulse.y = imp.y + impulse.y; \
-        impulse.z = imp.z + impulse.z; \
+        impulse += imp; \
         if ((int)blow.attacker >= 0 && g_mission->agents.get(blow.attacker)->kind == 1) { \
-            impulse.x = impulse.x; \
-            impulse.y = impulse.y; \
-            impulse.z = impulse.z + 1.0f; \
+            impulse += vector4(0.0f, 0.0f, 1.0f); \
         } \
     }
 // 0x407c80 (engine/physics/collision_shapes.cpp owns the row): body visible in the unit, so pointers passed to it do not escape
@@ -9436,6 +9432,7 @@ inline __declspec(noinline) bool Troop::is_hero()      // 0x435130
 // ================================================================================================================
 
 struct mv_v4 : vector4 { void operator*=(const float& k) { x = x * k; y = y * k; z = z * k; } };
+static __forceinline Agent*& page_of(Mission* m, unsigned id) { return m->agents.pages[id >> 4]; }
 // @ 0x457b40
 void Agent::process_blow(float unused)
 {
@@ -9524,8 +9521,8 @@ void Agent::process_blow(float unused)
             }
         } else {
             int lid = m->player_id;
-            if (lid >= 0 && m->agents.pages[(unsigned)lid >> 4][lid & 0xf].horse >= 0 &&
-                blow.attacker == m->agents.pages[(unsigned)lid >> 4][lid & 0xf].horse && shown != 0 &&
+            if (lid >= 0 && page_of(m, lid)[lid & 0xf].horse >= 0 &&
+                blow.attacker == page_of(m, lid)[lid & 0xf].horse && shown != 0 &&
                 round_float(&dmg) != 0) {
                 char hbuf[64];
                 {
@@ -9537,24 +9534,25 @@ void Agent::process_blow(float unused)
                     g_mission->log_message(&t, 20.0f);
                 }
             } else {
-                const char* key = 0;
                 shown = g_options.damage_msgs;
                 m = g_mission;
                 if (pool_id == m->player_id && shown != 0) {
-                    key = "ui_received_number_damage";
-                } else if (m->player_id >= 0) {
-                    int l2 = m->player_id;
-                    if (m->agents.pages[(unsigned)l2 >> 4][l2 & 0xf].horse >= 0 &&
-                        pool_id == m->agents.pages[(unsigned)l2 >> 4][l2 & 0xf].horse && shown != 0)
-                        key = "ui_horse_received_number_damage";
-                }
-                if (key) {
                     char hbuf[64];
                     {
-                        tstring k(key);
+                        tstring k("ui_received_number_damage");
                         sprintf(hbuf, g_strtable.lookup(k)->c_str(), round_float(&dmg));
                     }
                     g_gui.add(tstring(hbuf), 0xffe0c0c0);
+                } else if (m->player_id >= 0) {
+                    int l2 = m->player_id;
+                    if (page_of(m, l2)[l2 & 0xf].horse >= 0 && pool_id == page_of(m, l2)[l2 & 0xf].horse && shown != 0) {
+                        char hbuf[64];
+                        {
+                            tstring k("ui_horse_received_number_damage");
+                            sprintf(hbuf, g_strtable.lookup(k)->c_str(), round_float(&dmg));
+                        }
+                        g_gui.add(tstring(hbuf), 0xffe0c0c0);
+                    }
                 }
             }
         }
@@ -9869,7 +9867,7 @@ void Agent::process_blow(float unused)
                 ((blow.attacker != m->player_id || m->dismount_count >= 4) && !(m->flags & 1))) {
                 m->agents.get(this->horse)->dismount_state = 1;
                 Agent* h = g_mission->agents.get(this->horse);
-                h->tm.start = g_ticks[h->tm.clock];
+                { Timer& t = (Timer&)h->tm; t.start = g_ticks[t.clock]; }
             } else {
                 Agent* h = m->agents.get(this->horse);
                 vector4 bf = body->local.f * h->vel_xy.y;
@@ -9968,7 +9966,8 @@ void Agent::process_blow(float unused)
         float ef = clamp(&k, &lo, &hi);
         matrix m2;
         m2.o = blow.pos;
-        m2.f = vector4(-blow.dir.x, -blow.dir.y, -blow.dir.z + 0.5f);
+        m2.f = vneg(blow.dir);
+        m2.f.z = m2.f.z + 0.5f;
         m2.u = vector4(0.0f, 0.0f, 1.0f);
         m2.orthonormalize();
         int vi = (int)(g_game->chars[troop].flags30 & 0xf);
