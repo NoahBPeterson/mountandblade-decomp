@@ -3075,3 +3075,29 @@ function and used by several cases. Operation::execute's `mp` (store_troop_kind_
 (store_num_parties_of_template, store_random_party_of_template) are such pairs: declared per case all four cases have the wrong
 slots, declared once they all get the original's. `c2trace.py slots SRC --func F --export S.json --orig ORIG.s --diff` prints the
 slots that differ and the visiting order with use counts.
+
+### A callee whose body cl has already compiled changes the caller (2027-01-01)
+
+cl keeps a value of an address-taken local (Operation::execute's `params`) in a register across a call only when it has already
+compiled the callee and knows the callee doesn't write it. Signs in the original: `mov esi, [params]; push esi; call X; push esi`
+(X visible) against a reload after the call (X not visible).
+
+- To make a body visible, define it `inline __declspec(noinline)` before the caller. Everything it calls has to be visible too.
+  A plain `__declspec(noinline)` definition, a template instantiation or a use in an earlier function did not do it
+  (std::vector<int>::size, Mission::find_agent_by_troop, TeamRec::first, Troop::find_free).
+- Inlining a helper that the original calls poisons the summary: AgentTable::first_used had to be a real call before
+  Mission::find_agent_by_troop's summary was clean.
+
+### One cast can skew the whole function's operand order (2027-01-01)
+
+`int q = *(int*)&params[1];` in ONE case of Operation::execute made cl create the symbol for the low half of `params[1]` there,
+with a number far from `params[0]` and `params[2]`. Commutative sums are ordered by those numbers, so six other cases had their
+operands, loads or registers swapped. `symkeys.py export` + `keys` shows it: one field whose number is in another block than its
+neighbours'. Read a wide value with a plain `(int)params[1]`.
+
+### Registers that swap between two blocks: dump every value costed in the block (2027-01-01)
+
+`c2trace.py regs --export S.json` and then the `passes[].grs[].terms` of the one or two blocks concerned shows which values compete
+and with what priority. party_get_free_companions_capacity: the party id was one value over both blocks (38), lost ebx to the stack
+count (40), and its leftover piece lost to the head count (20 against 28). Names matter here: an unnamed result held over a call is
+reloaded (`mov ecx, [slot]; sub eax, ecx`), a named one is folded (`sub eax, [slot]`). `-a() + b()` evaluates a() first without a name.

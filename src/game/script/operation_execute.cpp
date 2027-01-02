@@ -1082,6 +1082,25 @@ inline __declspec(noinline) unsigned Mission::find_agent_by_troop(int id)
         if (agents.pages[i >> 4][i & 0xf].troop == id) found = i;
     return found;
 }
+inline __declspec(noinline) int ItemRef::check_slots(int n)
+{
+    int i = 0;
+    if (n > 0) {
+        do {
+            if (this[i].item == -1)
+                break;
+            i++;
+        } while (i < n);
+    }
+    return i;
+}
+inline __declspec(noinline) rgl::vector4 TeamRec::first()
+{
+    for (int i = 0; i < 3; i++)
+        if (cls[i].use != 0)
+            return cls[i].pos;
+    return rgl::vector4(0.0f, 0.0f, 0.0f);
+}
 inline __declspec(noinline) int Troop::max_hit_points()
 {
     int base = attributes[0];                   // strength
@@ -4174,8 +4193,7 @@ char Operation::execute(__int64* locals, int* context, int* error)
         // random draws weighted by the source's level against the item value
         if (params[2] > 0 && check_troop((int)params[0]) && check_troop((int)params[1])) {
             int i = troop((int)params[1])->inv_count();
-            Troop* t = troop((int)params[0]);
-            int dst = t->items[0].check_slots(t->inv_count());
+            int dst = troop((int)params[0])->items[0].check_slots(troop((int)params[0])->inv_count());
             for (int k = 0; k < i; k++) {
                 Troop* troops = g_game->chars;
                 if (dst < troops[(int)params[0]].inv_count()) {
@@ -4196,7 +4214,7 @@ char Operation::execute(__int64* locals, int* context, int* error)
                     float chance = fmin_ref(&one, &sf_0) * ((float)params[2] * 0.01f);
                     if (frand() < chance) {
                         ItemRef* src = &troop((int)params[1])->items[k];
-                        if (!(item_kind(src->item)->type_flags & (itp_unique | itp_always_loot))) {
+                        if (!(item_kind(src->item)->type_flags & itp_unique) && !(item_kind(src->item)->type_flags & itp_always_loot)) {
                             troop((int)params[0])->items[dst] = *src;
                             IR(troop((int)params[0])->items[dst]).randomize_modifier(0.1f);
                             dst++;
@@ -4435,32 +4453,10 @@ char Operation::execute(__int64* locals, int* context, int* error)
                                                               opcode == op::party_count_prisoners_of_type));
         break;
     case op::party_get_free_companions_capacity:
-        if (check_party((int)params[1])) {
-            GameData* game = g_game;
-            PartyMgr* m = &game->parties;
-            int stacks = party((int)params[1])->max_stacks();       // the original's call order
-            int r = 0;
-            if (stacks - ((Party*)m->get((int)params[1]))->first_flagged() >= 1) {
-                int p = (int)params[1];
-                int h = party(p)->sum_head();
-                r = ((Party*)m->get(p))->max_members() - h;
-            }
-            SET_LV((__int64)r);
-        }
+        if (check_party((int)params[1])) { int r; if (party((int)params[1])->max_stacks() - ((Party*)g_game->parties.get((int)params[1]))->first_flagged() >= 1) r = -party((int)params[1])->sum_head() + ((Party*)g_game->parties.get((int)params[1]))->max_members(); else r = 0; SET_LV((__int64)r); }
         break;
     case op::party_get_free_prisoners_capacity:
-        if (check_party((int)params[1])) {
-            GameData* game = g_game;
-            PartyMgr* m = &game->parties;
-            int stacks = party((int)params[1])->max_stacks();       // the original's call order
-            int r = 0;
-            if (stacks - ((Party*)m->get((int)params[1]))->count_tail() >= 1) {
-                int p = (int)params[1];
-                int h = party(p)->sum_flagged();
-                r = ((Party*)m->get(p))->max_prisoners() - h;
-            }
-            SET_LV((__int64)r);
-        }
+        if (check_party((int)params[1])) { int r; if (party((int)params[1])->max_stacks() - ((Party*)g_game->parties.get((int)params[1]))->count_tail() >= 1) r = -party((int)params[1])->sum_flagged() + ((Party*)g_game->parties.get((int)params[1]))->max_prisoners(); else r = 0; SET_LV((__int64)r); }
         break;
     case op::party_set_ai_initiative:
         // (party_set_ai_initiative, <party_id>, <value>): the original clamps the party id (not the value) to
@@ -5114,12 +5110,7 @@ char Operation::execute(__int64* locals, int* context, int* error)
           if (m->point_in_rect(&g_script.pos[(int)params[2]].o)) {
             m->select_team((int)params[0]);
             ((Mission*)mission())->select_class((int)params[0], (int)params[1]);
-            Mission* mx = mission();
-            rgl::vector4* p = &g_script.pos[(int)params[2]].o;
-            sf_0 = 0, sf_1 = 0, sf_2 = 0;
-            int i = mx->scene->nearest_face((const float*)p);
-            rgl::vector4 off;
-            mx->teams[(int)params[0]].set_vec(p, &i, &off.set(sf_2, sf_1, sf_0));
+            rgl::vector4* p = &g_script.pos[(int)params[2]].o; Mission* mx = mission(); rgl::vector4* p2 = &g_script.pos[(int)params[2]].o; sf_0 = 0, sf_1 = 0, sf_2 = 0; int i = mx->scene->nearest_face((const float*)p); rgl::vector4 off; mx->teams[(int)params[0]].set_vec(p2, &i, &off.set(sf_2, sf_1, sf_0));
             ((Mission*)mission())->unselect_team((int)params[0]);
         } }
         break;
@@ -5133,15 +5124,7 @@ char Operation::execute(__int64* locals, int* context, int* error)
             mission()->teams[(int)params[0]].leader = (int)params[1];
         break;
     case op::team_get_order_position:
-        // (team_get_order_position, <position_no>, <team_no>, <sub_class>)
-        if (IN_RANGE(params[1], 0, 8) && check_register((int)params[0])) {
-            mission()->select_team((int)params[1]);
-            mission()->select_class((int)params[1], (int)params[2]);
-            Mission* m = mission();
-            int t = (int)params[1];
-            { const rgl::vector4* v_; (v_ = &v4_ref(m->teams[t].first()), script_pos((int)params[0]).o = *v_); }
-            m->unselect_team(t);
-        }
+        if (IN_RANGE(params[1], 0, 8) && check_register((int)params[0])) { mission()->select_team((int)params[1]); mission()->select_class((int)params[1], (int)params[2]); { const rgl::vector4* v_; (v_ = &v4_ref(mission()->teams[(int)params[1]].first()), script_pos((int)params[0]).o = *v_); } mission()->unselect_team((int)params[1]); }
         break;
     case op::team_set_order_listener:
         if (IN_RANGE(params[0], 0, 8))
