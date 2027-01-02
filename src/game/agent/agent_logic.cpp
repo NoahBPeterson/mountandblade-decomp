@@ -11201,7 +11201,7 @@ void Agent::move_step(float dt)
     vector4 np;
     bool hit_ok;
     vector4 hits[16];
-    shape_base* shapes[8188];
+    shape_base* shapes[0x2000];
 #if !(defined(_MSC_VER) && !defined(__clang__))
     bool port_pushed = false;           // port: pushed out of another agent this step (the contact loop below)
 #endif
