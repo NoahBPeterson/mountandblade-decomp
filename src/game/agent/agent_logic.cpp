@@ -10246,7 +10246,10 @@ int Agent::swing_trace(int hand, Missile* missile, Blow* out, float* scale)
             cand[0] = cand[best];
             cand[best] = t;
         }
-        for (int k = 0; k < ncand && result == 0; k++) {
+        int k = 0;
+        do {
+            if (k >= ncand)
+                break;
             Agent* o = agent_by_id(cand.v[k]);
             bool hit = false;
             vector4 hitpt;
@@ -10388,11 +10391,11 @@ int Agent::swing_trace(int hand, Missile* missile, Blow* out, float* scale)
                         if (missile != 0 && (g_items[missile->launcher.item].flags & 0xff000) != 0x10000)
                             o->refresh_carried(missile);
                         o->shield_hit((int)dmg);
-                        if ((g_items[os.item].type_flags & 0x40000) != 0) {
-                            if (twohand) { SND(o, 0x71); } else { SND(o, 0x73); }
-                        } else {
-                            if (!twohand) { SND(o, 0x72); } else { SND(o, 0x74); }
-                        }
+                        int metal = g_items[os.item].type_flags & 0x40000;
+                        if (metal && twohand) { SND(o, 0x71); }
+                        else if (!metal && !twohand) { SND(o, 0x72); }
+                        else if (metal) { SND(o, 0x73); }
+                        else { SND(o, 0x74); }
                     } else {
                         ItemRef os0 = o->slot_pair_fi(0);
                         if (sp.item == -1) {
@@ -10474,8 +10477,9 @@ int Agent::swing_trace(int hand, Missile* missile, Blow* out, float* scale)
                     }
                 }
             }
-        next:;
-        }
+        next:
+            k++;
+        } while (result == 0);
     }
 
     if (!prop_done && !hit_flag && !can && probed != 0) {
