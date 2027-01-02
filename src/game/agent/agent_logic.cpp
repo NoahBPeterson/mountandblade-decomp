@@ -9869,14 +9869,15 @@ void Agent::process_blow(float unused)
             xpf = xpf * 0.1f;
         int xp = (int)xpf;
         if (xp != 0) {
-            if (chars[g_mission->agents.get(atk_rider)->troop].is_hero()) {
+            Mission* m = g_mission;
+            if (chars[m->agents.get(atk_rider)->troop].is_hero()) {
                 GameData* g = g_game;
                 if (atk_troop == g->player)
                     g->add_experience(atk_troop, (int)((float)xp * g_module_settings.player_xp_multiplier));
                 else
                     g->add_experience(atk_troop, (int)((float)xp * g_module_settings.hero_xp_multiplier));
             } else {
-                g_mission->agents.get(atk_rider)->xp_pool += (int)((float)xp * g_module_settings.regulars_xp_multiplier);
+                m->agents.get(atk_rider)->xp_pool += (int)((float)xp * g_module_settings.regulars_xp_multiplier);
             }
         }
     }
