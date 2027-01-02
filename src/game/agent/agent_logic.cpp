@@ -5368,13 +5368,14 @@ lead_done:
         if ((ai.strafe_state != 0 && gdist > lo) || (ai.strafe_state == 0 && gdist > hi)) {
             ai.strafe_state = 1;
             vector4 tt = tgt - P;
-            float h_y = vel.y;
-            float h_x = vel.x;
-            float hl = (float)sqrt(h_x * h_x + h_y * h_y);
+            vec2 h;
+            h.y = vel.y;
+            h.x = vel.x;
+            float hl = (float)sqrt(h.x * h.x + h.y * h.y);
             float hx, hy;
             if (hl > 0.0f) {
-                hx = h_x * (1.0f / hl);
-                hy = h_y * (1.0f / hl);
+                hx = h.x * (1.0f / hl);
+                hy = h.y * (1.0f / hl);
             } else {
                 hx = 0.0f;
                 hy = 1.0f;
