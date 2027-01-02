@@ -46,3 +46,4 @@
 ../src/game/script/operation_execute.cpp  ?start_quest@GameData@@QAEXHH@Z  0049b930  /O2 /MT /Gy /TP
 ../src/game/script/operation_execute.cpp  ?spawn_battle_icon@GameData@@QAEXI@Z  0049bbb0  /O2 /MT /Gy /TP
 ../src/game/script/operation_execute.cpp  ?add_order_arrow@GameData@@QAEXH@Z  0049bea0  /O2 /MT /Gy /TP
+../src/game/script/operation_execute.cpp  ?execute@Operation@@QAEDPA_JPAH1@Z  0049fa10  /O2 /MT /Gy /TP

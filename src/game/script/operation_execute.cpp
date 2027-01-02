@@ -2628,13 +2628,11 @@ char Operation::execute(__int64* locals, int* context, int* error)
     // shared by the cases that count parties: one variable each, or the packer gives their stack slots to others (c2trace.py slots)
     int mp;
     unsigned end;
-    // a stand-in spelling: cl must not connect this store with the read at the end, or g_script_error competes for a register in
-    // every case (mission_tpl_entry_set_override_flags: one value too many). A plain store, a reference, a pointer and memset do
-    *(volatile int*)&g_script_error = 0;   // connect; the original's wording is not known
+    // plain stores; result's address is never taken: both decide which values compete for registers in every case
+    g_script_error = 0;
     g_cur_opcode = id;
     unsigned op_word = id;
     char result = 1;
-    char* result_addr = &result;   // result's address is taken in the front end (the original keeps it in memory, and stores to it may alias loop bounds: main_party_has_troop reloads num_stacks)
     unsigned neg = op_word & op::neg;
     unsigned or_next = op_word & op::this_or_next;
     if (g_or_latch) {
@@ -2790,11 +2788,17 @@ char Operation::execute(__int64* locals, int* context, int* error)
             result = g_game->can_transfer((int)params[0], (int)params[1], params[2] != 0);
         break;
     case op::main_party_has_troop: {
-        int main = g_game->main_party;
+        mp = g_game->main_party;
+        PartyMgr* pm = &g_game->parties;
         result = 0;
-        for (int i = 0; i < party(main)->num_stacks; i++)
-            if ((__int64)party(main)->stacks[i].troop == params[0])
-                result = 1;
+        int k = 0;
+        if (((Party*)pm->get(mp))->num_stacks > 0) {
+            do {
+                if ((__int64)((Party*)pm->get(mp))->stacks[k].troop == params[0])
+                    result = 1;
+                ++k;
+            } while (k < ((Party*)pm->get(mp))->num_stacks);
+        }
         break;
     }
     case op::party_is_in_town:
@@ -2820,7 +2824,17 @@ char Operation::execute(__int64* locals, int* context, int* error)
 
     // ---- conditions: items and quests ------------------------------------------------------------------------
     case op::player_has_item: {
-        Troop* t = troop(g_game->player_troop); Troop* u = troop(g_game->player_troop); result = 0; for (int k = 0; k < t->inv_count(); k++) if ((__int64)u->items[k].item == params[0]) result = 1;
+        Troop* t = troop(g_game->player_troop);
+        Troop* u = troop(g_game->player_troop);
+        result = 0;
+        int k = 0;
+        if (t->inv_count() > 0) {
+            do {
+                if ((__int64)u->items[k].item == params[0])
+                    result = 1;
+                ++k;
+            } while (k < t->inv_count());
+        }
         break;
     }
     case op::troop_has_item_equipped:
@@ -6392,7 +6406,7 @@ if (VIt(&g_mission_templates[(int)params[0]].entries[(int)params[1]].num_overrid
                 int id = pm->first_party_id();
                 if (pick >= 0) {end = g_game->parties.serial; do { if ((unsigned)id >= end) break; if ((__int64)((Party*)pm->get(id))->template_id == params[1]) { if (n == pick) found = id; ++n; } pm->next_party_id(&id); } while (n <= pick); }
             }
-            if (found < 0) result = 0;
+            result = found >= 0;
             SET_LV((__int64)found);
         }
         break;
@@ -6568,18 +6582,24 @@ if (VIt(&g_mission_templates[(int)params[0]].entries[(int)params[1]].num_overrid
         break;
     case op::store_normalized_team_count:
         // (store_normalized_team_count, <destination>, <team_no>)
-        if (IN_RANGE(params[1], 0, 8))
+        // this exit, and the report placed after the switch, fix the order of the jumps to ok: that order decides which
+        // copy of every tail shared between cases cl keeps (docs/codegen.md, "The order of the jumps to the exit")
+        if (IN_RANGE(params[1], 0, 8)) {
             SET_LV((__int64)mission()->count_agents((int)params[1]));
-        else
-            SET_LV(0);
+            goto ok;
+        }
+        SET_LV(0);
         break;
 
     default:
-        sprintf(buf, "Unrecognized opcode %d.", id);
-        report(buf);
-        break;
+        goto bad;
     }
+    goto ok;
 
+bad:
+    sprintf(buf, "Unrecognized opcode %d.", id);
+    report(buf);
+ok:
     char r;
     if (neg)
         r = !result;

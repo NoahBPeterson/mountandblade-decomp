@@ -3101,3 +3101,46 @@ neighbours'. Read a wide value with a plain `(int)params[1]`.
 and with what priority. party_get_free_companions_capacity: the party id was one value over both blocks (38), lost ebx to the stack
 count (40), and its leftover piece lost to the head count (20 against 28). Names matter here: an unnamed result held over a call is
 reloaded (`mov ecx, [slot]; sub eax, ecx`), a named one is folded (`sub eax, [slot]`). `-a() + b()` evaluates a() first without a name.
+
+### The order of the jumps to the exit (Operation::execute, 20 -> MATCH, 2027-01-01)
+
+`FgTryCommonTailMerge` walks a label's list of jumps, and the list's order decides which copy of a shared tail
+survives. For a big switch that is the list of the exit label. When a hundred cases differ by "ours jumps into the
+tail, the original has it" (or the reverse), suspect this list, not the cases.
+
+What was measured with c2trace hooks on `TupReplaceBranchTarget` (13.10.3052):
+
+- Merging two labels moves the jumps one by one to the front of the other list, so every whole move **reverses** it.
+- Each allocation round that reloads a value on the edges to the exit puts an empty block in front of it. After
+  `Color` these blocks are merged stepwise, one whole move each. The number of moves decides the final direction.
+- Moves before `dop2_Codegen` count too. A whole move there is a second way to flip the list.
+- A join label directly before the last `goto exit` (the last case ends in `if/else`) causes an **early partial**
+  move: later jumps are added after it, so only part of the order is right.
+- A dead statement after that join delays the early move but doesn't prevent it. The position of an empty case
+  doesn't matter.
+
+| shape of the switch's end | cases identical of 590 |
+|---|---|
+| `default:` reports and breaks | 378 |
+| `default: goto bad;`, report after the switch, last case `if/else` | 479 |
+| the same, last case `if (..) { ..; break; } ..; break;` | 587 |
+| the same, last case `if (..) { ..; goto ok; } ..; break;` | 590, MATCH |
+
+The `goto ok` jump joins the list late (a user label), which the `break` doesn't. It's one wording that gives the
+bytes. The original's wording isn't known.
+
+### More levers from the same function (2027-01-01)
+
+- **Don't take a local's address without need.** `char* p = &result;` was added as a stand-in to make two loops
+  reload their bounds. It also kept flag stores from folding in other cases. Without it, the reloads came from the loop
+  shape: an explicit guard plus a `do` loop keeps the repeated call in the loop (`main_party_has_troop`,
+  `player_has_item`).
+- **A `volatile` stand-in changes the whole register map.** `*(volatile int*)&g_script_error = 0` fixed a few cases
+  but removed a value the allocator should see in every block. With the plain store all registers were right.
+  When stand-ins pile up, test removing each one again after every other fix.
+- **Above 10,000 IL tuples alias analysis is flow-insensitive**, so an address taken anywhere counts everywhere.
+- `lea ecx,[eax+f8]; lea esi,[eax+f8]` (the same address twice) means the source has no named pointers. Two named
+  pointers to one address give `lea r,[r+imm]` instead of `add`.
+- `if (!(x & A) && !(x & B))` is merged into `mov r,[mem]; test rh, imm`.
+- A dead `lea r,[addr]` beside a load of the same address is a `std::vector<int>::iterator`.
+- A flag set from a comparison and stored before a call: try `result = found >= 0;` before `if (found < 0) result = 0;`.
