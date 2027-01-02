@@ -1340,15 +1340,19 @@ bool Mission::order_agent(unsigned agent_id, ItemRef* order)
         slot.item = r->item;
         int c = r->m4;
         slot.m4 = c;
-        if (slot.item >= 0) {
-            unsigned k = g_items[slot.item].type_flags & 0xff;
-            if (k == 5 || k == 6 || k == 0x12 || k == 0xa) {
-                if (slot.max_amount() - (c & 0xff) > 0)
-                    continue;
-            } else if (k != 7 || (c & 0xffff) > 0)
-                continue;
+        if (slot.item < 0) {
+            chosen = i;
+        } else {
+            ItemKind* ik = &g_items[slot.item];
+            if ((ik->type_flags & 0xff) == 5 || (ik->type_flags & 0xff) == 6 || (ik->type_flags & 0xff) == 0x12 ||
+                (ik->type_flags & 0xff) == 0xa) {
+                if (slot.max_amount() - (c & 0xff) <= 0)
+                    chosen = i;
+            } else if ((ik->type_flags & 0xff) == 7) {
+                if ((c & 0xffff) <= 0)
+                    chosen = i;
+            }
         }
-        chosen = i;
     }
 
     if (chosen == -1) {
@@ -1395,11 +1399,16 @@ bool Mission::order_agent(unsigned agent_id, ItemRef* order)
         }
         g_gui.add(tstring(buf), -1);
 
-        unsigned k = g_items[slot->item].type_flags & 0xff;
         // 0x52b808..0x52b814: kind 7 with count <= 1 does not stop here, it falls into the generic
         // max_amount test below (0x52b816..0x52b84d)
-        if ((k == 7 && (slot->m4 & 0xffff) > 1) ||
-            k == 2 || k == 3 || k == 4 || k == 8 || k == 9 || k == 0x10 || k == 0x11 ||
+        if (((g_items[slot->item].type_flags & 0xff) == 7 && (int)(slot->m4 & 0xffff) > 1) ||
+            (g_items[slot->item].type_flags & 0xff) == 2 ||
+            (g_items[slot->item].type_flags & 0xff) == 3 ||
+            (g_items[slot->item].type_flags & 0xff) == 4 ||
+            (g_items[slot->item].type_flags & 0xff) == 8 ||
+            (g_items[slot->item].type_flags & 0xff) == 9 ||
+            (g_items[slot->item].type_flags & 0xff) == 0x10 ||
+            (g_items[slot->item].type_flags & 0xff) == 0x11 ||
             room_s2b5c0(slot) > 0) {
             matrix m = agent->body->local;
             m.o.z += 0.1f;   // 0x52b86f..0x52b875: [esp+0x64] is matrix +0x38 (o.z), not o.y
