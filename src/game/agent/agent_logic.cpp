@@ -9478,8 +9478,10 @@ void Agent::process_blow(float unused)
         if (blow.item >= 0 && g_items[blow.item].is_ranged()) {
             dmg = dmg * 1.75f;
             if (attacker == m->player_id && g_options.damage_msgs != 0) {
-                tstring k("ui_head_shot");
-                g_gui.add(*g_strtable.lookup(k), 0xffffdd11);
+                {
+                    tstring k("ui_head_shot");
+                    g_gui.add(*g_strtable.lookup(k), 0xffffdd11);
+                }
                 m = g_mission;
             }
         }
@@ -9653,8 +9655,10 @@ void Agent::process_blow(float unused)
                 ItemRef* horse = &g->chars[g->player].equip[8];
                 if ((horse->m4 & 0xff000000) == (unsigned)imod_lame << 24) {
                     if (frand() < 0.2f) {
-                        tstring k("ui_horse_fell_dead");
-                        g_gui.add(*g_strtable.lookup(k), 0xffdd6655);
+                        {
+                            tstring k("ui_horse_fell_dead");
+                            g_gui.add(*g_strtable.lookup(k), 0xffdd6655);
+                        }
                         horse->item = -1;
                     }
                 } else {

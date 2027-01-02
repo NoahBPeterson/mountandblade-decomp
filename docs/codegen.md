@@ -3225,6 +3225,12 @@ points to, as its address goes to calls cl can't see into.
 - In the same function: two `push const` in separate arms = the whole statement written per arm, not `f(c ? a : b)`; and vectors copied
   through a temporary = the vector4 operators, not three field lines. 732 -> 659 together.
 
+### Equal frame, small slots shuffled: one object's scope (process_blow, 2027-01-02)
+
+- Compare the frame size first: when it is equal and the high slots agree, no variable is missing; one wrong grouping moves the rest.
+- `c2.py slotwant 0xVA --diag` lists the groups (26 s), then `--want 'with:A,B' --want 'apart:C,B'` names the conflict and compiles edits.
+  Here `tstring k("..."); use(k); m = g_mission;` kept `k` alive one statement too long; `{ tstring k(...); use(k); }` gave 576 -> 474.
+
 ### An `inline` body is not x87-free (ai_update_control, 2027-01-02)
 
 - Symptom: the original has `fld [const]` before a call and uses the value after it; ours stores it (`mov [slot], imm`) and reloads.
