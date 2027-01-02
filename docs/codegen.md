@@ -3209,6 +3209,14 @@ points to, as its address goes to calls cl can't see into.
   many frame symbols the original has more. Never land the dummies: they measure, they are not the answer.
 - `c2.py symkeys 0xVA export` once, then `keys` / `levers --var 'X+8' --hash-below 0x3000 --from FILE` are offline and take seconds.
 
+### `T* f(T* out) { ...; return out; }` is usually `T f()` (Agent::local_velocity, 2027-01-02)
+
+- Both spellings give the callee the same bytes, so a matched callee says nothing. The caller differs: with a by-value return cl treats
+  the result as a fresh temporary and reloads globals (`g_mission`) after the call; ai_update_control 132 -> 113 masked.
+- Use the call inside the expression (`a + f() * 0.8f`); a named `vector4 v = f();` was far worse (213 masked).
+- Linked differences can each look worse alone: `kind` was saved correctly only after a reference store was removed, and that scored
+  worse until the by-value return kept `&pos` in edi. Look at what a rejected change fixed, not only at its score.
+
 ### An `inline` body is not x87-free (ai_update_control, 2027-01-02)
 
 - Symptom: the original has `fld [const]` before a call and uses the value after it; ours stores it (`mov [slot], imm`) and reloads.

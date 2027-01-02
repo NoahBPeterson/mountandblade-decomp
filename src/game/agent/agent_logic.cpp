@@ -773,7 +773,7 @@ unsigned Agent::pick_random()
 
 // the agent's (or its mount's) velocity rotated by the body frame
 // @ 0x43b7b0
-vector4* Agent::local_velocity(vector4* out)
+vector4 Agent::local_velocity()
 {
     unsigned idx = horse;
     vector4 v;
@@ -787,11 +787,9 @@ vector4* Agent::local_velocity(vector4* out)
         float rz = (v.y * m.f.z + v.x * m.s.z) + m.u.z * 0.0f;
         float ry = (v.y * m.f.y + v.x * m.s.y) + m.u.y * 0.0f;
         float rx = (v.y * m.f.x + v.x * m.s.x) + m.u.x * 0.0f;
-        out->x = rx; out->y = ry; out->z = rz;
-        return out;
+        return vector4(rx, ry, rz);
     }
-    *out = v;
-    return out;
+    return v;
 }
 
 // @ 0x43b8a0
@@ -5047,9 +5045,7 @@ void Agent::ai_update_control()
         tgt = P;
         if (fl != 0) {
             if ((fl & 2) != 0) {
-                vector4 lv;
-                const vector4& v = *agent_by_id_raw(ai.goal_agent)->local_velocity(&lv);
-                tgt = agent_by_id(ai.goal_agent)->pos + v * 0.8f;
+                tgt = agent_by_id(ai.goal_agent)->pos + agent_by_id(ai.goal_agent)->local_velocity() * 0.8f;
                 if ((fl & 0x80) != 0) {
                     float m = -1.0f;
                     float k = 0.4f;
@@ -5354,7 +5350,7 @@ lead_done:
                 f &= 0xffffffe7;
             }
             ai.strafe_state = f;
-            { unsigned& ss = ai.strafe_state; ss |= 1; }
+            ai.strafe_state |= 1;
             mv.normalize();
             strafe = l.x * mv.y - mv.x * l.y;
         } else {

@@ -299,7 +299,7 @@ struct Agent : IfaceB {                                 // 0x5928 bytes
     void collect_enemies(float* unused);         // 0x43b300 (ret 4: the callers pass a float slot of their frame, never read)
     unsigned pick_target();                      // 0x43b4d0
     unsigned pick_random();                      // 0x43b5d0
-    vector4* local_velocity(vector4* out);       // 0x43b7b0
+    vector4 local_velocity();                    // 0x43b7b0 (returned by value: hidden pointer)
     unsigned find_talk_target();                 // 0x43b8a0
     unsigned pick_front();                       // 0x43b9e0
     unsigned pick_duel();                        // 0x43bb80
