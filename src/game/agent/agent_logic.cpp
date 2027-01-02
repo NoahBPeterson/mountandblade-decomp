@@ -383,7 +383,7 @@ inline __declspec(noinline) void rgl::world::query_box(const vector4* bmin, cons
 
 // first shape in the box of s (mask 0x8116, or 0x811e when *flag) that touches it; its contact point goes to *out_point
 // @ 0x43a720
-int __stdcall probe_shape_contact(shape_base* s, vector4* out_point, shape_base** out_shape, const char* flag)
+int Agent::probe_shape_contact(shape_base* s, vector4* out_point, shape_base** out_shape, const char* flag)
 {
     vector4 mn, mx;
     shape_base* found[0x2000];
@@ -10115,7 +10115,6 @@ void Agent::process_blow(float unused)
 
 // ---- Agent::swing_trace: the melee swing / missile hit test ------------------------------------------------------------------------
 // Agent::f100_is_0x48_and_charged 0x432470 (game_util.cpp); the agent calls it with an unused agent in ecx
-int __stdcall probe_shape_contact(shape_base* s, vector4* out_point, shape_base** out_shape, const char* flag);   // 0x43a720 (game/agent/agent_stats.cpp)
 static __forceinline int round_inl(const float& x)
 {
     float fl = (float)floor((double)x);
@@ -10246,10 +10245,7 @@ int Agent::swing_trace(int hand, Missile* missile, Blow* out, float* scale)
             cand[0] = cand[best];
             cand[best] = t;
         }
-        int k = 0;
-        do {
-            if (k >= ncand)
-                break;
+        for (int k = 0; result == 0 && k < ncand; k++) {
             Agent* o = agent_by_id(cand.v[k]);
             bool hit = false;
             vector4 hitpt;
@@ -10391,11 +10387,11 @@ int Agent::swing_trace(int hand, Missile* missile, Blow* out, float* scale)
                         if (missile != 0 && (g_items[missile->launcher.item].flags & 0xff000) != 0x10000)
                             o->refresh_carried(missile);
                         o->shield_hit((int)dmg);
-                        int metal = g_items[os.item].type_flags & 0x40000;
-                        if (metal && twohand) { SND(o, 0x71); }
-                        else if (!metal && !twohand) { SND(o, 0x72); }
-                        else if (metal) { SND(o, 0x73); }
-                        else { SND(o, 0x74); }
+                        if ((g_items[os.item].type_flags & 0x40000) != 0) {
+                            if (twohand) { SND(o, 0x71); } else { SND(o, 0x73); }
+                        } else {
+                            if (!twohand) { SND(o, 0x72); } else { SND(o, 0x74); }
+                        }
                     } else {
                         ItemRef os0 = o->slot_pair_fi(0);
                         if (sp.item == -1) {
@@ -10477,9 +10473,8 @@ int Agent::swing_trace(int hand, Missile* missile, Blow* out, float* scale)
                     }
                 }
             }
-        next:
-            k++;
-        } while (result == 0);
+        next:;
+        }
     }
 
     if (!prop_done && !hit_flag && !can && probed != 0) {

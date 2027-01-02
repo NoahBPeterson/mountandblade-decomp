@@ -320,6 +320,7 @@ struct Agent : IfaceB {                                 // 0x5928 bytes
     void start_shoot(int slot);                  // 0x43fd10
     void pick_sound_ids(int* a, int* b, int* c); // 0x440070 (ret 0xc)
     int can_hit(unsigned aid, unsigned bid, int alt, Missile* missile, const float* target);   // 0x4406a0 (ret 0x14)
+    int probe_shape_contact(shape_base* s, vector4* out_point, shape_base** out_shape, const char* flag);   // 0x43a720 (this unused)
     bool line_of_sight(unsigned tid, shape_base* ignore);           // 0x440e30
     int fire_check(unsigned tid, int* out_blocker);                 // 0x441020
 

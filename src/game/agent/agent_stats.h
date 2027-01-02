@@ -29,6 +29,5 @@ __declspec(dllimport) NewtonBody* __cdecl NewtonRagDollBoneGetBody(const NewtonR
 namespace rgl { struct matrix; } typedef rgl::matrix pos;                                             // rgl collision_shapes.h: the identity frame record
 #include "engine/physics/phys_set.h"      // PhysRec, PhysSet (none_sleeping 0x43a8a0, rebuild_static_body 0x43a900)
 
-int __stdcall probe_shape_contact(shape_base* s, vector4* out_point, shape_base** out_shape, const char* flag);  // 0x43a720
 
 #endif // AGENT2_AGENT_STATS_H

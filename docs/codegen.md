@@ -3190,6 +3190,17 @@ points to, as its address goes to calls cl can't see into.
 - Registers and store order were two separate faults: `FxDef*& fx` gave the registers (8 -> 4), the bodies gave the store.
 - So for a WANTED `unalias:X` on a local's store: first list every callee that gets the address, and their callees.
 
+### Large functions: judge a rewrite with stack offsets masked, and a loop by its block weights (swing_trace, 2027-01-01)
+
+- **A frame a few bytes off hides real progress.** Every shifted `[esp+N]` counts, so a wrong rewrite can lower the edit distance and a
+  right one can raise it. `swing_trace`: 714 plain is 281 with offsets masked. Mask offsets (then registers too) to rank rewrites;
+  the plain edit distance stays the recorded figure.
+- **The inline decision measures control flow.** When the original calls a helper that ours inlines (or the reverse), `c2.py inline`
+  prints each call's block weight, and v = (d'*1e8/w + 6d')/7 < 74 gives the range the original's weight must lie in. In
+  `swing_trace` this told `for (; result == 0 && k < ncand; )` from a do-while that looked right in the listing.
+- **`mov ecx, <this>` before a call whose callee ignores ecx** means the callee is a member function, not a free `__stdcall` one.
+- **File order does not hide a body.** cl 13.10 uses the body of any function in the file, also one defined after the caller.
+
 ### When showing or hiding a callee's body changes the score (agent_logic.cpp, 2027-01-01)
 
 - **A body that should be visible but makes the score worse can point at a wrong call.** `process_blow` scored 87 better with
