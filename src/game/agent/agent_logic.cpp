@@ -10385,11 +10385,11 @@ int Agent::swing_trace(int hand, Missile* missile, Blow* out, float* scale)
                         if (missile != 0 && (g_items[missile->launcher.item].flags & 0xff000) != 0x10000)
                             o->refresh_carried(missile);
                         o->shield_hit((int)dmg);
-                        if ((item_type_flags(os) & 0x40000) != 0) {
-                            if (twohand) { play_sound_at(o, 0x71); } else { play_sound_at(o, 0x73); }
-                        } else {
-                            if (!twohand) { play_sound_at(o, 0x72); } else { play_sound_at(o, 0x74); }
-                        }
+                        bool metal = os.item >= 0 && (item_type_flags(os) & 0x40000) != 0;
+                        if (metal && twohand) { play_sound_at(o, 0x71); }
+                        else if (!metal && !twohand) { play_sound_at(o, 0x72); }
+                        else if (metal) { play_sound_at(o, 0x73); }
+                        else { play_sound_at(o, 0x74); }
                     } else {
                         ItemRef os0 = o->slot_pair_fi(0);
                         if (sp.item == -1) {
