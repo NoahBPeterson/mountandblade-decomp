@@ -9511,9 +9511,11 @@ void Agent::process_blow(float unused)
         int shown = g_options.damage_msgs;
         if (blow.attacker == m->player_id && shown != 0) {
             char msgbuf[512];
-            {
-                tstring k((this->kind != 0 && rider != -1) ? "ui_delivered_number_damage_to_horse"
-                                                        : "ui_delivered_number_damage");
+            if (this->kind != 0 && rider != -1) {
+                tstring k("ui_delivered_number_damage_to_horse");
+                sprintf(msgbuf, g_strtable.lookup(k)->c_str(), round_float(&dmg));
+            } else {
+                tstring k("ui_delivered_number_damage");
                 sprintf(msgbuf, g_strtable.lookup(k)->c_str(), round_float(&dmg));
             }
             {
@@ -9785,7 +9787,8 @@ void Agent::process_blow(float unused)
                     float k = frand() * 0.2f + 2.1f;
                     hit_part = 0x82;
                     imp = k * blow.dir;
-                    goto impulse;
+                    PB_IMPULSE()
+                    goto human_done;
                 }
                 anim_a = move_anim(1);
             }
@@ -9800,6 +9803,9 @@ void Agent::process_blow(float unused)
                     float rr = frand() * 0.4f + 1.5f;
                     imp += rr * blow.dir;
                 }
+                if (!stunned) {
+                    PB_IMPULSE()
+                }
             } else {
                 anim_b = move_anim(1);
                 if (!(blow.flags & 0x10)) {
@@ -9811,21 +9817,18 @@ void Agent::process_blow(float unused)
                 {
                     float e = (frand() - 0.5f) * 0.5f;
                     float f = (frand() + 0.6f) * (blow.dmg_in + 30.0f) * 0.02f;
-                    vector4* sv = &body->local.s;
-                    imp.x = f * blow.dir.x + e * sv->x;
-                    imp.y = f * blow.dir.y + e * sv->y;
-                    imp.z = f * blow.dir.z + e * sv->z;
+                    imp = f * blow.dir + e * body->local.s;
                 }
-            }
-            if (!stunned) {
-            impulse:
-                PB_IMPULSE()
+                if (!stunned) {
+                    PB_IMPULSE()
+                }
             }
             } while (0);
         else {
             anim_b = move_anim(0);
         }
     }
+human_done:;
 
     cA = false;
     cB = false;
