@@ -3238,6 +3238,12 @@ points to, as its address goes to calls cl can't see into.
   - A variable written in several arms (`int snd;` set in four) that the original keeps in a late, shared slot: one declaration per arm.
   - All slots equal up to a big array and the frame a little short: the array's size (move_step `shapes[8188]` -> `[0x2000]`, 394 -> 380).
 
+### Jump targets are not in the edit distance (ai_update_control, 2027-01-02)
+
+- chk.py and big4.py mask jump targets, so a branch to the wrong place scores 0. `work/match/jmpchk.py VA LISTING` compares the targets through the alignment
+  (only when the two printed lengths agree). It showed melee states falling into the no-target reset: a behaviour bug, hidden since the function was written.
+- One slot written by "two" variables whose old value is read again afterwards: it is one variable (reach0), and the split version computes something else.
+
 ### An `inline` body is not x87-free (ai_update_control, 2027-01-02)
 
 - Symptom: the original has `fld [const]` before a call and uses the value after it; ours stores it (`mov [slot], imm`) and reloads.

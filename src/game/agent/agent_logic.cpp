@@ -5319,35 +5319,32 @@ lead_done:
             l.x = 0.0f;
             l.y = 1.0f;
         }
-        unsigned f = ai.strafe_state;
         vec2 mv;
         mv.x = 0.0f;
         mv.y = 0.0f;
-        if (((f & 1) != 0 && l2 > fb) || ((f & 1) == 0 && l2 > fa)) {
-            if (((f & 2) != 0 && l.y > 0.35f) || ((f & 2) == 0 && l.y > 0.45f)) {
-                f |= 2;
+        if (((ai.strafe_state & 1) != 0 && l2 > fb) || ((ai.strafe_state & 1) == 0 && l2 > fa)) {
+            if (((ai.strafe_state & 2) != 0 && l.y > 0.35f) || ((ai.strafe_state & 2) == 0 && l.y > 0.45f)) {
+                ai.strafe_state |= 2;
                 ai.in_prev.bits |= 1;
                 mv.y = 1.0f;
-            } else if (((f & 4) != 0 && l.y < -0.35f) || ((f & 4) == 0 && l.y < -0.45f)) {
-                f |= 4;
+            } else if (((ai.strafe_state & 4) != 0 && l.y < -0.35f) || ((ai.strafe_state & 4) == 0 && l.y < -0.45f)) {
+                ai.strafe_state |= 4;
                 ai.in_prev.bits |= 2;
                 mv.y = -1.0f;
             } else {
-                f &= 0xfffffff9;
+                ai.strafe_state &= 0xfffffff9;
             }
-            ai.strafe_state = f;
-            if (((f & 8) != 0 && l.x > 0.35f) || ((f & 8) == 0 && l.x > 0.45f)) {
-                f |= 8;
+            if (((ai.strafe_state & 8) != 0 && l.x > 0.35f) || ((ai.strafe_state & 8) == 0 && l.x > 0.45f)) {
+                ai.strafe_state |= 8;
                 ai.in_prev.bits |= 4;
                 mv.x = 1.0f;
-            } else if (((f & 0x10) != 0 && l.x < -0.35f) || ((f & 0x10) == 0 && l.x < -0.45f)) {
-                f |= 0x10;
+            } else if (((ai.strafe_state & 0x10) != 0 && l.x < -0.35f) || ((ai.strafe_state & 0x10) == 0 && l.x < -0.45f)) {
+                ai.strafe_state |= 0x10;
                 ai.in_prev.bits |= 8;
                 mv.x = -1.0f;
             } else {
-                f &= 0xffffffe7;
+                ai.strafe_state &= 0xffffffe7;
             }
-            ai.strafe_state = f;
             ai.strafe_state |= 1;
             mv.normalize();
             strafe = l.x * mv.y - mv.x * l.y;
@@ -5619,13 +5616,13 @@ melee:
                 b3f = true;
             }
             float r2base = 2.5f;
-            float reachf = 2.5f;
+            reach0 = 2.5f;             // the same variable: the weapon reach from here on (read again below)
             if (p.item != -1)
-                reachf = (float)g_items[p.item].weapon_length * 0.01f + 1.1f;
+                reach0 = (float)g_items[p.item].weapon_length * 0.01f + 1.1f;
             if (horse >= 0)
-                reachf = reachf - 0.3f;
+                reach0 = reach0 - 0.3f;
             if (o->horse >= 0)
-                reachf = reachf + 0.7f;
+                reach0 = reach0 + 0.7f;
             ItemRef op0 = o->slot_pair(0);
             if (op0.item != -1)
                 r2base = (float)g_items[op0.item].weapon_length * 0.01f + 1.9f;
@@ -5635,7 +5632,7 @@ melee:
             {
             ItemRef op1 = o->slot_pair(1);
             b3e = false;
-            b5a = distL < reachf;
+            b5a = distL < reach0;
             b58 = (ofacing > 0.0f) && (distL < r2f);
             b59 = false;
             if ((char)wk->type_flags == 4 && facing > 0.4f && anim[1].cur == 0x47 && outlen < 19.0f)
@@ -5772,9 +5769,8 @@ melee:
 no_target:
         if ((g_input_mask | 0x100) != 0 && (g_input_mask | 0x200) == 0)
             ai.input = ai.input | 0x300;
+        ai.combat_state = 0;           // only here: the melee and ranged states above keep their value
     }
-bb68:
-    ai.combat_state = 0;
 bb72:
     ai.in_prev.move = ai.move_dir;
     if ((!(-0.001f > strafe) || !(strafe < 0.001f)) && (ai.in_prev.bits & 0xf) != 0 &&
