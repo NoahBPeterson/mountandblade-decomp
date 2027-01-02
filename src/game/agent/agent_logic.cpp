@@ -9920,8 +9920,7 @@ void Agent::process_blow(float unused)
         AgentTable* t = &g_mission->agents;
         if (this->is_enemy(t->get(blow.attacker)) && t->get(blow.attacker)->troop >= 0 &&
             g_game->chars[t->get(blow.attacker)->troop].is_hero() && blow.item >= 0) {
-            ItemRef sp = t->get(blow.attacker)->slot_pair(1);
-            int cls = slot_class_impl(blow.item, sp.item >= 0);
+            int cls = slot_class_impl(blow.item, t->get(blow.attacker)->slot_pair(1).item >= 0);
             int old = (int)g_game->chars[atk_troop].stat[cls];
             float dm = dmg;
             if (g_mission->flags & 1)
