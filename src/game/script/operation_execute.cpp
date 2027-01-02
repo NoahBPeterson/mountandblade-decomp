@@ -1101,6 +1101,7 @@ inline __declspec(noinline) rgl::vector4 TeamRec::first()
             return cls[i].pos;
     return rgl::vector4(0.0f, 0.0f, 0.0f);
 }
+typedef std::vector<int>::iterator VIt;
 inline __declspec(noinline) int Troop::max_hit_points()
 {
     int base = attributes[0];                   // strength
@@ -5285,12 +5286,7 @@ char Operation::execute(__int64* locals, int* context, int* error)
         if (check_mission_template((int)params[0]) && params[1] >= 0 &&
             params[1] < (__int64)g_mission_templates[(int)params[0]].num_entries &&
             check_item_kind((int)params[2])) {
-            int& n = g_mission_templates[(int)params[0]].entries[(int)params[1]].num_override_items;
-            if (n < 8) {
-                g_mission_templates[(int)params[0]].entries[(int)params[1]].override_items[n] = (int)params[2];
-                ++g_mission_templates[(int)params[0]].entries[(int)params[1]].num_override_items;
-            }
-        }
+if (VIt(&g_mission_templates[(int)params[0]].entries[(int)params[1]].num_override_items)[0] < 8) { g_mission_templates[(int)params[0]].entries[(int)params[1]].override_items[VIt(&g_mission_templates[(int)params[0]].entries[(int)params[1]].num_override_items)[0]] = (int)params[2]; ++g_mission_templates[(int)params[0]].entries[(int)params[1]].num_override_items; }        }
         break;
     case op::set_current_color:
     { float sf_0; float sf_1; float sf_2; rgl::vector4 sv_0;
