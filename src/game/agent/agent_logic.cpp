@@ -114,7 +114,12 @@
 #include "game/mission/mission_obj.h"      // MissionObj: the scene prop kind (g_propkinds)
 
 // visible bodies of callees another object defines (raises the match of the rows that call them; the calls stay calls)
-inline __declspec(noinline) ItemRef Agent::slot_pair(int idx) const
+// slot_pair is an ordinary definition, not `inline`: only then does cl record that it uses no x87, and ai_update_control
+// (0x448eb0) keeps a float on the x87 stack across the call (docs/codegen.md, "An `inline` body is not x87-free")
+#ifdef __clang__
+inline      // the port links every unit: agent_stats.cpp / game_util.cpp define it too
+#endif
+__declspec(noinline) ItemRef Agent::slot_pair(int idx) const
 {
     const ItemRef* p = 0;
     int i = slots[idx];

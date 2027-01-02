@@ -3209,6 +3209,15 @@ points to, as its address goes to calls cl can't see into.
   many frame symbols the original has more. Never land the dummies: they measure, they are not the answer.
 - `c2.py symkeys 0xVA export` once, then `keys` / `levers --var 'X+8' --hash-below 0x3000 --from FILE` are offline and take seconds.
 
+### An `inline` body is not x87-free (ai_update_control, 2027-01-02)
+
+- Symptom: the original has `fld [const]` before a call and uses the value after it; ours stores it (`mov [slot], imm`) and reloads.
+  `rasim need SNAP stack:VAR` says "live across a call".
+- cl 13.10 keeps an x87 value across a call only when the callee's body was compiled earlier and has no x87 push. A callee defined as
+  `inline __declspec(noinline)` in the unit did not count; the same body as an ordinary definition did. `Agent::slot_pair`: 655 -> 429.
+- Do it per callee: turning all 60 such bodies of agent_logic.cpp plain made two other functions worse.
+- The port links every unit, so keep `inline` under `#ifdef __clang__` when another file defines the function too.
+
 ### When showing or hiding a callee's body changes the score (agent_logic.cpp, 2027-01-01)
 
 - **A body that should be visible but makes the score worse can point at a wrong call.** `process_blow` scored 87 better with
