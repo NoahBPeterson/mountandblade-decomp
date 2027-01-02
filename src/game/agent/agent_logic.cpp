@@ -9435,6 +9435,7 @@ inline __declspec(noinline) bool Troop::is_hero()      // 0x435130
 // ---- blow delivery (0x457b40..0x45c220) ----
 // ================================================================================================================
 
+struct mv_v4 : vector4 { void operator*=(const float& k) { x = x * k; y = y * k; z = z * k; } };
 // @ 0x457b40
 void Agent::process_blow(float unused)
 {
@@ -9793,13 +9794,11 @@ void Agent::process_blow(float unused)
                 (((blow.flags & 0x10) && blow.dmg_in > 7.0f) || (blow.dmg_in > 24.0f && frand() < 0.4f)) &&
                 blow.kind == 2 && anim[0].cur != 0x125) {
                 anim_a = 0x125;
-                imp.x = vel.x * -0.6f;
                 anim_b = 0x126;
-                imp.y = vel.y * -0.6f;
-                imp.z = vel.z * -0.6f;
+                imp = vel * -0.6f;
                 if (blow.flags & 0x10) {
                     float rr = frand() * 0.4f + 1.5f;
-                    imp = rr * blow.dir + imp;
+                    imp += rr * blow.dir;
                 }
             } else {
                 anim_b = move_anim(1);
@@ -9861,19 +9860,13 @@ void Agent::process_blow(float unused)
         hit_vec = blow.dir2;
         hit_vec.normalize();
         float k = (blow.dmg_in + 5.0f) * 0.2f;
-        hit_vec.x = k * hit_vec.x;
-        hit_vec.y = k * hit_vec.y;
-        hit_vec.z = k * hit_vec.z;
+        (mv_v4&)hit_vec *= k;
         hit_pos = blow.pos;
         if (blow.flags & 0x10) {
-            hit_vec.x = hit_vec.x + hit_vec.x;
-            hit_vec.y = hit_vec.y + hit_vec.y;
-            hit_vec.z = hit_vec.z + hit_vec.z;
+            (mv_v4&)hit_vec *= 2.0f;
         }
         if (blow.kind == 2) {
-            hit_vec.x = hit_vec.x + hit_vec.x;
-            hit_vec.y = hit_vec.y + hit_vec.y;
-            hit_vec.z = hit_vec.z + hit_vec.z;
+            (mv_v4&)hit_vec *= 2.0f;
         }
         draw_name();
         m = g_mission;
@@ -9885,10 +9878,7 @@ void Agent::process_blow(float unused)
                 h->tm.start = g_ticks[h->tm.clock];
             } else {
                 Agent* h = m->agents.get(this->horse);
-                vector4 bf;
-                bf.x = h->vel_xy.y * body->local.f.x;
-                bf.y = body->local.f.y * h->vel_xy.y;
-                bf.z = body->local.f.z * h->vel_xy.y;
+                vector4 bf = body->local.f * h->vel_xy.y;
                 ((Timer*)&t40)->set_delay(-1.4f);
                 impulse = bf;
                 g_mission->agents.get(this->horse)->rider = -1;
@@ -11147,7 +11137,6 @@ inline __declspec(noinline) int ItemRef::horse_charge()      // 0x435040
     }
     return v;
 }
-struct mv_v4 : vector4 { void operator*=(const float& k) { x = x * k; y = y * k; z = z * k; } };
 inline __declspec(noinline) void rgl::world::floor_at(const vector4* p, float* out_z, face** out_face)
 {
     int n = 0;
