@@ -3190,6 +3190,17 @@ points to, as its address goes to calls cl can't see into.
 - Registers and store order were two separate faults: `FxDef*& fx` gave the registers (8 -> 4), the bodies gave the store.
 - So for a WANTED `unalias:X` on a local's store: first list every callee that gets the address, and their callees.
 
+### When showing or hiding a callee's body changes the score (agent_logic.cpp, 2027-01-01)
+
+- **A body that should be visible but makes the score worse can point at a wrong call.** `process_blow` scored 87 better with
+  `Agent::slot_pair` hidden. The real fault was a named copy of its result; `f(x, o->slot_pair(1).item >= 0)` reads the
+  returned object directly and gives 821 -> 732 with the body visible.
+- **Check the frame size before believing a worse score.** `Timer::elapsed` visible costs `swing_trace` 129, nearly all of it
+  stack offsets: our frame goes from 4 to 8 bytes too small. It gives `ai_update_control` 44.
+- **A `calleevis` stand-in writes nothing.** `Missile::ray` looked worth 94; its real body writes its argument and gives 0.
+- **Different callers wanting different bodies does not prove two source files.** Cut the file on a scratch copy and score every
+  function: here matched functions after the cut needed bodies from before it, so it is one file.
+
 ### Two swapped slots can be a missing variable elsewhere (MissionBlocker::probe_interaction, 6 -> MATCH, 2027-01-01)
 
 Only `this` and the loop counter `j` had each other's stack slot. Both are 4 bytes with 3 uses, so they tie, and no spelling

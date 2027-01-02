@@ -10246,7 +10246,7 @@ int Agent::swing_trace(int hand, Missile* missile, Blow* out, float* scale)
             cand[0] = cand[best];
             cand[best] = t;
         }
-        for (int k = 0; result == 0 && k < ncand; k++) {
+        for (int k = 0; k < ncand && result == 0; k++) {
             Agent* o = agent_by_id(cand.v[k]);
             bool hit = false;
             vector4 hitpt;
@@ -11570,8 +11570,7 @@ reset_pos:
             vector4 nn(-nrm.x, -nrm.y, -nrm.z);
             Blow b;
             b.init();
-            vector4 hpos = vector4(np.x, np.y, fz + 0.01f);
-            b.pos = hpos;
+            b.pos = vector4(np.x, np.y, fz + 0.01f);
             b.dir = floor->normal;
             b.dir2 = floor->normal;
             b.dmg_in = nn.z * vn.z + nn.y * vn.y + vn.x * nn.x;
