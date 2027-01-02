@@ -461,15 +461,19 @@ inline __declspec(noinline) Agent* AgentTable::get(unsigned id)
 {
     return &pages[id >> 4][id & 0xf];
 }
-inline int AgentTable::first_used()
+inline __declspec(noinline) int AgentTable::first_used()
 {
     unsigned v = 0;
-    for (; (int)v < count; v++)
-        if (get(v)->in_use)
-            break;
+    if (0 < count) {
+        Agent** pg = &pages[0];
+        do {
+            if (pg[v >> 4][v & 0xf].in_use != 0) break;
+            v++;
+        } while ((int)v < count);
+    }
     return v;
 }
-__declspec(noinline) void AgentTable::next_used(unsigned* i)
+inline __declspec(noinline) void AgentTable::next_used(unsigned* i)
 {
     ++*i;
     while ((int)*i < count) {
@@ -1070,6 +1074,14 @@ __declspec(noinline) int Troop::nibble(int i)
     return v;
 }
 // visible here (header inlines in the original): cl then knows what the calls keep in registers
+template<> inline __declspec(noinline) std::vector<int>::size_type std::vector<int>::size() const { return _Myfirst == 0 ? 0 : _Mylast - _Myfirst; }
+inline __declspec(noinline) unsigned Mission::find_agent_by_troop(int id)
+{
+    unsigned found = 0xffffffff;
+    for (unsigned i = agents.first_used(); i < (unsigned)agents.count; agents.next_used(&i))
+        if (agents.pages[i >> 4][i & 0xf].troop == id) found = i;
+    return found;
+}
 inline __declspec(noinline) int Troop::max_hit_points()
 {
     int base = attributes[0];                   // strength
@@ -2788,11 +2800,7 @@ char Operation::execute(__int64* locals, int* context, int* error)
 
     // ---- conditions: items and quests ------------------------------------------------------------------------
     case op::player_has_item: {
-        Troop* t = troop(g_game->player_troop);
-        result = 0;
-        for (int k = 0; k < t->inv_count(); k++)
-            if ((__int64)t->items[k].item == params[0])
-                result = 1;
+        Troop* t = troop(g_game->player_troop); Troop* u = troop(g_game->player_troop); result = 0; for (int k = 0; k < t->inv_count(); k++) if ((__int64)u->items[k].item == params[0]) result = 1;
         break;
     }
     case op::troop_has_item_equipped:
@@ -4717,15 +4725,11 @@ char Operation::execute(__int64* locals, int* context, int* error)
         }
         break;
     case op::party_get_attached_party_with_rank:
-        // no lower bound on the rank (the original reads before the vector for a negative one)
         {
             int v = -1;
             if (check_party((int)params[1])) {
                 PartyMgr* pm = &g_game->parties;
-                int p = (int)params[1];
-                unsigned n = (unsigned)((std::vector<int>&)((Party*)pm->get(p))->attached).size();
-                if (params[2] < (__int64)n)
-                    v = ((std::vector<int>&)((Party*)pm->get(p))->attached)[(int)params[2]];
+                unsigned n = (unsigned)((std::vector<int>&)((Party*)pm->get((int)params[1]))->attached).size(); if (params[2] < (__int64)n) v = ((std::vector<int>&)((Party*)pm->get((int)params[1]))->attached)[(int)params[2]];
             }
             SET_LV((__int64)v);
         }
@@ -5267,10 +5271,7 @@ char Operation::execute(__int64* locals, int* context, int* error)
             g_game->jump_entry = (int)params[0];
         break;
     case op::start_mission_conversation:
-        {
-            Mission* m = mission();
-            m->conversation = m->find_agent_by_troop((int)params[0]);
-        }
+        mission()->conversation = mission()->find_agent_by_troop((int)params[0]);
         break;
     case op::add_reinforcements_to_entry:
         mission()->check_slot((int)params[0], (int)params[1]);
@@ -6524,8 +6525,7 @@ char Operation::execute(__int64* locals, int* context, int* error)
       {
         if (check_register((int)params[0]) && check_quest((int)params[1])) {
             char link[0x400];
-            int q = *(int*)&params[1];
-            sprintf(link, "<qst=%d>%s</>", q, CS(&quest(q)->text));
+            sprintf(link, "<qst=%d>%s</>", (int)params[1], CS(&quest((int)params[1])->text));
             g_script.str[(int)params[0]].assign(link);
         }
       }
