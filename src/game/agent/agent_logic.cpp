@@ -9740,6 +9740,7 @@ void Agent::process_blow(float unused)
 
     // ---- a human ----
     stunned = false;
+    bool knocked = false;
     hit_part = 0x80;
     if (health < 1.0f) {
         vector4 apos;
@@ -9787,12 +9788,11 @@ void Agent::process_blow(float unused)
                     float k = frand() * 0.2f + 2.1f;
                     hit_part = 0x82;
                     imp = k * blow.dir;
-                    PB_IMPULSE()
-                    goto human_done;
-                }
-                anim_a = move_anim(1);
+                    knocked = true;
+                } else
+                    anim_a = move_anim(1);
             }
-        } else if (this->horse == -1) do {
+        } else if (this->horse == -1) {
             if (rgl::dot(vel, blow.dir) < 0.0f &&
                 (((blow.flags & 0x10) && blow.dmg_in > 7.0f) || (blow.dmg_in > 24.0f && frand() < 0.4f)) &&
                 blow.kind == 2 && anim[0].cur != 0x125) {
@@ -9803,32 +9803,23 @@ void Agent::process_blow(float unused)
                     float rr = frand() * 0.4f + 1.5f;
                     imp += rr * blow.dir;
                 }
-                if (!stunned) {
-                    PB_IMPULSE()
-                }
+                knocked = true;
             } else {
                 anim_b = move_anim(1);
-                if (!(blow.flags & 0x10)) {
-                    if (!(blow.dmg_in > 15.0f))
-                        break;
-                    if (!(frand() < 0.3f))
-                        break;
-                }
-                {
+                if ((blow.flags & 0x10) || (blow.dmg_in > 15.0f && frand() < 0.3f)) {
                     float e = (frand() - 0.5f) * 0.5f;
                     float f = (frand() + 0.6f) * (blow.dmg_in + 30.0f) * 0.02f;
                     imp = f * blow.dir + e * body->local.s;
-                }
-                if (!stunned) {
-                    PB_IMPULSE()
+                    knocked = true;
                 }
             }
-            } while (0);
-        else {
+        } else {
             anim_b = move_anim(0);
         }
+        if (knocked && !stunned) {
+            PB_IMPULSE()
+        }
     }
-human_done:;
 
     cA = false;
     cB = false;

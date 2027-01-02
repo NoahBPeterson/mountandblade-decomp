@@ -3217,6 +3217,14 @@ points to, as its address goes to calls cl can't see into.
 - Linked differences can each look worse alone: `kind` was saved correctly only after a reference store was removed, and that scored
   worse until the by-value return kept `&pos` in edi. Look at what a rejected change fixed, not only at its score.
 
+### Shared tail reached by `goto`, else arms far below: a flag tested once (process_blow, 2027-01-02)
+
+- Symptom: one tail (here the knock-back) entered from several branches, one of them past the tail's own first test, while the else arms
+  sit after the code that FOLLOWS the join. Source: `bool knocked = false; ... knocked = true; ... if (knocked && !stunned) { tail }`.
+  cl threads each branch through the tests. A shared `goto` tail and a copy per branch both put the else arm too early. 659 -> 581.
+- In the same function: two `push const` in separate arms = the whole statement written per arm, not `f(c ? a : b)`; and vectors copied
+  through a temporary = the vector4 operators, not three field lines. 732 -> 659 together.
+
 ### An `inline` body is not x87-free (ai_update_control, 2027-01-02)
 
 - Symptom: the original has `fld [const]` before a call and uses the value after it; ours stores it (`mov [slot], imm`) and reloads.
