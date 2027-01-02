@@ -3201,6 +3201,14 @@ points to, as its address goes to calls cl can't see into.
 - **`mov ecx, <this>` before a call whose callee ignores ecx** means the callee is a member function, not a free `__stdcall` one.
 - **File order does not hide a body.** cl 13.10 uses the body of any function in the file, also one defined after the caller.
 
+### Wrong x87 operand order on the same two fields everywhere: look for a key near 2048 (swing_trace, 2027-01-02)
+
+- `fld [m]; fmul st(2)` for the original's `fld st(1); fmul [m]` is a sort on symbol keys, and the hash **wraps at 2048**. Run
+  `c2.py sumorder 0xVA`: if every WRONG line names the same symbols with keys just under 2048, respelling the sum does nothing.
+- Count what is missing with dummy locals (`int dz0 = param;` ...) at the top of a scratch copy; the number that flips the order is how
+  many frame symbols the original has more. Never land the dummies: they measure, they are not the answer.
+- `c2.py symkeys 0xVA export` once, then `keys` / `levers --var 'X+8' --hash-below 0x3000 --from FILE` are offline and take seconds.
+
 ### When showing or hiding a callee's body changes the score (agent_logic.cpp, 2027-01-01)
 
 - **A body that should be visible but makes the score worse can point at a wrong call.** `process_blow` scored 87 better with
