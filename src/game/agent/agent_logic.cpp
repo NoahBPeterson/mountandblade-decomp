@@ -5447,17 +5447,17 @@ lead_done:
         float dist = tv.normalize();
         ItemRef p = slot_pair(0);
         ItemKind* wk;
-        if (p.item == -1 || !g_items[p.item].is_ranged())
+        if (p.item == -1 || !(wk = &g_items[p.item])->is_ranged())
             goto melee;
         {
         float hc, fm, zt, one;
         unsigned itype;
 
         // ---- ranged weapon ------------------------------------------------------------------------------------------------
-        itype = g_items[p.item].type_flags & 0xff;
+        itype = wk->type_flags & 0xff;
         hc = hit_chance_ref(p, this);
         one = 1.0f;
-        zt = (o->pos.z - a_pos(this).z) * 0.7f + dist;
+        zt = (o->pos.z - P.z) * 0.7f + dist;
         fm = fmax_ref(&zt, &one);
         if (ai.combat_state == 0) {
             if ((itype == itp_type_crossbow || itype == itp_type_pistol || itype == itp_type_musket) &&
