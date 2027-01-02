@@ -9426,6 +9426,9 @@ inline __declspec(noinline) bool Troop::is_hero()      // 0x435130
 struct mv_v4 : vector4 { void operator*=(const float& k) { x = x * k; y = y * k; z = z * k; } };
 static __forceinline Agent*& page_of(Mission* m, unsigned id) { return m->agents.pages[id >> 4]; }
 static __forceinline Agent& agent_at(Mission* m, unsigned id) { return page_of(m, id)[id & 0xf]; }
+// the blow strength below which a hit does not interrupt, from the victim's strength
+static inline float stagger_limit(int strength) { return (frand() + 1.0f) * (float)(strength + 15) * 0.2f; }
+
 // @ 0x457b40
 void Agent::process_blow(float unused)
 {
@@ -9477,10 +9480,9 @@ void Agent::process_blow(float unused)
             dmg = dmg * 0.25f;
     } else {
         int dd = g_options.dmg_to_friends;
-        GameData* g = g_game;
         if (dd != 2 &&
-            ((this->kind == 0 && party == g->main_party) ||
-             (this->kind == 1 && rider >= 0 && g_mission->agents.get(rider)->party == g->main_party))) {
+            ((this->kind == 0 && party == g_game->main_party) ||
+             (this->kind == 1 && rider >= 0 && g_mission->agents.get(rider)->party == g_game->main_party))) {
             if (dd == 1)
                 dmg = dmg * 0.75f;
             else if (dd == 0)
@@ -9543,7 +9545,7 @@ void Agent::process_blow(float unused)
 
     // ---- hit sounds ----
     if (!(blow.flags & 0x20)) {
-#define HIT_SOUND(k, v) { int kind = (k); float var = (v); play_sound_var(&kind, &var); }
+#define HIT_SOUND(k, v) { float var = (v); int kind = (k); play_sound_var(&kind, &var); }
         if (blow.item >= 0) {
             if (g_items[blow.item].is_ranged()) {
                 if (pool_id == g_mission->player_id)
@@ -9621,7 +9623,7 @@ void Agent::process_blow(float unused)
             health = 0.0f;
             state = 5;
             body_state = 3;
-            tm.start = g_ticks[tm.clock];
+            { Timer& t = (Timer&)tm; t.start = g_ticks[t.clock]; }
             body->fx->track_root_vel = 1;
             draw_name();
             Mission* m = g_mission;
@@ -9731,7 +9733,7 @@ void Agent::process_blow(float unused)
         if (this->horse != -1) {
             anim_a = 0x120;
         } else {
-            if (av.x * vel.x + (av.y * vel.y + av.z * vel.z) > 0.0f) {
+            if (av.x * vel.x + (av.z * vel.z + av.y * vel.y) > 0.0f) {
                 if (blow.bone == 9 && (blow.missile != 0 || frand() < 0.7f)) {
                     anim_a = 0x11a;
                 } else if (blow.bone == 9) {
@@ -9749,7 +9751,7 @@ void Agent::process_blow(float unused)
         }
     } else {
         if (troop >= 0) {
-            if (((dmg < 1.0f) && (blow.dmg_in < (float)(g_game->chars[troop].attributes[0] + 15) * (frand() + 1.0f) * 0.2f)) ||   // strength (+0x58, 0x458bc1)
+            if (((dmg < 1.0f) && (blow.dmg_in < stagger_limit(g_game->chars[troop].attributes[0]))) ||   // strength (+0x58, 0x458bc1)
                 dmg < g_module_settings.damage_interrupt_attack_treshold) {
                 if ((int)blow.attacker >= 0 && g_mission->agents.get(blow.attacker)->kind == 0)
                     stunned = true;
@@ -9818,7 +9820,7 @@ void Agent::process_blow(float unused)
         else
             cB = true;
         body_state = 3;
-        tm.start = g_ticks[tm.clock];
+        { Timer& t = (Timer&)tm; t.start = g_ticks[t.clock]; }
         mount_id = this->horse;
         body->fx->track_root_vel = 1;
         float len = 0.5f;
@@ -9985,9 +9987,12 @@ void Agent::process_blow(float unused)
         Mission* m = g_mission;
         if (blow.attacker == m->player_id) {
             g_game->cnt_killed++;
-            if (this->is_friend(m->agents.get(g_mission->player_id)))
-                g_game->cnt_killed_friend++;
             m = g_mission;
+            if (this->is_friend(m->agents.get(m->player_id)))
+            {
+                g_game->cnt_killed_friend++;
+                m = g_mission;
+            }
         }
         if ((int)blow.attacker >= 0)
             m->agents.get(blow.attacker)->kill_count++;
@@ -10025,9 +10030,12 @@ void Agent::process_blow(float unused)
         Mission* m = g_mission;
         if (blow.attacker == m->player_id) {
             g_game->cnt_ko++;
-            if (this->is_friend(m->agents.get(g_mission->player_id)))
-                g_game->cnt_ko_friend++;
             m = g_mission;
+            if (this->is_friend(m->agents.get(m->player_id)))
+            {
+                g_game->cnt_ko_friend++;
+                m = g_mission;
+            }
         }
         if ((int)blow.attacker >= 0)
             m->agents.get(blow.attacker)->wounded_count++;
